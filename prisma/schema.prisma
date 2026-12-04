@@ -1,0 +1,348 @@
+// 论衡 Lunheng — Prisma schema (SQLite)
+// SQLite 不支持 enum / 数组：枚举用 String + Zod，复杂结构用 String 存 JSON。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  passwordHash      String
+  name              String
+  avatarSeed        String   @default("")
+  school            String?
+  major             String?
+  grade             String?
+  city              String?
+  gender            String?
+  bio               String?
+  goalsJson         String   @default("[]")
+  settingsJson      String   @default("{}")
+  level             Int      @default(1)
+  dailyMinutes      Int      @default(15)
+  streak            Int      @default(0)
+  longestStreak     Int      @default(0)
+  xp                Int      @default(0)
+  weeklyScore       Int      @default(0)
+  timezone          String   @default("Asia/Shanghai")
+  publicLeaderboard Boolean  @default(true)
+  englishLevel      String   @default("B2")
+  conceptDifficulty String   @default("严肃")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  sessions  Session[]
+  notes     Note[]
+  reviews   Review[]
+  wordProgress WordProgress[]
+  conceptProgress ConceptProgress[]
+  dailyStats DailyStat[]
+  badges    Badge[]
+  aiLogs    AiCallLog[]
+  feedbacks Feedback[]
+  friends   Friend[]  @relation("FriendOf")
+  friendOf  Friend[]  @relation("FriendTo")
+
+  @@index([weeklyScore])
+  @@index([streak])
+}
+
+model Friend {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("FriendOf", fields: [userId], references: [id], onDelete: Cascade)
+  friendId  String
+  friend    User     @relation("FriendTo", fields: [friendId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, friendId])
+  @@index([userId])
+}
+
+model Session {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode          String // practice | simulation | training | english
+  status        String    @default("in_progress") // in_progress | analyzing | completed | failed
+  title         String?
+  conceptId     String?
+  concept       Concept?  @relation(fields: [conceptId], references: [id])
+  topicId       String?
+  topic         Topic?    @relation(fields: [topicId], references: [id])
+  scenarioId    String?
+  scenario      Scenario? @relation(fields: [scenarioId], references: [id])
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+  durationSec   Int       @default(0)
+  studySec      Int       @default(0)
+  transcript    String    @default("")
+  metricsJson   String    @default("{}")
+  scoresJson    String    @default("{}")
+  feedbackJson  String    @default("{}")
+  traceJson     String    @default("[]")
+  audioRetained Boolean   @default(false)
+  overall       Int?
+  grade         String?
+  summary       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  turns Turn[]
+  notes Note[]
+
+  @@index([userId, createdAt])
+  @@index([mode])
+  @@index([conceptId])
+}
+
+model Turn {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String // interviewer | user | system
+  text      String
+  seq       Int      @default(0)
+  startMs   Int?
+  endMs     Int?
+  scoresJson String  @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, seq])
+}
+
+model Concept {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  titleEn     String
+  domain      String
+  domainsJson String   @default("[]")
+  difficulty  String   @default("严肃") // 入门 | 严肃 | 学术
+  depth       String   @default("brief") // deep | brief
+  oneLiner    String
+  contentJson String   @default("{}")
+  sourcesJson String   @default("[]")
+  tagsJson    String   @default("[]")
+  reviewed    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  progress ConceptProgress[]
+  sessions Session[]
+  notes    Note[]
+
+  @@index([domain])
+  @@index([depth])
+}
+
+model ConceptProgress {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptId      String
+  concept        Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  mastery        Int      @default(0)
+  practiceCount  Int      @default(0)
+  lastPracticedAt DateTime?
+  nextReviewAt   DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, conceptId])
+  @@index([userId, nextReviewAt])
+}
+
+model Topic {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  title         String
+  category      String
+  difficulty    String   @default("★★")
+  background    String
+  requirement   String   @default("")
+  anglesJson    String   @default("[]")
+  followUpsJson String   @default("[]")
+  safetyLevel   String   @default("safe")
+  createdAt     DateTime @default(now())
+
+  sessions Session[]
+
+  @@index([category])
+}
+
+model Scenario {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  role             String
+  persona          String
+  orgStyle         String
+  jd               String   @default("")
+  mode             String   @default("标准") // 温和 | 标准 | 压力
+  language         String   @default("zh")
+  rubricJson       String   @default("{}")
+  questionBankJson String   @default("[]")
+  pressureMovesJson String  @default("[]")
+  closing          String   @default("")
+  createdAt        DateTime @default(now())
+
+  sessions Session[]
+}
+
+model Note {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId    String?
+  session      Session? @relation(fields: [sessionId], references: [id])
+  conceptId    String?
+  concept      Concept? @relation(fields: [conceptId], references: [id])
+  title        String
+  summary      String   @default("")
+  contentMd    String   @default("")
+  tagsJson     String   @default("[]")
+  mastery      Int      @default(0) // 0-5
+  sourceMode   String   @default("practice")
+  nextReviewAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  chunks  NoteChunk[]
+  reviews Review[]
+
+  @@index([userId, updatedAt])
+  @@index([conceptId])
+}
+
+model NoteChunk {
+  id            String   @id @default(cuid())
+  noteId        String
+  note          Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  heading       String   @default("")
+  content       String
+  embeddingJson String   @default("[]")
+  dim           Int      @default(0)
+  tokenCount    Int      @default(0)
+  order         Int      @default(0)
+
+  @@index([noteId])
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  noteId      String?
+  note        Note?    @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  wordId      String?
+  word        Word?    @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  dueAt       DateTime
+  interval    Int      @default(1)
+  ease        Float    @default(2.5)
+  reps        Int      @default(0)
+  lapses      Int      @default(0)
+  lastQuality Int?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, dueAt])
+}
+
+model Word {
+  id              String   @id @default(cuid())
+  lemma           String   @unique
+  ipa             String   @default("")
+  pos             String   @default("")
+  level           String   @default("B2")
+  book            String   @default("B2 · CET-6 · 学术高频")
+  meaningZh       String
+  meaningEn       String   @default("")
+  exampleEn       String
+  exampleZh       String   @default("")
+  collocationsJson String  @default("[]")
+  derivativesJson String   @default("[]")
+  chinglishTip    String   @default("")
+  mnemonic        String   @default("")
+  frequency       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  progress WordProgress[]
+  reviews  Review[]
+}
+
+model WordProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wordId    String
+  word      Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  status    String   @default("new") // new | review | mastered
+  ease      Float    @default(2.5)
+  interval  Int      @default(0)
+  dueAt     DateTime?
+  reps      Int      @default(0)
+  lapses    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, wordId])
+  @@index([userId, dueAt])
+}
+
+model DailyStat {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD (Asia/Shanghai)
+  minutes   Int      @default(0)
+  sessions  Int      @default(0)
+  xp        Int      @default(0)
+  completed Boolean  @default(false)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model Badge {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type     String
+  earnedAt DateTime @default(now())
+
+  @@unique([userId, type])
+}
+
+model AiCallLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId   String?
+  agent       String
+  provider    String   @default("mock")
+  model       String   @default("mock")
+  promptVersion String @default("v1")
+  latencyMs   Int      @default(0)
+  promptTokens Int     @default(0)
+  completionTokens Int @default(0)
+  status      String   @default("ok")
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String?
+  type      String
+  content   String
+  createdAt DateTime @default(now())
+}

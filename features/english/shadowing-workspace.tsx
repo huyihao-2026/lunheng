@@ -1,0 +1,299 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { ArrowRight, Headphones, Mic, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { useRecorder } from "@/features/training/use-recorder";
+import { scoreShadowing, type ShadowResult } from "@/lib/english/shadowing";
+import type { ShadowSentence } from "@/lib/data/shadowing";
+import { cn } from "@/lib/utils";
+
+const CHINESE_DIGITS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+
+function sentenceNumber(id: number) {
+  return CHINESE_DIGITS[id] ?? String(id);
+}
+
+function speak(text: string, rate = 0.9) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-US";
+  utterance.rate = rate;
+  window.speechSynthesis.speak(utterance);
+}
+
+function renderSentence(text: string, highlights: string[] = []) {
+  return text.split(/(\s+)/).map((token, i) => {
+    const clean = token.replace(/[^a-zA-Z']/g, "").toLowerCase();
+    if (highlights.includes(clean)) {
+      return (
+        <span key={i} className="rounded-[4px] bg-accent/15 px-0.5">
+          {token}
+        </span>
+      );
+    }
+    return <span key={i}>{token}</span>;
+  });
+}
+
+function barTone(score: number) {
+  if (score < 60) return "bg-danger";
+  if (score < 80) return "bg-accent";
+  return "bg-sage";
+}
+
+export function ShadowingWorkspace({
+  sentence,
+  total,
+  index,
+}: {
+  sentence: ShadowSentence;
+  total: number;
+  index: number;
+}) {
+  const recorder = useRecorder({ lang: "en-US" });
+  const [result, setResult] = useState<ShadowResult | null>(null);
+  const startedAtRef = useRef(0);
+  const [manual, setManual] = useState("");
+  const [showText, setShowText] = useState(false);
+
+  const phonemes = result?.phonemes ?? sentence.phonemes;
+  const nextIndex = sentence.id >= total ? 1 : sentence.id + 1;
+  const score = result?.overall ?? 0;
+  const confidence = result && result.totalWords ? Math.round((result.matchedWords / result.totalWords) * 100) : null;
+
+  function begin() {
+    setResult(null);
+    setShowText(false);
+    startedAtRef.current = Date.now();
+    void recorder.start();
+  }
+
+  function finish() {
+    const duration = Math.max(1, (Date.now() - startedAtRef.current) / 1000);
+    const transcript = recorder.transcript;
+    recorder.stop();
+    setResult(scoreShadowing(sentence, transcript, duration));
+  }
+
+  function scoreManual() {
+    const words = manual.trim().split(/\s+/).filter(Boolean).length;
+    const duration = Math.max(2, words / 2.2);
+    recorder.setTranscript(manual);
+    setResult(scoreShadowing(sentence, manual, duration));
+  }
+
+  const waveform = Array.from({ length: 34 }, (_, i) => {
+    const stress = sentence.stress[i % sentence.stress.length] ?? 1;
+    return 7 + stress * 7 + ((i * 13) % 7);
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_392px]">
+        <section className="card overflow-hidden">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-7 py-4">
+            <div className="flex items-center gap-4 text-[11px] text-muted">
+              <span className="text-ink-soft">原声 · 美音</span>
+              <span>语速 0.9×</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => speak(sentence.text, 0.9)}
+                className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white/40 px-3 py-1.5 text-[10px] text-ink-soft transition hover:bg-white/70"
+              >
+                <Volume2 className="h-3 w-3" /> 原音
+              </button>
+              <button
+                type="button"
+                onClick={() => speak(sentence.text, 0.62)}
+                className="inline-flex items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-[10px] text-muted transition hover:bg-white/50"
+              >
+                <Headphones className="h-3 w-3" /> 慢速
+              </button>
+            </div>
+          </header>
+
+          <div className="px-8 pb-4 pt-6">
+            <p className="font-serif text-[32px] leading-[1.5] tracking-[-0.01em] text-ink md:text-[38px]">
+              {renderSentence(sentence.text, sentence.highlights)}
+            </p>
+            <p className="mt-2 font-label text-[12px] text-muted">{sentence.ipa}</p>
+            <p className="mt-2 text-[11px] text-muted">{sentence.translation}</p>
+
+            <div className="mt-5 flex h-16 items-end gap-1.5 border-b border-line px-1 pb-2">
+              {waveform.map((h, i) => (
+                <span
+                  key={i}
+                  className={cn("flex-1 rounded-t-[2px]", i % 7 === 0 ? "bg-accent" : "bg-[rgba(74,58,42,0.16)]")}
+                  style={{ height: `${h * 1.9}px` }}
+                />
+              ))}
+            </div>
+            <div className="mt-2 flex justify-between text-[9px] text-muted">
+              <span>重音</span>
+              <span>连读</span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-3">
+              <div>
+                <p className="text-[9.5px] text-muted">本次得分</p>
+                <p className="num mt-1 text-[26px] text-ink">{result ? score : "—"}</p>
+              </div>
+              <div>
+                <p className="text-[9.5px] text-muted">录音时长</p>
+                <p className="num mt-1 text-[26px] text-ink">
+                  {recorder.elapsed ? `${recorder.elapsed.toFixed(0).padStart(2, "0")}s` : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9.5px] text-muted">识别置信度</p>
+                <p className="num mt-1 text-[26px] text-ink">{confidence != null ? `${confidence}%` : "—"}</p>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 gap-2 text-[11px]"
+                disabled={!recorder.audioUrl}
+                onClick={() => {
+                  if (recorder.audioUrl) void new Audio(recorder.audioUrl).play();
+                }}
+              >
+                <Headphones className="h-3.5 w-3.5" /> 听我的录音
+              </Button>
+              <Button type="button" className="h-9 gap-2 bg-accent text-white hover:bg-accent-deep" onClick={recorder.status === "recording" ? finish : begin}>
+                {recorder.status === "recording" ? <Pause className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                {recorder.status === "recording" ? "结束并评分" : "跟读这一句"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  recorder.reset();
+                  setResult(null);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 px-2 text-[10px] text-muted hover:text-ink"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> 重来
+              </button>
+              <button type="button" onClick={() => setShowText((v) => !v)} className="text-[10px] text-muted underline decoration-line underline-offset-4">
+                没有麦克风？手动输入
+              </button>
+            </div>
+
+            {showText ? (
+              <div className="mt-3 rounded-inner border border-line bg-white/40 p-3">
+                <textarea
+                  value={manual}
+                  onChange={(e) => setManual(e.target.value)}
+                  rows={2}
+                  placeholder="输入你刚才读出的英文，系统按词重合与时长给出演示评分。"
+                  className="w-full resize-none bg-transparent text-[11px] leading-5 text-ink outline-none placeholder:text-muted"
+                />
+                <div className="mt-2 flex justify-end">
+                  <Button type="button" variant="outline" className="h-8 text-[10px]" onClick={scoreManual} disabled={!manual.trim()}>
+                    用这段文字评分
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            {recorder.status === "recording" ? (
+              <p className="mt-2 flex items-center gap-2 text-[10px] text-accent">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> 正在录音，说完点「结束并评分」
+              </p>
+            ) : null}
+            {recorder.error ? <p className="mt-2 text-[10px] text-danger">{recorder.error}</p> : null}
+            {result ? <p className="mt-2 text-[9.5px] leading-4 text-muted">{result.note}</p> : null}
+          </div>
+        </section>
+
+        <aside className="space-y-4">
+          <section className="card px-5 py-4">
+            <div className="flex items-center justify-between">
+              <span className="label-caps">PHONEME / 音素诊断</span>
+              <span className="text-[9px] text-muted">逐音对比</span>
+            </div>
+            <div className="mt-3 space-y-3">
+              {phonemes.map((p) => (
+                <div key={`${p.symbol}-${p.word}`}>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-ink-soft">
+                      <span className="text-danger">{p.symbol}</span> {p.word}
+                    </span>
+                    <span className="num text-[10px] text-muted">{p.score}</span>
+                  </div>
+                  <div className="mt-1 h-1 overflow-hidden rounded-pill bg-[rgba(74,58,42,0.09)]">
+                    <div className={cn("h-full rounded-pill", barTone(p.score))} style={{ width: `${p.score}%` }} />
+                  </div>
+                  <p className="mt-1 text-[9px] leading-4 text-muted">{p.tip}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {sentence.fixes.length ? (
+            <section className="card px-5 py-4">
+              <div className="flex items-center justify-between">
+                <span className="label-caps">CHINGLISH / 中式表达修正</span>
+                <span className="text-[9px] text-danger">{sentence.fixes.length} 处</span>
+              </div>
+              <div className="mt-2 space-y-2.5">
+                {sentence.fixes.map((fix) => (
+                  <div key={fix.wrong} className="rounded-inner border border-danger/15 bg-danger/5 px-3 py-2.5">
+                    <p className="text-[10.5px] text-[#8a4a3a] line-through decoration-danger/40">{fix.wrong}</p>
+                    <p className="mt-1 text-[11px] text-sage">{fix.right}</p>
+                    <p className="mt-1 text-[9px] leading-4 text-muted">{fix.why}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <section className="card bg-[linear-gradient(180deg,rgba(232,154,74,0.10),rgba(255,252,246,0.70))] px-5 py-4">
+            <span className="label-caps">NEXT / 下一句建议</span>
+            <p className="mt-3 font-serif text-[16px] leading-6 text-ink">{sentence.next.text}</p>
+            <p className="mt-1 text-[10px] text-muted">{sentence.next.translation}</p>
+            <Link
+              href={`/english/shadowing?i=${nextIndex}`}
+              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-pill bg-accent text-[11px] text-white transition hover:bg-accent-deep"
+            >
+              直接进入 <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </section>
+        </aside>
+      </div>
+
+      <section className="card grid gap-5 px-7 py-4 md:grid-cols-3">
+        {[
+          { label: "发音准确", value: result?.accuracy ?? sentence.baseScores.accuracy, tone: "accent" as const },
+          { label: "重音节奏", value: result?.stress ?? sentence.baseScores.stress, tone: "accent" as const },
+          { label: "流利连贯", value: result?.fluency ?? sentence.baseScores.fluency, tone: "sage" as const },
+        ].map((item) => (
+          <div key={item.label} className="flex items-center gap-3">
+            <span className="w-16 shrink-0 text-[10px] text-muted">{item.label}</span>
+            <div className="flex-1">
+              <Progress value={item.value} tone={item.tone} />
+            </div>
+            <span className="num w-7 text-right text-[11px] text-ink">{item.value}</span>
+          </div>
+        ))}
+      </section>
+
+      <div className="flex items-center justify-between text-[10px] text-muted">
+        <span>
+          句 {String(index).padStart(2, "0")} · {sentence.focus} · {sentence.level}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Play className="h-3 w-3 text-accent" /> 录音只存在本页内存，刷新即丢弃
+        </span>
+      </div>
+    </div>
+  );
+}

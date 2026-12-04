@@ -1,0 +1,479 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { ArrowRight, Check, Clock3, Loader2, Mic, Pause, Sparkles, Square, TriangleAlert } from "lucide-react";
+import type { ConceptContent, SourceRef } from "@/prisma/seed-data/types";
+import type { PauseInput } from "@/lib/evaluation/types";
+import { saveTrainingNote, submitTrainingSession } from "./actions";
+import { useRecorder } from "./use-recorder";
+import { cn } from "@/lib/utils";
+
+type ConceptProp = {
+  id: string;
+  slug: string;
+  title: string;
+  titleEn: string;
+  domain: string;
+  difficulty: string;
+  oneLiner: string;
+  content: ConceptContent;
+  sources: SourceRef[];
+  tags: string[];
+  order: number;
+};
+
+type Props = {
+  concept: ConceptProp;
+  sessionId: string;
+  initialNote: string;
+  initialStudySec: number;
+  demoMode: boolean;
+};
+
+const WAVE = [12, 22, 16, 30, 10, 26, 34, 14, 22, 38, 18, 28, 12, 32, 24, 16, 36, 20, 26, 10, 30, 14, 22, 34, 18, 24, 12, 28, 32, 16, 20, 36, 14, 26, 10, 30, 22, 18, 34, 12];
+
+function fmt(sec: number) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode }: Props) {
+  const content = concept.content;
+  const [step, setStep] = useState<"read" | "record">("read");
+  const [note, setNote] = useState(initialNote);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(true);
+  const [activeSec, setActiveSec] = useState(initialStudySec);
+  const [textTranscript, setTextTranscript] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, startSubmit] = useTransition();
+  const recorder = useRecorder();
+
+  const noteRef = useRef(note);
+  const activeRef = useRef(activeSec);
+  const savedNoteRef = useRef(initialNote);
+  const saveTimer = useRef<number | null>(null);
+
+  noteRef.current = note;
+  activeRef.current = activeSec;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSec((s) => Math.min(7200, s + 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const persistNote = async (value: string) => {
+    setSaving(true);
+    const res = await saveTrainingNote({ sessionId, note: value, studySec: activeRef.current });
+    setSaving(false);
+    if (res.ok) {
+      savedNoteRef.current = value;
+      setSavedAt(new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }));
+    }
+  };
+
+  const scheduleSave = (value: string) => {
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      if (value !== savedNoteRef.current) void persistNote(value);
+    }, 1200);
+  };
+
+  useEffect(() => {
+    if (note === savedNoteRef.current) return;
+    scheduleSave(note);
+    return () => {
+      if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    };
+  }, [note]);
+
+  const goRecord = async () => {
+    if (note !== savedNoteRef.current) await persistNote(note);
+    setStep("record");
+  };
+
+  const submit = () => {
+    setSubmitError("");
+    const transcript = recorder.inputMode === "voice" ? recorder.transcript : textTranscript;
+    if (transcript.trim().length < 10) {
+      setSubmitError("至少说一句完整的话，再提交复盘。");
+      return;
+    }
+    const durationSec =
+      recorder.inputMode === "voice" ? Math.round(recorder.elapsed) : Math.round(Math.max(30, transcript.replace(/\s/g, "").length / 3.3));
+    const pauses: PauseInput[] = recorder.inputMode === "voice" ? recorder.pauses : [];
+    if (recorder.status === "recording") recorder.stop();
+    startSubmit(async () => {
+      const res = await submitTrainingSession({
+        sessionId,
+        transcript,
+        durationSec,
+        pauses,
+        studySec: activeRef.current,
+        inputMode: recorder.inputMode,
+      });
+      if (res && !res.ok) setSubmitError(res.message);
+    });
+  };
+
+  const remaining = Math.max(0, 900 - activeSec);
+  const liveTranscript = recorder.inputMode === "voice" ? recorder.transcript : textTranscript;
+
+  return (
+    <div className="pb-16">
+      <div className="mb-5 flex items-center gap-2 text-xs text-muted">
+        <Link href="/practice" className="link-quiet">
+          练习
+        </Link>
+        <span className="text-muted-2">›</span>
+        <span>概念精讲</span>
+        <span className="text-muted-2">›</span>
+        <span className="text-ink-soft">{concept.title}</span>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="heading-serif text-[34px] leading-none md:text-[40px]">{concept.title}</h1>
+            <span className="font-label text-[12px] uppercase tracking-[0.18em] text-muted">{concept.titleEn}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 rounded-pill border border-line bg-white/55 p-1">
+            <StepPill active={step === "read"} onClick={() => setStep("read")} label="01 精讲" />
+            <StepPill active={step === "record"} onClick={() => void goRecord()} label="02 复述" />
+            <span className="inline-flex h-8 items-center rounded-pill px-3 text-[12px] text-muted-2">03 复盘</span>
+          </div>
+          <div className="pill h-9 gap-2 px-4 font-mono text-[12px] tabular-nums text-ink-soft">
+            <Clock3 className="h-3.5 w-3.5 text-accent" />
+            {fmt(remaining)} <span className="font-sans text-[11px] text-muted">剩余</span>
+          </div>
+        </div>
+      </div>
+
+      {step === "read" ? (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_460px]">
+          <article className="card overflow-hidden">
+            <div className="p-7 pb-5 md:p-9 md:pb-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-pill bg-accent/12 px-3 py-1 text-[11px] font-medium text-accent-deep">{concept.domain}</span>
+                {concept.sources[0] ? (
+                  <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[11px] text-ink-soft">
+                    {concept.sources[0].author ? `${concept.sources[0].author} · ` : ""}
+                    {concept.sources[0].title}
+                  </span>
+                ) : null}
+                <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[11px] text-ink-soft">
+                  精讲 15 分钟
+                </span>
+                {demoMode ? <span className="ml-auto text-[10px] uppercase tracking-[0.16em] text-muted">演示模式 · 本地内容</span> : null}
+              </div>
+
+              <p className="mt-6 text-pretty font-serif text-[19px] leading-[1.9] text-ink md:text-[20px]">
+                {content.definition}
+              </p>
+              <p className="mt-3 max-w-3xl text-[13.5px] leading-7 text-ink-soft">{content.why}</p>
+            </div>
+
+            <div className="space-y-6 px-7 pb-6 md:px-9">
+              {content.sections.map((section, i) => (
+                <section key={`${section.heading}-${i}`} className="grid gap-2 md:grid-cols-[110px_minmax(0,1fr)] md:gap-5">
+                  <h2 className="heading-serif text-[14px] leading-7 text-ink">
+                    <span className="num mr-2 text-[11px] text-accent">{String(i + 1).padStart(2, "0")}</span>
+                    {section.heading}
+                  </h2>
+                  <div className="space-y-3">
+                    {section.body.map((p, idx) => (
+                      <p key={idx} className="text-[13.5px] leading-[1.95] text-ink-soft">
+                        {p}
+                      </p>
+                    ))}
+                    {section.list?.length ? (
+                      <ul className="space-y-1.5">
+                        {section.list.map((item) => (
+                          <li key={item} className="flex gap-2 text-[13px] leading-6 text-ink-soft">
+                            <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-sage" />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {section.quote ? (
+                      <blockquote className="rounded-inner border-l-2 border-accent/60 bg-accent/[0.07] px-5 py-4">
+                        <p className="font-serif text-[14px] leading-7 text-ink">「{section.quote.text}」</p>
+                        <footer className="mt-2 text-[11px] text-muted">— {section.quote.from}</footer>
+                      </blockquote>
+                    ) : null}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div className="border-t border-line bg-white/20 px-7 py-6 md:px-9">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-inner border border-line bg-white/45 p-4">
+                  <div className="label-caps mb-1.5">一个例子</div>
+                  <p className="text-[13px] leading-6 text-ink-soft">{content.oneExample}</p>
+                </div>
+                <div className="rounded-inner border border-line bg-white/45 p-4">
+                  <div className="label-caps mb-1.5">一个反例</div>
+                  <p className="text-[13px] leading-6 text-ink-soft">{content.oneCounter}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-3 rounded-inner border border-accent/20 bg-accent/[0.06] p-4">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent-deep" />
+                <div>
+                  <div className="text-[11px] font-medium text-accent-deep">常见误解</div>
+                  <p className="mt-1 text-[12.5px] leading-6 text-ink-soft">{content.misconception}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-7 py-4 md:px-9">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted">相关概念</span>
+                {content.related.slice(0, 4).map((r) => (
+                  <span key={r} className="pill px-2.5 py-1 text-[11px]">
+                    {r}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-muted">
+                阅读进度
+                <span className="h-1 w-20 overflow-hidden rounded-pill bg-line">
+                  <span className="block h-full rounded-pill bg-accent" style={{ width: `${Math.min(100, Math.round((activeSec / 300) * 100))}%` }} />
+                </span>
+                <span className="num">{Math.min(100, Math.round((activeSec / 300) * 100))}%</span>
+              </div>
+            </div>
+          </article>
+
+          <aside className="space-y-4">
+            <div className="card p-5">
+              <div className="flex items-center justify-between">
+                <div className="label-caps">NOTES / 用自己的话记</div>
+                <span className="flex items-center gap-1 text-[10.5px] text-muted">
+                  {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-sage" />}
+                  {saving ? "保存中" : savedAt ? `已保存 ${savedAt}` : "自动保存"}
+                </span>
+              </div>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={6}
+                placeholder="别抄原文。用「它解决什么问题、一个例子、有什么代价」三句话写。"
+                className="textarea-base mt-3 min-h-[142px] bg-white/45"
+              />
+              <p className="mt-2 text-[10.5px] leading-5 text-muted">笔记在「复述」环节会被隐藏，请先记住结构。</p>
+            </div>
+
+            <div className="card p-5">
+              <div className="label-caps">PROMPTS / 复述时请回答</div>
+              <ol className="mt-3 space-y-2.5">
+                {content.prompts.slice(0, 3).map((q, i) => (
+                  <li key={q} className="flex gap-3 border-b border-line pb-2.5 text-[12.5px] leading-6 text-ink-soft last:border-none last:pb-0">
+                    <span className="num text-[10px] text-muted">Q{i + 1}</span>
+                    {q}
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="card bg-gradient-to-br from-accent/[0.14] to-white/40 p-5">
+              <h2 className="heading-serif text-[18px]">准备好了，就开始说</h2>
+              <p className="mt-1.5 text-[11.5px] leading-5 text-muted">笔记将隐藏，计时 3–5 分钟；说不满 3 分钟也算一次完整训练。</p>
+              <button onClick={() => void goRecord()} className="btn-primary mt-4 w-full">
+                <Mic className="h-4 w-4" /> 我已理解，开始复述
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_460px]">
+          <div className="card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
+              <div>
+                <div className="label-caps">RETELL / 复述</div>
+                <h2 className="mt-1 heading-serif text-[20px]">合上笔记，说给一个没听过的人</h2>
+              </div>
+              <div className="flex rounded-pill border border-line bg-white/50 p-1 text-[12px]">
+                <button
+                  onClick={() => recorder.setInputMode("voice")}
+                  className={cn("rounded-pill px-3 py-1.5", recorder.inputMode === "voice" ? "bg-white text-ink shadow-soft" : "text-muted")}
+                >
+                  麦克风
+                </button>
+                <button
+                  onClick={() => recorder.setInputMode("text")}
+                  className={cn("rounded-pill px-3 py-1.5", recorder.inputMode === "text" ? "bg-white text-ink shadow-soft" : "text-muted")}
+                >
+                  文字输入
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:p-8">
+              <div className="min-w-0">
+                {recorder.inputMode === "voice" ? (
+                  <>
+                    <div className="flex flex-col items-center py-2">
+                      <button
+                        onClick={() => (recorder.status === "recording" ? recorder.stop() : void recorder.start())}
+                        disabled={submitting}
+                        aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
+                        className={cn(
+                          "relative flex h-24 w-24 items-center justify-center rounded-full border transition-all",
+                          recorder.status === "recording"
+                            ? "border-danger/30 bg-danger/10 text-danger"
+                            : "border-accent/25 bg-accent/10 text-accent-deep hover:bg-accent/15",
+                        )}
+                      >
+                        {recorder.status === "recording" ? <Square className="h-7 w-7 fill-current" /> : <Mic className="h-8 w-8" />}
+                        {recorder.status === "recording" ? <span className="absolute inset-0 animate-ping rounded-full border border-danger/25" /> : null}
+                      </button>
+                      <div className="mt-4 text-[13px] font-medium text-ink">
+                        {recorder.status === "recording"
+                          ? "正在听你说…"
+                          : recorder.status === "stopped"
+                            ? "已停止，可以提交或重录"
+                            : recorder.status === "requesting"
+                              ? "正在请求麦克风…"
+                              : "点一下，开始说"}
+                      </div>
+                      <div className="num mt-1 text-[28px] tracking-tight text-ink">{fmt(recorder.elapsed)}</div>
+                      <p className="mt-1 text-center text-[10.5px] leading-5 text-muted">录音只用于本次实时转写，不上传、不落盘。</p>
+                    </div>
+
+                    <div className="mt-5 flex h-12 items-end justify-center gap-[3px]" aria-hidden>
+                      {WAVE.map((h, i) => (
+                        <span
+                          key={i}
+                          className={cn(
+                            "w-[4px] rounded-pill",
+                            recorder.status === "recording" ? "animate-pulse-soft bg-accent/80" : "bg-accent/25",
+                          )}
+                          style={{ height: `${h}px`, animationDelay: `${(i % 10) * 90}ms` }}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="rounded-inner border border-line bg-white/40 p-4">
+                    <div className="label-caps mb-2">TEXT / 直接把想说的话打出来</div>
+                    <p className="text-[11px] leading-5 text-muted">适合没有麦克风或不想录音的场合。时长按字数估算，评测标准完全一致。</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label htmlFor="transcript" className="text-[11.5px] font-medium text-ink-soft">
+                      {recorder.inputMode === "voice" ? "实时转写（可修改）" : "你的复述"}
+                    </label>
+                    <span className="num text-[10.5px] text-muted">{liveTranscript.replace(/\s/g, "").length} 字</span>
+                  </div>
+                  <textarea
+                    id="transcript"
+                    value={liveTranscript}
+                    onChange={(e) => (recorder.inputMode === "voice" ? recorder.setTranscript(e.target.value) : setTextTranscript(e.target.value))}
+                    rows={7}
+                    placeholder={
+                      recorder.inputMode === "voice"
+                        ? "说话时文字会出现在这里；识别不准可以手动改。"
+                        : "例如：程序正义关心的不是结果好不好，而是结果怎么来的……"
+                    }
+                    className="textarea-base min-h-[170px] bg-white/55 text-[13.5px] leading-7"
+                  />
+                </div>
+
+                {recorder.error ? (
+                  <div className="mt-3 flex gap-2 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[11.5px] leading-5 text-accent-deep">
+                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    {recorder.error}
+                  </div>
+                ) : null}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-inner border border-line bg-white/35 px-4 py-3">
+                  <div className="flex items-center gap-4 text-[11px] text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Pause className="h-3.5 w-3.5 text-accent" /> 停顿 {recorder.inputMode === "voice" ? recorder.pauses.length : "自动估算"} 次
+                    </span>
+                    <span>·</span>
+                    <span>录音与转写均不上传第三方</span>
+                  </div>
+                  {recorder.status === "stopped" ? (
+                    <button onClick={recorder.reset} className="text-[11.5px] text-accent-deep underline-offset-4 hover:underline">
+                      重新录
+                    </button>
+                  ) : null}
+                </div>
+
+                {submitError ? <p className="mt-3 text-[12px] text-danger">{submitError}</p> : null}
+
+                <button onClick={submit} disabled={submitting || liveTranscript.trim().length < 10} className="btn-primary mt-5 w-full">
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                  {submitting ? "Judge 正在生成复盘…" : "提交，生成复盘"}
+                </button>
+                <p className="mt-2 text-center text-[10px] text-muted">提交后会给出四维评分、问题清单和逐句改写。</p>
+              </div>
+            </div>
+          </div>
+
+          <aside className="space-y-4">
+            <div className="card p-5">
+              <div className="label-caps">PROMPTS / 卡住时看这里</div>
+              <ol className="mt-3 space-y-3">
+                {content.prompts.slice(0, 3).map((q, i) => (
+                  <li key={q} className="flex gap-3 text-[12.5px] leading-6 text-ink-soft">
+                    <span className="num text-[11px] text-accent">{String.fromCharCode(65 + i)}</span>
+                    {q}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="card p-5">
+              <div className="label-caps">JUDGE / 复盘会看什么</div>
+              <ul className="mt-3 space-y-2.5 text-[12px] leading-5 text-ink-soft">
+                <li className="flex gap-2"><span className="mt-2 h-1 w-1 rounded-full bg-accent" />停顿是否落在该停的地方，而不是句中。</li>
+                <li className="flex gap-2"><span className="mt-2 h-1 w-1 rounded-full bg-accent" />有没有用「就是」「然后」填满思考。</li>
+                <li className="flex gap-2"><span className="mt-2 h-1 w-1 rounded-full bg-accent" />结构与例子，是否让陌生人也能复述。</li>
+              </ul>
+            </div>
+            <div className="card bg-white/35 p-5">
+              <div className="flex items-center gap-2 text-[11px] text-muted">
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                {demoMode ? "演示模式：确定性 mock 评测，可复现" : "真实模型评测"}
+              </div>
+              <p className="mt-2 text-[11px] leading-5 text-muted">
+                同一个转写文本会得到同样的分数，方便对照训练前后的变化。
+              </p>
+            </div>
+            <button onClick={() => setStep("read")} className="btn-secondary w-full">
+              回到精讲
+            </button>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StepPill({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-8 items-center rounded-pill px-3 text-[12px] transition",
+        active ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
+      )}
+    >
+      {label}
+    </button>
+  );
+}

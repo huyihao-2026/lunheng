@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next
+.next/
+out/
+build/
+next-env.d.ts
+
+# env
+.env
+.env.local
+.env.*.local
+
+# database
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# tests / artifacts
+test-results/
+playwright-report/
+coverage/
+blob-report/
+shots/
+
+# tools / os
+.tools/
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

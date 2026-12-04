@@ -1,0 +1,180 @@
+import { prisma } from "@/lib/db";
+import { safeParseJson } from "@/lib/utils";
+
+export type LeaderboardScope = "all" | "friends" | "level";
+
+export type LeaderRow = {
+  id: string;
+  rank: number;
+  name: string;
+  avatarSeed: string;
+  school: string | null;
+  level: number;
+  streak: number;
+  weeklyScore: number;
+  isMe: boolean;
+};
+
+export type LeaderboardData = {
+  scope: LeaderboardScope;
+  rank: number;
+  total: number;
+  percentile: number;
+  gapToPrevious: number;
+  top: LeaderRow[];
+  around: LeaderRow[];
+  me: LeaderRow;
+  streak: number;
+  longestStreak: number;
+  monthDone: number;
+  todayMinutes: number;
+  days: { date: string; label: string; done: boolean; today: boolean }[];
+  compare: {
+    hasPrevious: boolean;
+    minutes: number;
+    minutesDelta: number;
+    sessions: number;
+    sessionsDelta: number;
+    avgScore: number;
+    avgScoreDelta: number;
+    fillerPerMin: number;
+    fillerDelta: number;
+  };
+  observation: string;
+  observationAction: string;
+};
+
+function delta(current: number, previous: number) {
+  if (!previous) return current ? 100 : 0;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+function dayKey(date: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+export async function getLeaderboard(userId: string, scope: LeaderboardScope = "all"): Promise<LeaderboardData> {
+  const [me, all, friendLinks] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+    prisma.user.findMany({
+      where: { publicLeaderboard: true },
+      select: { id: true, name: true, avatarSeed: true, school: true, level: true, streak: true, weeklyScore: true },
+      orderBy: [{ weeklyScore: "desc" }, { streak: "desc" }, { id: "asc" }],
+    }),
+    prisma.friend.findMany({ where: { userId }, select: { friendId: true } }),
+  ]);
+
+  const friendIds = new Set([userId, ...friendLinks.map((f) => f.friendId)]);
+  let pool = all;
+  if (scope === "friends") pool = all.filter((u) => friendIds.has(u.id));
+  if (scope === "level") pool = all.filter((u) => u.level === me.level);
+
+  if (!pool.some((u) => u.id === userId)) {
+    pool = [...pool, all.find((u) => u.id === userId)].filter((u): u is (typeof all)[number] => Boolean(u));
+    pool.sort((a, b) => b.weeklyScore - a.weeklyScore || b.streak - a.streak);
+  }
+
+  const myIndex = pool.findIndex((u) => u.id === userId);
+  const meRow: LeaderRow = {
+    ...(pool[myIndex] ?? all.find((u) => u.id === userId)!),
+    rank: myIndex + 1,
+    isMe: true,
+  };
+  const emptyRow: LeaderRow = { ...meRow, rank: 0 };
+
+  const toRow = (u: (typeof all)[number] | undefined, rank: number): LeaderRow =>
+    u ? { ...u, rank, isMe: u.id === userId } : { ...emptyRow, rank };
+
+  const top = pool.slice(0, 8).map((u, i) => toRow(u, i + 1));
+  const aroundStart = Math.max(0, myIndex - 1);
+  const around = pool.slice(aroundStart, myIndex + 1).map((u, i) => toRow(u, aroundStart + i + 1));
+  const previous = myIndex > 0 ? pool[myIndex - 1] : undefined;
+
+  const now = new Date();
+  const stats = await prisma.dailyStat.findMany({
+    where: { userId, date: { gte: dayKey(new Date(now.getTime() - 20 * 86400000)) } },
+    orderBy: { date: "asc" },
+  });
+  const statByDate = new Map(stats.map((s) => [s.date, s]));
+
+  const days = Array.from({ length: 21 }).map((_, i) => {
+    const date = new Date(now.getTime() - (20 - i) * 86400000);
+    const key = dayKey(date);
+    return {
+      date: key,
+      label: "一二三四五六日"[date.getDay() === 0 ? 6 : date.getDay() - 1] ?? "",
+      done: Boolean(statByDate.get(key)?.completed),
+      today: i === 20,
+    };
+  });
+
+  const sessions = await prisma.session.findMany({
+    where: { userId, status: "completed" },
+    orderBy: { startedAt: "desc" },
+    take: 40,
+  });
+  const nowMs = now.getTime();
+  const week = sessions.filter((s) => nowMs - s.startedAt.getTime() < 7 * 86400000);
+  const lastWeek = sessions.filter((s) => {
+    const d = nowMs - s.startedAt.getTime();
+    return d >= 7 * 86400000 && d < 14 * 86400000;
+  });
+
+  const minutesOf = (rows: typeof sessions) =>
+    Math.round(rows.reduce((sum, s) => sum + s.durationSec + s.studySec, 0) / 60);
+  const avgOf = (rows: typeof sessions) =>
+    rows.length ? Math.round((rows.reduce((sum, s) => sum + (s.overall ?? 0), 0) / rows.length) * 10) / 10 : 0;
+  const fillerOf = (rows: typeof sessions) => {
+    const withMetrics = rows.filter((s) => s.metricsJson && s.metricsJson !== "{}");
+    if (!withMetrics.length) return 0;
+    const vals = withMetrics.map((s) => {
+      const m = safeParseJson<Record<string, number>>(s.metricsJson, {});
+      return typeof m.fillerPerMin === "number" ? m.fillerPerMin : 0;
+    });
+    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+  };
+
+  const latest = sessions[0];
+  const latestMetrics = safeParseJson<Record<string, number>>(latest?.metricsJson ?? "{}", {});
+  const pausePerMin = latestMetrics.pausePerMin ?? 0;
+  const observation =
+    pausePerMin >= 3
+      ? `你的短板不是不练，是「停顿没有落对地方」：最近一次每分钟停 ${pausePerMin} 次。`
+      : "你的表达已经能站住，下一步不是加内容，而是把「结论 → 例子 → 代价」固定成顺序。";
+  const observationAction =
+    pausePerMin >= 3 ? "下一次复述，在例子前主动停 1 秒，只盯这一个动作。" : "下一次复述，开头先说结论，再补例子。";
+
+  return {
+    scope,
+    rank: meRow.rank,
+    total: pool.length,
+    percentile: Math.round(((pool.length - meRow.rank) / Math.max(1, pool.length)) * 1000) / 10,
+    gapToPrevious: previous ? Math.max(0, previous.weeklyScore - me.weeklyScore + 1) : 0,
+    top,
+    around,
+    me: meRow,
+    streak: me.streak,
+    longestStreak: me.longestStreak,
+    monthDone: stats.filter((s) => s.completed).length,
+    todayMinutes: statByDate.get(dayKey(now))?.minutes ?? 0,
+    days,
+    compare: {
+      hasPrevious: lastWeek.length > 0,
+      minutes: minutesOf(week),
+      minutesDelta: delta(minutesOf(week), minutesOf(lastWeek)),
+      sessions: week.length,
+      sessionsDelta: week.length - lastWeek.length,
+      avgScore: avgOf(week),
+      avgScoreDelta: Math.round((avgOf(week) - avgOf(lastWeek)) * 10) / 10,
+      fillerPerMin: fillerOf(week),
+      fillerDelta: Math.round((fillerOf(week) - fillerOf(lastWeek)) * 10) / 10,
+    },
+    observation,
+    observationAction,
+  };
+}

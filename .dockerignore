@@ -1,0 +1,15 @@
+node_modules
+.next
+data
+.tools
+shots
+test-results
+playwright-report
+coverage
+.git
+.env
+.env.local
+*.log
+*.tsbuildinfo
+DeepSeek_Harness_搭建提示词.md
+refs

@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    container_name: lunheng
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "file:/app/data/app.db"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+    volumes:
+      - lunheng-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  lunheng-data:
