@@ -464,6 +464,10 @@
   .btn {
     @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-pill text-sm font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-50;
   }
+  .btn:focus-visible {
+    outline: 2px solid rgb(var(--accent-rgb) / 0.65);
+    outline-offset: 2px;
+  }
   .btn-primary {
     @apply btn h-11 px-6;
     color: rgb(var(--action-text-rgb));
@@ -474,9 +478,13 @@
   }
   .btn-primary:hover {
     filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow:
+      0 16px 34px rgb(var(--shadow-rgb) / 0.26),
+      inset 0 1px 0 rgb(var(--glass-highlight-rgb) / 0.18);
   }
   .btn-primary:active {
-    transform: translateY(1px);
+    transform: scale(0.985);
   }
   .btn-secondary {
     @apply btn h-11 border px-5;
@@ -487,6 +495,10 @@
   }
   .btn-secondary:hover {
     background: rgb(var(--surface-rgb) / 0.62);
+    transform: translateY(-1px);
+  }
+  .btn-secondary:active {
+    transform: scale(0.985);
   }
   .btn-ghost {
     @apply btn h-10 px-3;
@@ -677,17 +689,53 @@ html[data-tone="dark"] .textarea-base {
   pointer-events: none;
 }
 
-/* ---------- Theme switcher ---------- */
+/* ---------- 骨架屏 / 页面切换（V3 交互反馈） ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(var(--line-rgb) / 0.32);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--surface-rgb) / 0.75), transparent);
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-in 190ms ease-out both;
+}
+
+/* ---------- Theme switcher (V3：单列全宽行 + 滚轮切换) ---------- */
 .theme-panel {
   position: fixed;
   z-index: 70;
-  width: 362px;
-  max-height: min(720px, calc(100dvh - 104px));
+  display: flex;
+  width: 440px;
+  max-height: min(760px, 78dvh);
+  flex-direction: column;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: 26px;
   border: 1px solid rgb(var(--glass-border-rgb) / 0.56);
   background:
-    linear-gradient(150deg, rgb(var(--surface-strong-rgb) / 0.92), rgb(var(--surface-rgb) / 0.78));
+    linear-gradient(150deg, rgb(var(--surface-strong-rgb) / 0.94), rgb(var(--surface-rgb) / 0.8));
   box-shadow:
     0 30px 80px rgb(var(--shadow-rgb) / 0.32),
     inset 0 1px 0 rgb(255 255 255 / 0.55);
@@ -701,10 +749,12 @@ html[data-tone="dark"] .textarea-base {
   to { opacity: 1; transform: none; }
 }
 .theme-panel-scroll {
-  max-height: min(640px, calc(100dvh - 176px));
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding-bottom: 2px;
   overscroll-behavior: contain;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
 }
 .theme-sheet-backdrop {
   position: fixed;
@@ -715,69 +765,81 @@ html[data-tone="dark"] .textarea-base {
 }
 .theme-section-title {
   font-family: var(--font-latin);
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: 11px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgb(var(--muted-rgb));
 }
-.theme-card {
-  display: block;
+.theme-row {
+  display: flex;
   width: 100%;
-  text-align: left;
-  border-radius: 12px;
-  padding: 3px;
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
   border: 1px solid transparent;
-  transition: border-color 160ms ease, background 160ms ease;
+  border-left: 2px solid transparent;
+  padding: 6px 12px 6px 12px;
+  text-align: left;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
-.theme-card:hover {
-  background: rgb(var(--surface-rgb) / 0.4);
+.theme-row:hover {
+  background: rgb(var(--surface-strong-rgb) / 0.55);
 }
-.theme-card-active {
-  border-color: rgb(var(--accent-rgb) / 0.55);
-  background: rgb(var(--accent-rgb) / 0.08);
+.theme-row:active {
+  transform: scale(0.995);
 }
-.theme-thumb {
-  position: relative;
-  display: block;
-  height: 54px;
-  border-radius: 9px;
+.theme-row:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.72);
+  outline-offset: 2px;
+}
+.theme-row-active {
+  border-color: rgb(var(--line-rgb) / 0.6);
+  border-left-color: rgb(var(--accent-rgb));
+  background: rgb(var(--accent-rgb) / 0.07);
+}
+.theme-row-thumb {
+  height: 48px;
+  width: 48px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.3);
   background-size: cover;
   background-position: center;
-  border: 1px solid rgb(255 255 255 / 0.28);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
 }
-.theme-check {
-  position: absolute;
-  right: 3px;
-  top: 3px;
+.theme-row-check {
   display: grid;
+  height: 20px;
+  width: 20px;
   place-items: center;
-  height: 15px;
-  width: 15px;
   border-radius: 999px;
   background: rgb(var(--accent-rgb));
   color: rgb(var(--on-accent-rgb));
 }
 .theme-chip {
   display: inline-flex;
-  height: 28px;
+  height: 34px;
   align-items: center;
   gap: 6px;
   border-radius: 999px;
-  border: 1px solid rgb(var(--line-rgb) / 0.32);
-  padding: 0 10px;
-  font-size: 10px;
+  border: 1px solid rgb(var(--line-rgb) / 0.42);
+  padding: 0 12px;
+  font-size: 13px;
   color: rgb(var(--ink-soft-rgb));
-  background: rgb(var(--surface-rgb) / 0.28);
+  background: rgb(var(--surface-rgb) / 0.3);
   transition: background 150ms ease, border-color 150ms ease;
 }
 .theme-chip:hover {
-  background: rgb(var(--surface-rgb) / 0.54);
+  background: rgb(var(--surface-rgb) / 0.55);
   border-color: rgb(var(--accent-rgb) / 0.4);
 }
 .theme-chip-active {
   border-color: rgb(var(--accent-rgb) / 0.5);
   background: rgb(var(--accent-rgb) / 0.12);
+}
+.theme-chip:disabled {
+  opacity: 0.6;
 }
 
 @media (max-width: 1279px) {
@@ -792,7 +854,7 @@ html[data-tone="dark"] .textarea-base {
     animation: theme-up 200ms ease-out both;
   }
   .theme-panel-scroll {
-    max-height: calc(82dvh - 92px);
+    max-height: none;
   }
 }
 @keyframes theme-up {

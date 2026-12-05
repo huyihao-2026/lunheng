@@ -175,40 +175,37 @@ export default async function KnowledgePage({
                   <Link
                     key={concept.id}
                     href={`/knowledge/${concept.slug}`}
-                    className="group card-flat grid grid-cols-[48px_minmax(0,1fr)] items-center gap-4 px-4 py-3 transition hover:border-accent/25 hover:shadow-soft md:grid-cols-[54px_minmax(0,1fr)_170px]"
+                    className="group card-flat grid items-center gap-3 px-5 py-4 transition duration-150 hover:-translate-y-px hover:border-accent/25 hover:shadow-soft active:translate-y-0 md:min-h-[104px] md:grid-cols-[132px_minmax(0,1fr)_150px] md:gap-6 md:px-6"
                   >
-                    <span
-                      className="relative grid h-11 w-11 place-items-center rounded-full md:h-12 md:w-12"
-                      style={{
-                        background: `conic-gradient(rgb(var(--accent-rgb)) ${mastery}%, rgb(var(--track-rgb) / 0.5) 0)`,
-                      }}
-                    >
-                      <span className="absolute inset-[4px] grid place-items-center rounded-full bg-card">
-                        <span className="num text-[13px] text-ink">{mastery}%</span>
+                    <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-1.5">
+                      <Badge tone="default">{domains[0]}</Badge>
+                      <span className="text-[13px] text-muted">
+                        <span className="num text-ink">{mastery}%</span> 掌握
                       </span>
-                    </span>
+                    </div>
+
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {domains.slice(0, 2).map((d) => (
-                          <Badge key={d} tone="default">{d}</Badge>
-                        ))}
+                      <div className="flex items-center gap-2">
+                        <h2 className="truncate font-serif text-[21px] font-semibold leading-7 text-ink transition group-hover:text-accent-deep">
+                          {concept.title}
+                        </h2>
                         {!concept.reviewed ? <Badge tone="accent">自建</Badge> : null}
                       </div>
-                      <h2 className="mt-1 truncate font-serif text-[17px] font-semibold leading-6 text-ink transition group-hover:text-accent-deep md:text-[18px]">
-                        {concept.title}
-                      </h2>
-                      <p className="line-clamp-1 text-[13px] leading-5 text-muted">{concept.oneLiner}</p>
+                      <p className="mt-1 line-clamp-2 text-[15px] leading-6 text-muted">{concept.oneLiner}</p>
                     </div>
-                    <div className="hidden md:block">
-                      <div className="flex items-center justify-between text-[13px] text-muted-2">
-                        <span className="truncate">{source ? (source.startsWith("《") ? source : `《${source}》`) : concept.reviewed ? "人工编校" : "自建 · 未编校"}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+
+                    <div className="flex items-end justify-between gap-3 md:flex-col md:items-end md:gap-2">
+                      <div className="min-w-0 text-[13px] text-muted-2 md:text-right">
+                        <span className="block truncate">
+                          {source ? (source.startsWith("《") ? source : `《${source}》`) : concept.reviewed ? "人工编校" : "自建 · 未编校"}
+                        </span>
+                        <span className="mt-0.5 block">{progress?.practiceCount ? `练过 ${progress.practiceCount} 次` : "未练"}</span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between gap-3">
-                        <span className="text-[13px] text-muted">{progress?.practiceCount ? `练过 ${progress.practiceCount} 次` : "未练"}</span>
-                        <span className="h-1 w-20 overflow-hidden rounded-full bg-ink/10">
+                      <div className="flex items-center gap-2">
+                        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-ink/10 md:w-20">
                           <span className="block h-full rounded-full bg-accent" style={{ width: `${mastery}%` }} />
                         </span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-2 transition group-hover:text-accent-deep" />
                       </div>
                     </div>
                   </Link>

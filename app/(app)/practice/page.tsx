@@ -14,6 +14,7 @@ import { getPracticeHome } from "@/lib/queries/practice";
 import { startConceptSessionForm } from "@/features/practice/actions";
 import { themeForDomain } from "@/lib/data/themes";
 import { safeParseJson } from "@/lib/utils";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 type Source = { title?: string; author?: string };
 
@@ -158,12 +159,12 @@ export default async function PracticePage() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <form action={startConceptSessionForm}>
                   <input type="hidden" name="conceptId" value={concept.id} />
-                  <button type="submit" className="btn-primary h-12 px-6 text-[15px]">
+                  <SubmitButton pendingText="正在准备…" className="btn-primary h-12 px-6 text-[15px]">
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
                       <Play className="h-3 w-3 fill-current" />
                     </span>
                     开始这 15 分钟
-                  </button>
+                  </SubmitButton>
                 </form>
                 <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 px-6 text-[15px]">
                   <BookOpen className="h-4 w-4" /> 先看提纲

@@ -30,18 +30,16 @@ async function openPanel() {
 
 async function pick(name) {
   await openPanel();
-  const aliases = { 纯白: ["纯白", "墨白"] }[name] ?? [name];
-  let clicked = false;
-  for (const alias of aliases) {
-    const btn = page.getByRole("button", { name: alias, exact: true }).first();
-    if ((await btn.count()) > 0) {
-      await btn.click();
-      clicked = true;
-      break;
-    }
-  }
-  if (!clicked) throw new Error(`no theme button for ${name}`);
-  await page.waitForTimeout(600);
+  const ids = { 纯白: "mono", 暖砂: "warm", 冷月: "cool", 竹影: "bamboo", 疏雨: "mist", 朱砂: "cinnabar", 空山: "forest", 远山: "mountain", 花窗: "blossom", 素玻: "clear" };
+  const id = ids[name] ?? name;
+  const btn = page.locator(`#theme-panel [data-theme-row="${id}"]`).first();
+  if ((await btn.count()) === 0) throw new Error(`no theme button for ${name}`);
+  await btn.click();
+  // V3：选择后面板保持打开，截图前手动关闭
+  const stillOpen = await page.locator("#theme-panel").isVisible();
+  if (!stillOpen) throw new Error("panel should stay open after selecting a theme");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(450);
 }
 
 await openPanel();

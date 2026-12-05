@@ -6,6 +6,7 @@ import { scenarioFromRow } from "@/lib/simulation/engine";
 import { startSimulationSession } from "@/features/simulation/actions";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { formatRelativeCN } from "@/lib/utils";
 
 export const metadata = { title: "模拟面试 · 论衡" };
@@ -44,15 +45,15 @@ export default async function SimulationSetupPage() {
         </div>
       </div>
 
-      <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
-        <div className="space-y-3">
+      <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="space-y-3.5">
           {scenarios.map(({ row, data }, index) => (
             <Card
               key={row.id}
-              className="grid gap-4 p-5 md:grid-cols-[52px_minmax(0,1fr)_190px] md:items-center md:gap-5 md:min-h-[188px]"
+              className="grid gap-4 p-5 transition duration-150 hover:-translate-y-px hover:border-accent/25 hover:shadow-soft md:grid-cols-[56px_minmax(0,1fr)_250px] md:items-center md:gap-6 md:min-h-[172px] md:p-6"
             >
-              <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-bg-deep/70 font-serif text-[15px] text-ink">
+              <div className="flex items-center gap-2.5 md:flex-col md:items-start md:gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bg-deep/70 font-serif text-[16px] text-ink">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <Badge tone={data.mode === "压力" ? "accent" : data.mode === "温和" ? "sage" : "default"}>
@@ -62,33 +63,35 @@ export default async function SimulationSetupPage() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h2 className="font-serif text-[23px] leading-snug">{row.title}</h2>
-                  <span className="text-[13px] text-muted">{row.role} · {row.orgStyle}</span>
+                  <h2 className="font-serif text-[24px] leading-snug tracking-tight">{row.title}</h2>
+                  <span className="text-[14px] text-muted">
+                    面试官 {row.role} · {row.orgStyle}
+                  </span>
                 </div>
-                <p className="mt-2 line-clamp-2 text-[13.5px] leading-6 text-ink-soft">{row.persona}</p>
+                <p className="mt-2 line-clamp-2 text-[15px] leading-7 text-ink-soft">{row.persona}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {data.questions.slice(0, 3).map((q) => (
                     <span key={q.q} className="rounded-full bg-white/45 px-2.5 py-1 text-[13px] text-muted">
-                      {q.q.length > 18 ? `${q.q.slice(0, 18)}…` : q.q}
+                      {q.q.length > 20 ? `${q.q.slice(0, 20)}…` : q.q}
                     </span>
                   ))}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 md:flex-col md:items-stretch md:justify-center">
-                <span className="font-label text-[13px] uppercase tracking-[0.16em] text-muted-2 md:text-right">
+              <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-stretch md:justify-center md:gap-3">
+                <span className="font-label text-[12px] uppercase tracking-[0.16em] text-muted-2 md:text-right">
                   {data.questions.length} 题 · {data.pressureMoves.length} 次施压
                 </span>
                 <form action={startSimulationSession}>
                   <input type="hidden" name="scenarioId" value={row.id} />
                   <input type="hidden" name="minutes" value="15" />
-                  <button
-                    type="submit"
-                    className="group flex w-full items-center justify-between gap-3 rounded-pill border border-line bg-white/40 px-4 py-2.5 text-[13.5px] text-ink transition hover:border-accent/40 hover:bg-accent/5"
+                  <SubmitButton
+                    pendingText="正在进入…"
+                    className="group flex w-full min-h-[42px] items-center justify-between gap-3 rounded-pill border border-line bg-white/55 px-4 py-2.5 text-[15px] text-ink transition hover:-translate-y-px hover:border-accent/40 hover:bg-accent/5 active:scale-[0.99]"
                   >
                     开始这场
-                    <ArrowRight className="h-3.5 w-3.5 text-accent transition group-hover:translate-x-0.5" />
-                  </button>
+                    <ArrowRight className="h-4 w-4 text-accent transition group-hover:translate-x-0.5" />
+                  </SubmitButton>
                 </form>
               </div>
             </Card>
