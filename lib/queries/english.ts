@@ -1,18 +1,12 @@
 import { prisma } from "@/lib/db";
 
-export const ENGLISH_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
-export type EnglishLevel = (typeof ENGLISH_LEVELS)[number];
+export const ENGLISH_TARGETS = ["CET4", "CET6"] as const;
+export type EnglishTarget = (typeof ENGLISH_TARGETS)[number];
 
-export const LEVEL_LABEL: Record<EnglishLevel, string> = {
-  A1: "A1 · 基础高频",
-  A2: "A2 · 日常高频",
-  B1: "B1 · 进阶表达",
-  B2: "B2 · CET-6 · 学术高频",
-  C1: "C1 · 学术写作",
-  C2: "C2 · 精确表达",
+export const TARGET_LABEL: Record<EnglishTarget, string> = {
+  CET4: "CET4 · 四级核心",
+  CET6: "CET6 · 六级进阶",
 };
-
-const LEVEL_INDEX: Record<EnglishLevel, number> = { A1: 1, A2: 2, B1: 3, B2: 3, C1: 4, C2: 5 };
 
 export type VocabWord = {
   id: string;
@@ -36,6 +30,28 @@ export type VocabWord = {
   reps: number;
 };
 
+export type VocabularyHome = {
+  target: EnglishTarget;
+  targetLabel: string;
+  groupNo: number;
+  groupCount: number;
+  groupSize: number;
+  bookTotal: number;
+  words: VocabWord[];
+  learned: number;
+  dueCount: number;
+  weak: { lemma: string; lapses: number }[];
+  retention: number;
+  retentionDelta: number | null;
+  totalWords: number;
+  counts: { target: EnglishTarget; count: number }[];
+  todayReviewed: number;
+  weeklyCounts: number[];
+  consecutiveWrong: number;
+  streak: number;
+  quizReady: boolean;
+};
+
 function parseList(value: string): string[] {
   try {
     const parsed = JSON.parse(value) as unknown;
@@ -45,53 +61,47 @@ function parseList(value: string): string[] {
   }
 }
 
-const CURATED_B2 = [
-  "ubiquitous",
-  "paradigm",
-  "coherent",
-  "mitigate",
-  "empirical",
-  "arbitrary",
-  "consensus",
-  "inherent",
-  "plausible",
-  "ambiguous",
-  "compelling",
-  "constitute",
-  "derive",
-  "diminish",
-  "attribute",
-  "verify",
-  "integrate",
-  "regulate",
-  "expand",
-  "decline",
-];
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
 
-export async function getVocabularyHome(userId: string, requestedLevel?: string) {
-  const level = (ENGLISH_LEVELS as readonly string[]).includes(requestedLevel ?? "")
-    ? (requestedLevel as EnglishLevel)
-    : "B2";
+function isTarget(value: string | null | undefined): value is EnglishTarget {
+  return value === "CET4" || value === "CET6";
+}
 
-  const words = await prisma.word.findMany({
+function startOfToday() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+export async function getVocabularyHome(
+  userId: string,
+  opts: { target?: string; group?: string; size?: string } = {},
+): Promise<VocabularyHome> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { englishTarget: true, wordGroupSize: true, streak: true },
+  });
+
+  const target: EnglishTarget = isTarget(opts.target)
+    ? opts.target
+    : isTarget(user?.englishTarget)
+      ? user.englishTarget
+      : "CET4";
+  const groupSize = clamp(Number(opts.size) || user?.wordGroupSize || 20, 5, 50);
+
+  const bookWords = await prisma.word.findMany({
+    where: { level: target },
     include: { progress: { where: { userId }, take: 1 } },
-    orderBy: [{ level: "asc" }, { frequency: "desc" }],
+    orderBy: [{ frequency: "desc" }, { lemma: "asc" }],
   });
 
-  const levelWords = words.filter((w) => w.level === level);
-  const nextLevel = ENGLISH_LEVELS[ENGLISH_LEVELS.indexOf(level) + 1];
-  const fallback = nextLevel ? words.filter((w) => w.level === nextLevel) : [];
-  const orderedLevel = [...levelWords].sort((a, b) => {
-    const ai = CURATED_B2.indexOf(a.lemma);
-    const bi = CURATED_B2.indexOf(b.lemma);
-    if (ai !== bi) {
-      if (ai === -1) return 1;
-      if (bi === -1) return -1;
-      return ai - bi;
-    }
-    return b.frequency - a.frequency;
-  });
-  const group = [...orderedLevel, ...fallback].slice(0, 20).map((w) => {
+  const bookTotal = bookWords.length;
+  const groupCount = Math.max(1, Math.ceil(bookTotal / groupSize));
+  const rawGroup = Number(opts.group);
+  const groupNo = Number.isFinite(rawGroup) ? clamp(Math.trunc(rawGroup), 1, groupCount) : 1;
+  const group = bookWords.slice((groupNo - 1) * groupSize, groupNo * groupSize).map((w) => {
     const p = w.progress[0];
     return {
       id: w.id,
@@ -116,34 +126,64 @@ export async function getVocabularyHome(userId: string, requestedLevel?: string)
     } satisfies VocabWord;
   });
 
-  const progress = await prisma.wordProgress.findMany({
-    where: { userId },
+  const allProgress = await prisma.wordProgress.findMany({
+    where: { userId, word: { level: target } },
     include: { word: true },
     orderBy: { lapses: "desc" },
   });
-  const dueCount = progress.filter((p) => p.dueAt && p.dueAt <= new Date()).length;
-  const weak = progress.filter((p) => p.lapses > 0).slice(0, 3);
+  const dueCount = allProgress.filter((p) => p.dueAt && p.dueAt <= new Date()).length;
+  const weak = allProgress
+    .filter((p) => p.lapses > 0)
+    .slice(0, 3)
+    .map((p) => ({ lemma: p.word.lemma, lapses: p.lapses }));
   const learned = group.filter((w) => w.status !== "new").length;
-  const avgEase = progress.length ? progress.reduce((sum, p) => sum + p.ease, 0) / progress.length : 2.5;
-  const retention = Math.round(Math.max(40, Math.min(96, 39 + avgEase * 16)));
+  const avgEase = allProgress.length ? allProgress.reduce((sum, p) => sum + p.ease, 0) / allProgress.length : 0;
+  const retention = allProgress.length ? Math.round(clamp(39 + avgEase * 16, 40, 96)) : 0;
 
-  const counts = ENGLISH_LEVELS.map((l) => ({
-    level: l,
-    count: words.filter((w) => w.level === l).length,
+  const today = startOfToday();
+  const weekStart = new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000);
+  const [todayReviews, weekReviews, counts] = await Promise.all([
+    prisma.review.findMany({
+      where: { userId, createdAt: { gte: today }, word: { level: target } },
+      select: { wordId: true },
+    }),
+    prisma.review.findMany({
+      where: { userId, createdAt: { gte: weekStart }, word: { level: target } },
+      select: { createdAt: true },
+    }),
+    prisma.word.groupBy({ by: ["level"], _count: { _all: true } }),
+  ]);
+
+  const weeklyCounts = Array.from({ length: 7 }).map((_, i) => {
+    const day = new Date(today.getTime() - (6 - i) * 24 * 60 * 60 * 1000);
+    const end = new Date(day.getTime() + 24 * 60 * 60 * 1000);
+    return weekReviews.filter((r) => r.createdAt >= day && r.createdAt < end).length;
+  });
+
+  const targetCounts = ENGLISH_TARGETS.map((t) => ({
+    target: t,
+    count: counts.find((c) => c.level === t)?._count._all ?? 0,
   }));
 
   return {
-    level,
-    levelLabel: LEVEL_LABEL[level],
-    groupNo: LEVEL_INDEX[level],
+    target,
+    targetLabel: TARGET_LABEL[target],
+    groupNo,
+    groupCount,
+    groupSize,
+    bookTotal,
     words: group,
-    totalWords: words.length,
     learned,
     dueCount,
-    weak: weak.map((p) => ({ lemma: p.word.lemma, lapses: p.lapses })),
+    weak,
     retention,
-    counts,
-    todayReviewed: learned,
-    quizReady: group.length >= 8,
+    retentionDelta: null,
+    totalWords: bookTotal,
+    counts: targetCounts,
+    todayReviewed: new Set(todayReviews.map((r) => r.wordId)).size,
+    weeklyCounts,
+    consecutiveWrong: allProgress.filter((p) => p.lapses >= 2).length,
+    streak: user?.streak ?? 0,
+    quizReady: group.length >= 5,
   };
 }

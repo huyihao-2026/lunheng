@@ -17,10 +17,11 @@ const profileSchema = z.object({
 });
 
 const settingsSchema = z.object({
-  dailyMinutes: z.coerce.number().int().min(5).max(60),
-  englishLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
+  dailyMinutes: z.coerce.number().int().min(5, "每日目标至少 5 分钟").max(120, "每日目标最多 120 分钟"),
+  englishTarget: z.enum(["CET4", "CET6"]),
+  wordGroupSize: z.coerce.number().int().min(5).max(50),
   conceptDifficulty: z.enum(["入门", "严肃", "学术"]),
-  reminder: z.string().trim().max(5),
+  reminder: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "请选择有效时间"),
   autoReview: z.string().optional(),
   publicLeaderboard: z.string().optional(),
 });
@@ -44,6 +45,7 @@ export async function updateProfileAction(formData: FormData) {
     },
   });
   revalidatePath("/profile");
+  revalidatePath("/practice");
   redirect("/profile?saved=profile");
 }
 
@@ -58,7 +60,9 @@ export async function updateSettingsAction(formData: FormData) {
     where: { id: user.id },
     data: {
       dailyMinutes: parsed.data.dailyMinutes,
-      englishLevel: parsed.data.englishLevel,
+      englishTarget: parsed.data.englishTarget,
+      englishLevel: parsed.data.englishTarget,
+      wordGroupSize: parsed.data.wordGroupSize,
       conceptDifficulty: parsed.data.conceptDifficulty,
       publicLeaderboard: Boolean(parsed.data.publicLeaderboard),
       settingsJson: JSON.stringify({
@@ -69,5 +73,7 @@ export async function updateSettingsAction(formData: FormData) {
     },
   });
   revalidatePath("/profile");
+  revalidatePath("/practice");
+  revalidatePath("/english/vocabulary");
   redirect("/profile?saved=settings");
 }

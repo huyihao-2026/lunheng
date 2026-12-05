@@ -97,7 +97,7 @@ export type WordSeed = {
   lemma: string;
   ipa: string;
   pos: string;
-  level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+  level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | "CET4" | "CET6";
   book: string;
   meaningZh: string;
   meaningEn: string;

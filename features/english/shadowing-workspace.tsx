@@ -218,7 +218,7 @@ export function ShadowingWorkspace({
           <section className="card px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="label-caps">PHONEME / 音素诊断</span>
-              <span className="text-[9px] text-muted">逐音对比</span>
+              <span className="text-[9px] text-muted">{result ? "逐音对比" : "目标音素"}</span>
             </div>
             <div className="mt-3 space-y-3">
               {phonemes.map((p) => (
@@ -227,10 +227,10 @@ export function ShadowingWorkspace({
                     <span className="text-ink-soft">
                       <span className="text-danger">{p.symbol}</span> {p.word}
                     </span>
-                    <span className="num text-[10px] text-muted">{p.score}</span>
+                    <span className="num text-[10px] text-muted">{result ? p.score : "待录音"}</span>
                   </div>
-                  <div className="mt-1 h-1 overflow-hidden rounded-pill bg-[rgba(74,58,42,0.09)]">
-                    <div className={cn("h-full rounded-pill", barTone(p.score))} style={{ width: `${p.score}%` }} />
+                  <div className="mt-1 h-1 overflow-hidden rounded-pill bg-[rgb(var(--track-rgb)/0.55)]">
+                    {result ? <div className={cn("h-full rounded-pill", barTone(p.score))} style={{ width: `${p.score}%` }} /> : null}
                   </div>
                   <p className="mt-1 text-[9px] leading-4 text-muted">{p.tip}</p>
                 </div>
@@ -247,7 +247,7 @@ export function ShadowingWorkspace({
               <div className="mt-2 space-y-2.5">
                 {sentence.fixes.map((fix) => (
                   <div key={fix.wrong} className="rounded-inner border border-danger/15 bg-danger/5 px-3 py-2.5">
-                    <p className="text-[10.5px] text-[#8a4a3a] line-through decoration-danger/40">{fix.wrong}</p>
+                    <p className="text-[10.5px] text-danger line-through decoration-danger/40">{fix.wrong}</p>
                     <p className="mt-1 text-[11px] text-sage">{fix.right}</p>
                     <p className="mt-1 text-[9px] leading-4 text-muted">{fix.why}</p>
                   </div>
@@ -256,7 +256,13 @@ export function ShadowingWorkspace({
             </section>
           ) : null}
 
-          <section className="card bg-[linear-gradient(180deg,rgba(232,154,74,0.10),rgba(255,252,246,0.70))] px-5 py-4">
+          <section
+            className="card px-5 py-4"
+            style={{
+              background:
+                "linear-gradient(180deg, rgb(var(--accent-rgb) / 0.10), rgb(var(--surface-rgb) / 0.70))",
+            }}
+          >
             <span className="label-caps">NEXT / 下一句建议</span>
             <p className="mt-3 font-serif text-[16px] leading-6 text-ink">{sentence.next.text}</p>
             <p className="mt-1 text-[10px] text-muted">{sentence.next.translation}</p>
@@ -272,16 +278,16 @@ export function ShadowingWorkspace({
 
       <section className="card grid gap-5 px-7 py-4 md:grid-cols-3">
         {[
-          { label: "发音准确", value: result?.accuracy ?? sentence.baseScores.accuracy, tone: "accent" as const },
-          { label: "重音节奏", value: result?.stress ?? sentence.baseScores.stress, tone: "accent" as const },
-          { label: "流利连贯", value: result?.fluency ?? sentence.baseScores.fluency, tone: "sage" as const },
+          { label: "发音准确", value: result?.accuracy ?? 0, tone: "accent" as const },
+          { label: "重音节奏", value: result?.stress ?? 0, tone: "accent" as const },
+          { label: "流利连贯", value: result?.fluency ?? 0, tone: "sage" as const },
         ].map((item) => (
           <div key={item.label} className="flex items-center gap-3">
             <span className="w-16 shrink-0 text-[10px] text-muted">{item.label}</span>
             <div className="flex-1">
               <Progress value={item.value} tone={item.tone} />
             </div>
-            <span className="num w-7 text-right text-[11px] text-ink">{item.value}</span>
+            <span className="num w-7 text-right text-[11px] text-ink">{result ? item.value : "—"}</span>
           </div>
         ))}
       </section>

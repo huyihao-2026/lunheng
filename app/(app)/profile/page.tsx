@@ -155,19 +155,19 @@ export default async function ProfilePage({
               <label className="block">
                 <span className="mb-1.5 block text-[10.5px] text-muted">性别 / 年级</span>
                 <div className="grid grid-cols-2 gap-2">
-                  <input name="gender" defaultValue={user.gender ?? ""} placeholder="男 / 女" className="input-base" />
-                  <input name="grade" defaultValue={user.grade ?? ""} placeholder="大三" className="input-base" />
+                  <input name="gender" defaultValue={user.gender ?? ""} placeholder="如：女 / 男" className="input-base" />
+                  <input name="grade" defaultValue={user.grade ?? ""} placeholder="如：大三" className="input-base" />
                 </div>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-[10.5px] text-muted">所在城市</span>
-                <input name="city" defaultValue={user.city ?? ""} placeholder="广州" className="input-base" />
+                <input name="city" defaultValue={user.city ?? ""} placeholder="如：广州" className="input-base" />
               </label>
               <label className="block md:col-span-2">
                 <span className="mb-1.5 block text-[10.5px] text-muted">学校 / 专业</span>
                 <div className="grid grid-cols-2 gap-2">
-                  <input name="school" defaultValue={user.school ?? ""} placeholder="中山大学" className="input-base" />
-                  <input name="major" defaultValue={user.major ?? ""} placeholder="传播学" className="input-base" />
+                  <input name="school" defaultValue={user.school ?? ""} placeholder="如：中山大学" className="input-base" />
+                  <input name="major" defaultValue={user.major ?? ""} placeholder="如：传播学" className="input-base" />
                 </div>
               </label>
               <label className="block">
@@ -177,7 +177,7 @@ export default async function ProfilePage({
             </div>
             <label className="mt-4 block">
               <span className="mb-1.5 block text-[10.5px] text-muted">一句话简介</span>
-              <input name="bio" defaultValue={user.bio ?? ""} maxLength={120} placeholder="想把话说清楚的人。" className="input-base" />
+              <input name="bio" defaultValue={user.bio ?? ""} maxLength={120} placeholder="一句话介绍你自己" className="input-base" />
             </label>
             <p className="mt-2 text-[9px] text-muted-2">公开 · 会出现在排行榜与好友页</p>
           </form>
@@ -188,26 +188,27 @@ export default async function ProfilePage({
               <span className="text-[9.5px] text-muted">影响每日任务难度</span>
             </div>
 
-            <div className="mt-4 grid gap-4 md:grid-cols-4">
+            <div className="mt-4 grid gap-4 md:grid-cols-3 xl:grid-cols-5">
+              <label>
+                <span className="mb-2 block text-[10.5px] text-muted">每日目标时长</span>
+                <span className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    name="dailyMinutes"
+                    min={5}
+                    max={120}
+                    defaultValue={user.dailyMinutes}
+                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[10.5px]"
+                  />
+                  <span className="text-[10px] text-muted">分钟</span>
+                </span>
+              </label>
               <div>
-                <p className="mb-2 text-[10.5px] text-muted">每日目标时长</p>
+                <p className="mb-2 text-[10.5px] text-muted">英语目标级别</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {[10, 15, 30].map((m) => (
-                    <label key={m} className="cursor-pointer">
-                      <input type="radio" name="dailyMinutes" value={m} defaultChecked={user.dailyMinutes === m} className="peer sr-only" />
-                      <span className="block rounded-pill border border-line px-3 py-1.5 text-[10px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
-                        {m} 分钟
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="mb-2 text-[10.5px] text-muted">英语水平</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {["A2", "B1", "B2", "C1"].map((l) => (
+                  {["CET4", "CET6"].map((l) => (
                     <label key={l} className="cursor-pointer">
-                      <input type="radio" name="englishLevel" value={l} defaultChecked={user.englishLevel === l} className="peer sr-only" />
+                      <input type="radio" name="englishTarget" value={l} defaultChecked={(user.englishTarget ?? "CET4") === l} className="peer sr-only" />
                       <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[10px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
                         {l}
                       </span>
@@ -215,6 +216,20 @@ export default async function ProfilePage({
                   ))}
                 </div>
               </div>
+              <label>
+                <span className="mb-2 block text-[10.5px] text-muted">词书每组词数</span>
+                <span className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    name="wordGroupSize"
+                    min={5}
+                    max={50}
+                    defaultValue={user.wordGroupSize ?? 20}
+                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[10.5px]"
+                  />
+                  <span className="text-[10px] text-muted">词</span>
+                </span>
+              </label>
               <div>
                 <p className="mb-2 text-[10.5px] text-muted">概念难度</p>
                 <div className="flex flex-wrap gap-1.5">
@@ -230,13 +245,12 @@ export default async function ProfilePage({
               </div>
               <label>
                 <span className="mb-2 block text-[10.5px] text-muted">提醒时间</span>
-                <select name="reminder" defaultValue={settings.reminder ?? "21:00"} className="input-base h-[34px] py-0 text-[10.5px]">
-                  <option value="off">不提醒</option>
-                  <option value="08:00">每天 08:00</option>
-                  <option value="12:30">每天 12:30</option>
-                  <option value="21:00">每天 21:00</option>
-                  <option value="22:30">每天 22:30</option>
-                </select>
+                <input
+                  type="time"
+                  name="reminder"
+                  defaultValue={/^\d{2}:\d{2}$/.test(settings.reminder ?? "") ? settings.reminder : "21:00"}
+                  className="input-base h-[34px] py-0 text-[10.5px]"
+                />
               </label>
             </div>
 

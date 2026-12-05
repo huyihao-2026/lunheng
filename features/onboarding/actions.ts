@@ -17,6 +17,7 @@ export async function completeOnboardingAction(
     goals: formData.getAll("goals"),
     dailyMinutes: formData.get("dailyMinutes"),
     level: formData.get("level"),
+    wordGroupSize: formData.get("wordGroupSize"),
     difficulty: formData.get("difficulty"),
     reminder: formData.get("reminder") || "21:00",
   });
@@ -31,7 +32,9 @@ export async function completeOnboardingAction(
     data: {
       goalsJson: JSON.stringify(parsed.data.goals),
       dailyMinutes: parsed.data.dailyMinutes,
+      englishTarget: parsed.data.level,
       englishLevel: parsed.data.level,
+      wordGroupSize: parsed.data.wordGroupSize,
       conceptDifficulty: parsed.data.difficulty,
       settingsJson: JSON.stringify({
         ...settings,

@@ -73,8 +73,13 @@ export async function demoLoginAction() {
         weeklyScore: 812,
         level: 7,
         dailyMinutes: 15,
+        englishTarget: "CET6",
+        wordGroupSize: 20,
+        isDemo: true,
       },
     });
+  } else if (!user.isDemo) {
+    user = await prisma.user.update({ where: { id: user.id }, data: { isDemo: true } });
   }
   await createSessionCookie({ sub: user.id, email: user.email, name: user.name });
   redirect("/practice");

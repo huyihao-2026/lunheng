@@ -13,6 +13,7 @@ import { briefConceptsC } from "./seed-data/concepts-brief-c";
 import { topicSeeds } from "./seed-data/topics";
 import { scenarioSeeds } from "./seed-data/scenarios";
 import { wordSeeds } from "./seed-data/words";
+import { cet6ExtraWords } from "./seed-data/words-cet6-extra";
 import { TARGET_DOMAIN_COUNTS, type ConceptSeed, type Domain } from "./seed-data/types";
 
 const prisma = new PrismaClient();
@@ -270,8 +271,32 @@ async function main() {
       closing: s.closing,
     })),
   });
+  const cet4Core = new Set([
+    "derive",
+    "verify",
+    "attribute",
+    "constitute",
+    "diminish",
+    "expand",
+    "decline",
+    "regulate",
+    "integrate",
+  ]);
+  const cet4Lemmas = new Set(wordSeeds.filter((w) => ["A1", "A2", "B1"].includes(w.level)).map((w) => w.lemma));
+  for (const lemma of cet4Core) cet4Lemmas.add(lemma);
+  const normalizedWords = [...wordSeeds, ...cet6ExtraWords].map((w) => {
+    const isCet4 = cet4Lemmas.has(w.lemma);
+    return {
+      ...w,
+      level: isCet4 ? "CET4" : "CET6",
+      book: isCet4 ? "CET4 · 四级核心" : "CET6 · 六级进阶",
+    };
+  });
+  if (normalizedWords.length !== 120 || normalizedWords.filter((w) => w.level === "CET4").length !== 60) {
+    throw new Error(`词书应为 120 词（CET4 60 / CET6 60），实际 ${normalizedWords.length}`);
+  }
   await prisma.word.createMany({
-    data: wordSeeds.map((w) => ({
+    data: normalizedWords.map((w) => ({
       lemma: w.lemma,
       ipa: w.ipa,
       pos: w.pos,
@@ -312,12 +337,17 @@ async function main() {
       longestStreak: 21,
       xp: 4680,
       weeklyScore: 812,
-      englishLevel: "B2",
+      englishLevel: "CET6",
+      englishTarget: "CET6",
+      wordGroupSize: 20,
       conceptDifficulty: "严肃",
+      isDemo: true,
       createdAt: daysAgo(86),
     },
   });
 
+  const includeDemoPopulation = process.env.SEED_DEMO === "1";
+  if (includeDemoPopulation) {
   const totalUsers = 440;
   const names = makeNames(totalUsers + 20);
   const demoName = "陈屿";
@@ -366,9 +396,12 @@ async function main() {
       longestStreak: Math.max(streak, Math.round(streak * 1.6)),
       xp: weeklyScore * 5,
       weeklyScore,
-      englishLevel: "B2",
+      englishLevel: "CET4",
+      englishTarget: "CET4",
+      wordGroupSize: 20,
       conceptDifficulty: "严肃",
       publicLeaderboard: true,
+      isDemo: true,
     });
   }
   await prisma.user.createMany({ data: usersData });
@@ -379,6 +412,7 @@ async function main() {
       friendId,
     })),
   });
+  }
 
   console.log("写入 Demo 学习进度…");
   const dueConcepts = new Set(["cunzai", "queren-pianwu", "gongdi-beiju"]);
@@ -402,12 +436,8 @@ async function main() {
   await prisma.conceptProgress.createMany({ data: progressData });
 
   const words = await prisma.word.findMany({ orderBy: { id: "asc" } });
-  const b2Words = words.filter((w) => w.level === "B2");
-  const c1Words = words
-    .filter((w) => w.level === "C1")
-    .sort((a, b) => b.frequency - a.frequency)
-    .slice(0, 3);
-  const curatedB2 = [
+  const cet6Words = words.filter((w) => w.level === "CET6");
+  const curatedCet6 = [
     "ubiquitous",
     "paradigm",
     "coherent",
@@ -416,9 +446,6 @@ async function main() {
     "arbitrary",
     "consensus",
     "inherent",
-    "plausible",
-    "ambiguous",
-    "compelling",
     "constitute",
     "derive",
     "diminish",
@@ -426,15 +453,15 @@ async function main() {
     "verify",
     "integrate",
   ];
-  const orderedB2 = [...b2Words].sort((a, b) => {
-    const ai = curatedB2.indexOf(a.lemma);
-    const bi = curatedB2.indexOf(b.lemma);
+  const orderedCet6 = [...cet6Words].sort((a, b) => {
+    const ai = curatedCet6.indexOf(a.lemma);
+    const bi = curatedCet6.indexOf(b.lemma);
     if (ai === -1 && bi === -1) return b.frequency - a.frequency;
     if (ai === -1) return 1;
     if (bi === -1) return -1;
     return ai - bi;
   });
-  const vocabGroup = [...orderedB2, ...c1Words].slice(0, 20);
+  const vocabGroup = orderedCet6.slice(0, 20);
   const lapsesByLemma: Record<string, number> = { arbitrary: 4, mitigate: 3, empirical: 2 };
   const masteredLemmas = new Set(["consensus", "inherent"]);
   await prisma.wordProgress.createMany({

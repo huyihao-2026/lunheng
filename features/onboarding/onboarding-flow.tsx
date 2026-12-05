@@ -7,8 +7,12 @@ import { cn } from "@/lib/utils";
 import { completeOnboardingAction, type OnboardingState } from "./actions";
 
 const MINUTES = [10, 15, 30] as const;
-const LEVELS = ["A2", "B1", "B2", "C1"] as const;
+const TARGETS = [
+  { id: "CET4", label: "四级 CET4" },
+  { id: "CET6", label: "六级 CET6" },
+] as const;
 const DIFFICULTIES = ["入门", "严肃", "学术"] as const;
+const REMINDERS = ["08:00", "12:30", "19:00", "21:00", "22:00"] as const;
 
 export function OnboardingFlow({ name }: { name: string }) {
   const [state, formAction, pending] = useActionState<OnboardingState, FormData>(
@@ -18,7 +22,8 @@ export function OnboardingFlow({ name }: { name: string }) {
   const [step, setStep] = useState(0);
   const [goals, setGoals] = useState<string[]>([]);
   const [minutes, setMinutes] = useState<number>(15);
-  const [level, setLevel] = useState<string>("B2");
+  const [groupSize, setGroupSize] = useState<number>(20);
+  const [level, setLevel] = useState<string>("CET4");
   const [difficulty, setDifficulty] = useState<string>("严肃");
   const [reminder, setReminder] = useState("21:00");
   const [localError, setLocalError] = useState("");
@@ -134,26 +139,74 @@ export function OnboardingFlow({ name }: { name: string }) {
             <p className="text-[12px] text-muted">时间越短，越要一次只练一个概念。</p>
             <div className="mt-4">
               <p className="label-caps">DAILY / 每日目标</p>
+              <input type="hidden" name="dailyMinutes" value={minutes} />
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {MINUTES.map((m) => (
-                  <label key={m} className={cn("cursor-pointer rounded-inner border px-3 py-3 text-center transition", minutes === m ? "border-accent bg-accent/10" : "border-line bg-white/30")}>
-                    <input type="radio" name="dailyMinutes" value={m} checked={minutes === m} onChange={() => setMinutes(m)} className="sr-only" />
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMinutes(m)}
+                    className={cn(
+                      "rounded-inner border px-3 py-3 text-center transition",
+                      minutes === m ? "border-accent bg-accent/10" : "border-line bg-white/30",
+                    )}
+                  >
                     <span className="num text-[18px] text-ink">{m}</span>
                     <span className="ml-1 text-[10px] text-muted">分钟</span>
+                  </button>
+                ))}
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-[10px] text-muted">
+                自定义
+                <input
+                  type="number"
+                  min={5}
+                  max={120}
+                  value={minutes}
+                  onChange={(e) => setMinutes(Math.max(5, Math.min(120, Number(e.target.value) || 5)))}
+                  className="h-8 w-20 rounded-pill border border-line bg-white/35 px-3 text-center text-[11px] text-ink outline-none focus:border-accent/50"
+                />
+                分钟 / 天
+              </label>
+            </div>
+
+            <div className="mt-5">
+              <p className="label-caps">ENGLISH / 目标级别</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {TARGETS.map((t) => (
+                  <label key={t.id} className={cn("cursor-pointer rounded-pill border px-3.5 py-1.5 text-[10.5px]", level === t.id ? "border-sage/50 bg-sage/15 text-sage" : "border-line bg-white/30 text-muted")}>
+                    <input type="radio" name="level" value={t.id} checked={level === t.id} onChange={() => setLevel(t.id)} className="sr-only" />
+                    {t.label}
                   </label>
                 ))}
               </div>
             </div>
 
             <div className="mt-5">
-              <p className="label-caps">ENGLISH / 当前水平</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {LEVELS.map((l) => (
-                  <label key={l} className={cn("cursor-pointer rounded-pill border px-3.5 py-1.5 text-[10.5px]", level === l ? "border-sage/50 bg-sage/15 text-sage" : "border-line bg-white/30 text-muted")}>
-                    <input type="radio" name="level" value={l} checked={level === l} onChange={() => setLevel(l)} className="sr-only" />
-                    {l}
-                  </label>
+              <p className="label-caps">WORDS / 每组词数</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {[10, 16, 20, 30].map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setGroupSize(size)}
+                    className={cn("rounded-pill border px-3 py-1.5 text-[10.5px]", groupSize === size ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}
+                  >
+                    {size}
+                  </button>
                 ))}
+                <label className="flex items-center gap-1.5 text-[10px] text-muted">
+                  自定义
+                  <input
+                    type="number"
+                    min={5}
+                    max={50}
+                    name="wordGroupSize"
+                    value={groupSize}
+                    onChange={(e) => setGroupSize(Math.max(5, Math.min(50, Number(e.target.value) || 5)))}
+                    className="h-8 w-16 rounded-pill border border-line bg-white/35 px-2 text-center text-[11px] text-ink outline-none focus:border-accent/50"
+                  />
+                </label>
               </div>
             </div>
 
@@ -172,23 +225,38 @@ export function OnboardingFlow({ name }: { name: string }) {
 
           <div className={step === 2 ? "" : "hidden"}>
             <p className="text-[12px] text-muted">提醒只是提醒，不会替你练。</p>
-            <label className="mt-4 block">
-              <span className="label-caps">REMINDER / 每天几点</span>
-              <select name="reminder" value={reminder} onChange={(e) => setReminder(e.target.value)} className="input-base mt-2">
-                {["08:00", "12:30", "19:00", "21:00", "22:00"].map((t) => (
-                  <option key={t} value={t}>
-                    每天 {t}
-                  </option>
+            <div className="mt-4">
+              <p className="label-caps">REMINDER / 每天几点</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {REMINDERS.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setReminder(t)}
+                    className={cn("rounded-pill border px-3 py-1.5 text-[10.5px]", reminder === t ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}
+                  >
+                    {t}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+              <label className="mt-3 flex items-center gap-2 text-[10px] text-muted">
+                自定义时间
+                <input
+                  type="time"
+                  name="reminder"
+                  value={reminder}
+                  onChange={(e) => setReminder(e.target.value)}
+                  className="h-9 rounded-pill border border-line bg-white/35 px-3 text-[11px] text-ink outline-none focus:border-accent/50"
+                />
+              </label>
+            </div>
 
             <div className="mt-6 rounded-inner border border-line bg-paper/50 p-4">
               <p className="label-caps">YOUR FIRST WEEK / 你的第一周</p>
               <ul className="mt-3 space-y-2 text-[11px] text-ink-soft">
                 <li className="flex items-center gap-2"><Target className="h-3.5 w-3.5 text-accent" /> 先围绕「{summaryGoal}」练 3 个概念</li>
                 <li className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5 text-accent" /> 每天 {minutes} 分钟，精讲 + 复述 + 复盘</li>
-                <li className="flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-accent" /> 英语从 {level} 开始，难度「{difficulty}」</li>
+                <li className="flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-accent" /> 英语从 {level} 开始，每组 {groupSize} 词，难度「{difficulty}」</li>
               </ul>
             </div>
           </div>

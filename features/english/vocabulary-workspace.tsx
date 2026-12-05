@@ -12,12 +12,20 @@ type Props = {
   words: VocabWord[];
   level: string;
   levelLabel: string;
+  bookLabel: string;
   groupNo: number;
+  groupCount: number;
+  groupSize: number;
   learned: number;
   dueCount: number;
   weak: { lemma: string; lapses: number }[];
   retention: number;
+  retentionDelta: number | null;
   totalWords: number;
+  todayReviewed: number;
+  weeklyCounts: number[];
+  consecutiveWrong: number;
+  streak: number;
   autoQuiz?: boolean;
 };
 
@@ -66,7 +74,25 @@ function buildQuiz(words: VocabWord[]) {
   });
 }
 
-export function VocabularyWorkspace({ words, level, levelLabel, groupNo, learned, dueCount, weak, retention, totalWords, autoQuiz = false }: Props) {
+export function VocabularyWorkspace({
+  words,
+  levelLabel,
+  bookLabel,
+  groupNo,
+  groupCount,
+  groupSize,
+  learned,
+  dueCount,
+  weak,
+  retention,
+  retentionDelta,
+  totalWords,
+  todayReviewed,
+  weeklyCounts,
+  consecutiveWrong,
+  streak,
+  autoQuiz = false,
+}: Props) {
   const [index, setIndex] = useState(0);
   const [statuses, setStatuses] = useState<Record<string, Status>>(() =>
     Object.fromEntries(words.map((w) => [w.id, w.status])),
@@ -201,7 +227,7 @@ export function VocabularyWorkspace({ words, level, levelLabel, groupNo, learned
 
         <section className="card relative min-h-[660px] px-7 py-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-pill border border-line bg-white/50 px-2.5 py-1 text-[10px] text-ink-soft">学术高频</span>
+            <span className="rounded-pill border border-line bg-white/50 px-2.5 py-1 text-[10px] text-ink-soft">{bookLabel}</span>
             <span className="rounded-pill border border-line px-2.5 py-1 text-[10px] text-muted">频次 {current.frequency.toLocaleString("en-US")}</span>
             <span className="ml-auto inline-flex items-center gap-3 text-muted">
               <button type="button" aria-label="收藏" onClick={() => setStarred((p) => ({ ...p, [current.id]: !p[current.id] }))}>
@@ -273,7 +299,7 @@ export function VocabularyWorkspace({ words, level, levelLabel, groupNo, learned
           <div className="absolute bottom-1 left-7 right-7 flex items-center justify-between text-[9px] text-muted">
             <span>{lastInterval ? `已按 SM-2 排到 ${lastInterval} 天后复习` : "选择后自动进入下一个词"}</span>
             <span className="inline-flex items-center gap-1">
-              <Flame className="h-3 w-3 text-accent" /> 连续 12 天
+              <Flame className="h-3 w-3 text-accent" /> 连续 {streak} 天
             </span>
           </div>
         </section>
@@ -282,23 +308,30 @@ export function VocabularyWorkspace({ words, level, levelLabel, groupNo, learned
           <section className="card px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="label-caps">RETENTION / 记忆保持</span>
-              <span className="text-[10px] text-sage">+6%</span>
+              <span className="text-[10px] text-sage">
+                {retentionDelta === null ? "—" : `${retentionDelta >= 0 ? "+" : ""}${retentionDelta}%`}
+              </span>
             </div>
             <div className="mt-2 flex items-center gap-4">
               <ScoreRing value={retention} size={86} stroke={8} sub="SCORE" />
               <div className="text-[10.5px] leading-5 text-muted">
                 <p className="text-ink-soft">今天该复习 {dueCount} 个，</p>
-                <p>其中 3 个已连续错 2 次。</p>
+                <p>{consecutiveWrong > 0 ? `其中 ${consecutiveWrong} 个已连续错 2 次。` : "暂无连续错词。"}</p>
                 <p className="mt-1 text-sage">间隔 1 / 3 / 7 天</p>
               </div>
             </div>
             <div className="mt-3 flex h-8 items-end gap-1">
-              {[3, 5, 4, 7, 9, 6, 4, 7, 10, 8, 5, 7, 9, 6, 4, 8, 10, 7, 5, 9, 6, 4, 7].map((h, i) => (
-                <span key={i} className="w-1 rounded-full bg-sage/70" style={{ height: `${h * 3}px` }} />
+              {weeklyCounts.map((count, i) => (
+                <span
+                  key={i}
+                  className={cn("w-1 rounded-full", count > 0 ? "bg-sage/70" : "bg-ink/10")}
+                  style={{ height: `${Math.max(3, Math.min(30, count * 4))}px` }}
+                  title={`${count} 个`}
+                />
               ))}
             </div>
             <Button type="button" variant="outline" className="mt-3 h-8 w-full text-[11px]" onClick={startQuiz}>
-              开始当堂小测 · 10 题
+              开始当堂小测 · {Math.min(10, words.length)} 题
             </Button>
           </section>
 
@@ -308,26 +341,31 @@ export function VocabularyWorkspace({ words, level, levelLabel, groupNo, learned
               <span className="text-[9px] text-muted">按错次排序</span>
             </div>
             <div className="mt-2 divide-y divide-line">
-              {weak.map((w) => (
-                <div key={w.lemma} className="flex items-center justify-between py-2">
-                  <div>
-                    <p className="font-serif text-[14px] text-ink">{w.lemma}</p>
-                    <p className="text-[9px] text-muted">错了 {w.lapses} 次</p>
+              {weak.length === 0 ? (
+                <p className="py-4 text-[10.5px] leading-5 text-muted">还没有易错词。复习时选择「不认识」或「模糊」，这里会出现需要专项巩固的词。</p>
+              ) : (
+                weak.map((w) => (
+                  <div key={w.lemma} className="flex items-center justify-between py-2">
+                    <div>
+                      <p className="font-serif text-[14px] text-ink">{w.lemma}</p>
+                      <p className="text-[9px] text-muted">错了 {w.lapses} 次</p>
+                    </div>
+                    <span className="num text-[10px] text-danger">×{w.lapses}</span>
                   </div>
-                  <span className="num text-[10px] text-danger">×{w.lapses}</span>
-                </div>
-              ))}
+                ))
+              )}
             </div>
             <Button
               type="button"
               variant="outline"
               className="mt-2 h-8 w-full text-[11px]"
+              disabled={weak.length === 0}
               onClick={() => {
                 const first = currentWeak[0];
                 if (first) setIndex(words.findIndex((w) => w.id === first.id));
               }}
             >
-              专项练这 3 个
+              {weak.length === 0 ? "暂无需专项练的词" : `专项练这 ${weak.length} 个`}
             </Button>
           </section>
 
@@ -416,7 +454,8 @@ export function VocabularyWorkspace({ words, level, levelLabel, groupNo, learned
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[10px] text-muted">
         <span className="inline-flex items-center gap-2">
-          <BookOpen className="h-3.5 w-3.5" /> 第 {groupNo} 组 · {levelLabel} · 共 {totalWords} 词
+          <BookOpen className="h-3.5 w-3.5" /> 第 {groupNo} / {groupCount} 组 · {levelLabel} · 共 {totalWords} 词 · 每组 {groupSize} 词
+          <span className="ml-2 text-muted">今日已学 {todayReviewed}</span>
         </span>
         <span className="inline-flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-accent" /> 间隔重复由 SM-2 计算；无 Key 也可完整使用

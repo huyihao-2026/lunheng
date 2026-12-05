@@ -17,8 +17,8 @@ export default async function ShadowingPage({
   const params = await searchParams;
   const raw = Number(Array.isArray(params.i) ? params.i[0] : params.i);
   const total = shadowingSentences.length;
-  const index = Number.isFinite(raw) && raw >= 1 && raw <= total ? Math.floor(raw) : 4;
-  const sentence = shadowingSentences.find((s) => s.id === index) ?? shadowingSentences[3];
+  const index = Number.isFinite(raw) && raw >= 1 && raw <= total ? Math.floor(raw) : 1;
+  const sentence = shadowingSentences.find((s) => s.id === index) ?? shadowingSentences[0];
 
   return (
     <div className="mx-auto max-w-[1560px] px-5 pb-14 pt-4 md:px-8">
