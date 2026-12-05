@@ -30,7 +30,7 @@
 | M0 | `7791d32` | `docs/V2_AUDIT.md` 追加 V3 审计（A1–A10 + 新用户数据审计）、截图脚本 |
 | M1–M3 | `9a53225` | 纯白 token / 字号体系 / 深色降噪 / 落地与登录重构 / 演示账号直进 / 导航改名 / 头像上传 |
 | M4 | `04e271b` | 主题面板重做、模拟与知识库单列、骨架屏 / 404 / 错误页 / 提交态 |
-| M5–M6 | `0ec7c85` | 镜像修正（pnpm 11 / next.config / entrypoint / healthcheck）、容器等价验证、`docs/DOCKER.md`、`docs/UI_V3.md`、验收截图、E2E 与空态修复、README |
+| M5–M6 | `166738c` | 镜像修正（pnpm 11 / next.config / entrypoint / healthcheck）、容器等价验证、`docs/DOCKER.md`、`docs/UI_V3.md`、验收截图、E2E 与空态修复、README |
 
 ## 2. M0：审计基线
 
@@ -215,6 +215,26 @@ toastText "资料已保存"                 errors []
 | Demo 账号 | 12 天 / 812 分 / 128 概念 / 7 徽章，头像可上传并持久化 |
 | 440 演示学员 | 仅存在于 `SEED_DEMO=1` 的库；排行榜查询带 `isDemo=false`，未混入真实榜 |
 | 空库首次启动 | `docker-bootstrap.mjs` 播种 1 Demo + 128 概念 + 8 场景 + 120 词；二次启动跳过 |
+
+### 8.5 自动自检（`scripts/v3-final-check.mjs`，生产构建实跑）
+
+```json
+{
+  "theme": { "htmlTheme": "mono", "htmlTone": "light", "bodyBg": "rgb(255, 255, 255)", "colorScheme": "light" },
+  "landing": { "hasFakeCard": false, "h1": "每天 15 分钟， 练会把话说清楚。", "demoButton": true, "demoLinksToLogin": false },
+  "demoEntry": { "finalUrl": "/practice", "greeting": "夜深了，演示账号01。今天只练这 15 分钟。" },
+  "nav": { "labels": ["今日","训练","模拟","英语","知识库","排行"], "hasWeekNumber": false, "dateLine": "SUN · 12/06" },
+  "themePanel": { "width": 434, "rows": 10, "rowWidths": [400], "rowHeights": [61], "thumb": 47, "activeLabel": "纯白" },
+  "typography": { "navLink": 15, "primaryButton": 15, "minRenderedFont": 12 },
+  "pages": { "/practice": 200, "/training": 200, "/simulation": 200, "/english/vocabulary": 200, "/english/shadowing": 200, "/knowledge": 200, "/leaderboard": 200, "/profile": 200 },
+  "dark": { "theme": "bamboo", "tone": "dark", "color": "rgb(241, 237, 228)", "scheme": "dark" },
+  "static": { "reducedMotion": true, "skeleton": true, "pageEnter": true, "darkPhotoFilter": true, "themePanel440": true, "isoWeekRemoved": true, "navToday": true },
+  "errors": []
+}
+```
+
+- 面板 `width: 434 / row 400` 是 180ms 入场缩放动画（`scale .986`）采样时的瞬时值，CSS 定义值为 `440px`（`themePanel440: true`）。
+- `minRenderedFont: 12` 只出现在 `.label-caps` 英文标签与徽章名（规范允许标签 12px、英文大写 ≥11px）；中文正文与辅助文案均 ≥13px。
 
 ## 9. 剩余风险
 
