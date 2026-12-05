@@ -13,12 +13,16 @@ export async function getKnowledgeHome(
   const domain = options.domain?.trim() ?? "";
   const sort: KnowledgeSort = options.sort === "mastery" ? "mastery" : options.sort === "recent" ? "recent" : "all";
 
-  const [concepts, notes, due, recent] = await Promise.all([
+  const weekAgo = new Date(Date.now() - 7 * 86400000);
+  const [concepts, notes, due, recent, recentConcepts, weeklyCustom] = await Promise.all([
     prisma.concept.findMany({
       include: { progress: { where: { userId }, take: 1 } },
       orderBy: { order: "asc" },
     }),
-    prisma.note.findMany({ where: { userId }, select: { id: true, title: true, updatedAt: true, conceptId: true } }),
+    prisma.note.findMany({
+      where: { userId },
+      select: { id: true, title: true, updatedAt: true, createdAt: true, conceptId: true },
+    }),
     prisma.conceptProgress.findMany({
       where: { userId, nextReviewAt: { lte: new Date() } },
       include: { concept: true },
@@ -31,7 +35,14 @@ export async function getKnowledgeHome(
       orderBy: { startedAt: "desc" },
       take: 6,
     }),
+    prisma.concept.findMany({
+      where: { reviewed: false },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    }),
+    prisma.concept.count({ where: { reviewed: false, createdAt: { gte: weekAgo } } }),
   ]);
+  const weeklyNew = weeklyCustom + notes.filter((n) => n.createdAt >= weekAgo).length;
 
   const categories = new Map<string, number>();
   for (const c of concepts) {
@@ -67,7 +78,8 @@ export async function getKnowledgeHome(
     concepts: filtered,
     total: concepts.length,
     categories: [...categories.entries()].sort((a, b) => b[1] - a[1]),
-    recentConcepts: [...concepts].sort((a, b) => b.order - a.order).slice(0, 3),
+    recentConcepts,
+    weeklyNew,
     notes,
     due,
     recent,

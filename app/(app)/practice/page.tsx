@@ -55,13 +55,13 @@ function Sparkline({ values }: { values: number[] }) {
     <svg viewBox="0 0 300 44" className="h-[42px] w-full" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#E89A4A" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#E89A4A" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: "rgb(var(--accent-rgb))", stopOpacity: 0.22 }} />
+          <stop offset="100%" style={{ stopColor: "rgb(var(--accent-rgb))", stopOpacity: 0 }} />
         </linearGradient>
       </defs>
       <polygon points={area} fill="url(#spark-fill)" />
-      <polyline points={line} fill="none" stroke="#E89A4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={points[points.length - 1]?.[0]} cy={points[points.length - 1]?.[1]} r="2.6" fill="#E89A4A" />
+      <polyline points={line} fill="none" style={{ stroke: "rgb(var(--accent-rgb))" }} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={points[points.length - 1]?.[0]} cy={points[points.length - 1]?.[1]} r="2.6" style={{ fill: "rgb(var(--accent-rgb))" }} />
     </svg>
   );
 }
@@ -91,7 +91,7 @@ export default async function PracticePage() {
   const longest = data.streak?.longestStreak ?? user.longestStreak;
   const progress = Math.round((data.weekDone / 7) * 100);
   const trend = data.expression.trend.map((t) => t.score).filter((n) => n > 0);
-  const trendUp = trend.length >= 2 ? Math.round(((trend[trend.length - 1]! - trend[0]!) / Math.max(1, trend[0]!)) * 100) : 8;
+  const trendUp = trend.length >= 2 ? Math.round(((trend[trend.length - 1]! - trend[0]!) / Math.max(1, trend[0]!)) * 100) : null;
 
   return (
     <div className="space-y-7 pb-4">
@@ -115,12 +115,12 @@ export default async function PracticePage() {
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_356px]">
-        <section className="relative flex min-h-[640px] flex-col overflow-hidden rounded-card border border-white/70 bg-[radial-gradient(120%_120%_at_88%_22%,rgba(255,252,246,0.96),rgba(250,244,233,0.78)_55%,rgba(246,238,225,0.82))] p-7 shadow-card backdrop-blur-[10px] md:p-9 lg:p-10">
+        <section className="card relative flex min-h-[640px] flex-col overflow-hidden p-7 md:p-9 lg:p-10">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <span className="label-caps text-ink-soft">TODAY&apos;S PRACTICE / 今天这一次</span>
               <span className="rounded-pill border border-accent/25 bg-accent/10 px-2.5 py-1 text-[10px] font-medium text-accent-deep">
-                第 {streak} 次
+                {data.todaySessionId ? (data.todayReportId ? `第 ${Math.max(1, data.completedTrainingCount)} 次` : "进行中") : "今天还没开始"}
               </span>
             </div>
             <div className="hidden items-center gap-2.5 rounded-pill border border-line bg-white/55 px-3.5 py-1.5 sm:flex">
@@ -182,8 +182,23 @@ export default async function PracticePage() {
               <div className="absolute h-[360px] w-[360px] rounded-full border border-ink/[0.045]" />
               <div className="absolute h-[290px] w-[290px] rounded-full border border-ink/[0.055]" />
               <div className="absolute h-[420px] w-[420px] rounded-full border border-ink/[0.025]" />
-              <div className="relative h-[214px] w-[214px] rounded-full bg-[radial-gradient(circle_at_34%_26%,#fffefb_0%,#fbf5e9_38%,#f1e2cb_74%,#ead7ba_100%)] shadow-[0_36px_80px_rgba(150,112,66,0.18),inset_-10px_-18px_40px_rgba(190,150,100,0.14)]">
-                <div className="absolute left-[51%] top-[38%] h-[26px] w-[26px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#f7c07a,#e89a4a_62%,#d1812f)] shadow-[0_6px_14px_rgba(200,120,40,0.4)]" />
+              <div
+                className="relative h-[214px] w-[214px] rounded-full"
+                style={{
+                  background:
+                    "radial-gradient(circle at 34% 26%, rgb(var(--surface-strong-rgb)) 0%, rgb(var(--surface-rgb)) 38%, rgb(var(--accent-rgb) / 0.18) 74%, rgb(var(--accent-rgb) / 0.3) 100%)",
+                  boxShadow:
+                    "0 36px 80px rgb(var(--shadow-rgb) / 0.18), inset -10px -18px 40px rgb(var(--accent-rgb) / 0.14)",
+                }}
+              >
+                <div
+                  className="absolute left-[51%] top-[38%] h-[26px] w-[26px] rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 35% 30%, rgb(var(--surface-strong-rgb)), rgb(var(--accent-rgb)) 62%, rgb(var(--accent-deep-rgb)))",
+                    boxShadow: "0 6px 14px rgb(var(--shadow-rgb) / 0.32)",
+                  }}
+                />
               </div>
             </div>
           </div>
@@ -272,7 +287,13 @@ export default async function PracticePage() {
             <div className="flex items-center justify-between">
               <span className="label-caps">EXPRESSION / 近 7 天</span>
               <span className="flex items-center gap-0.5 text-[10px] text-sage">
-                <ArrowUpRight className="h-3 w-3" /> {Math.max(0, trendUp)}%
+                {trendUp === null ? (
+                  <span className="text-muted">暂无趋势</span>
+                ) : (
+                  <>
+                    <ArrowUpRight className="h-3 w-3" /> {Math.max(0, trendUp)}%
+                  </>
+                )}
               </span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">

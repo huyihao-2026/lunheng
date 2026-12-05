@@ -18,7 +18,7 @@ export async function getPracticeHome(userId: string) {
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
 
-  const [due, fallback, sessions, stats, recentSessions, todayFull] = await Promise.all([
+  const [due, fallback, sessions, stats, recentSessions, todayFull, completedTrainingCount] = await Promise.all([
     prisma.conceptProgress.findMany({
       where: { userId, concept: { depth: "deep" } },
       include: { concept: true },
@@ -47,6 +47,9 @@ export async function getPracticeHome(userId: string) {
       where: { userId, mode: "training", conceptId: { not: null }, status: "completed" },
       orderBy: { startedAt: "desc" },
       include: { concept: true },
+    }),
+    prisma.session.count({
+      where: { userId, mode: "training", conceptId: { not: null }, status: "completed" },
     }),
   ]);
 
@@ -100,6 +103,7 @@ export async function getPracticeHome(userId: string) {
     todayConcept,
     todaySessionId: todaySession?.id ?? null,
     todayReportId: todaySession?.status === "completed" ? todaySession.id : null,
+    completedTrainingCount,
     streak: await prisma.user.findUnique({ where: { id: userId }, select: { streak: true, longestStreak: true } }),
     weekDone,
     sevenDays,

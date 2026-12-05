@@ -61,6 +61,10 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   activeRef.current = activeSec;
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       setActiveSec((s) => Math.min(7200, s + 1));
     }, 1000);

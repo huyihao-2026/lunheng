@@ -50,7 +50,7 @@ export default async function KnowledgePage({
               {data.total} 个概念
             </h1>
             <span className="text-[11px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>
-            <span className="hidden text-[10px] text-muted-2 md:inline">本周新增 9 · 待复习 {data.due.length}</span>
+            <span className="hidden text-[10px] text-muted-2 md:inline">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
           </div>
           <p className="mt-2 text-[13px] text-muted">不是收藏夹。每个概念都要经过「读 → 说 → 复盘」，才算你的。</p>
         </div>
@@ -114,9 +114,12 @@ export default async function KnowledgePage({
               {data.recentConcepts.map((concept) => (
                 <Link key={concept.id} href={`/knowledge/${concept.slug}`} className="block text-[11px] leading-5 text-ink-soft transition hover:text-ink">
                   <span className="line-clamp-1">· {concept.title}</span>
-                  <span className="ml-2 text-[9px] text-muted-2">{concept.domain}</span>
+                  <span className="ml-2 text-[9px] text-muted-2">{concept.domain} · 自建</span>
                 </Link>
               ))}
+              {data.recentConcepts.length === 0 ? (
+                <p className="py-1 text-[10px] leading-5 text-muted">还没有自建概念。导入一段自己的笔记，或新建一张概念卡。</p>
+              ) : null}
             </div>
           </section>
 
@@ -162,7 +165,7 @@ export default async function KnowledgePage({
               <p className="mt-2 text-[12px] text-muted">换一个关键词，或者到「新建概念」把你自己的一条加进来。</p>
             </div>
           ) : (
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div className="space-y-2.5">
               {data.concepts.map((concept) => {
                 const progress = concept.progress[0];
                 const mastery = progress?.mastery ?? 0;
@@ -172,25 +175,40 @@ export default async function KnowledgePage({
                   <Link
                     key={concept.id}
                     href={`/knowledge/${concept.slug}`}
-                    className="group card-flat flex flex-col px-5 py-4 transition hover:-translate-y-0.5 hover:border-accent/25 hover:shadow-soft"
+                    className="group card-flat grid grid-cols-[48px_minmax(0,1fr)] items-center gap-4 px-4 py-3 transition hover:border-accent/25 hover:shadow-soft md:grid-cols-[54px_minmax(0,1fr)_170px]"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1">
-                        {domains.slice(0, 2).map((d) => <Badge key={d} tone="default">{d}</Badge>)}
+                    <span
+                      className="relative grid h-11 w-11 place-items-center rounded-full md:h-12 md:w-12"
+                      style={{
+                        background: `conic-gradient(rgb(var(--accent-rgb)) ${mastery}%, rgb(var(--track-rgb) / 0.5) 0)`,
+                      }}
+                    >
+                      <span className="absolute inset-[4px] grid place-items-center rounded-full bg-card">
+                        <span className="num text-[9.5px] text-ink">{mastery}%</span>
+                      </span>
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {domains.slice(0, 2).map((d) => (
+                          <Badge key={d} tone="default">{d}</Badge>
+                        ))}
+                        {!concept.reviewed ? <Badge tone="accent">自建</Badge> : null}
                       </div>
-                      <span className="num text-[10px] text-muted">{mastery}%</span>
+                      <h2 className="mt-1 truncate font-serif text-[17px] font-semibold leading-6 text-ink transition group-hover:text-accent-deep md:text-[18px]">
+                        {concept.title}
+                      </h2>
+                      <p className="line-clamp-1 text-[10.5px] leading-5 text-muted">{concept.oneLiner}</p>
                     </div>
-                    <h2 className="mt-3 font-serif text-[19px] font-semibold leading-7 text-ink transition group-hover:text-accent-deep">
-                      {concept.title}
-                    </h2>
-                    <p className="mt-1.5 line-clamp-2 min-h-[40px] text-[11px] leading-5 text-muted">{concept.oneLiner}</p>
-                    <div className="mt-auto pt-3">
-                      <div className="h-1 overflow-hidden rounded-full bg-ink/[0.06]">
-                        <div className="h-full rounded-full bg-accent" style={{ width: `${mastery}%` }} />
+                    <div className="hidden md:block">
+                      <div className="flex items-center justify-between text-[9px] text-muted-2">
+                        <span className="truncate">{source ? (source.startsWith("《") ? source : `《${source}》`) : concept.reviewed ? "人工编校" : "自建 · 未编校"}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                       </div>
-                      <div className="mt-2 flex items-center justify-between text-[9px] text-muted-2">
-                        <span>{source ? (source.startsWith("《") ? source : `《${source}》`) : concept.reviewed ? "人工编校" : "自建 · 未编校"}</span>
-                        <span>{progress?.practiceCount ? `${progress.practiceCount} 次` : "未练"}</span>
+                      <div className="mt-2 flex items-center justify-between gap-3">
+                        <span className="text-[9px] text-muted">{progress?.practiceCount ? `练过 ${progress.practiceCount} 次` : "未练"}</span>
+                        <span className="h-1 w-20 overflow-hidden rounded-full bg-ink/10">
+                          <span className="block h-full rounded-full bg-accent" style={{ width: `${mastery}%` }} />
+                        </span>
                       </div>
                     </div>
                   </Link>
@@ -237,10 +255,20 @@ export default async function KnowledgePage({
             <div className="flex items-center justify-between">
               <span className="label-caps">GRAPH / 概念图谱</span>
               <span className="flex items-center gap-1 text-[9px] text-muted">
-                <GitBranch className="h-3 w-3" /> 以「程序正义」为中心
+                <GitBranch className="h-3 w-3" /> {data.practiced > 0 ? "按掌握度" : "尚未生成"}
               </span>
             </div>
-            <ConceptGraph />
+            {data.practiced > 0 ? (
+              <ConceptGraph />
+            ) : (
+              <div className="flex min-h-[220px] flex-col items-center justify-center rounded-inner border border-dashed border-line/80 px-5 text-center">
+                <GitBranch className="h-6 w-6 text-muted-2" strokeWidth={1.4} />
+                <p className="mt-3 font-serif text-[15px] text-ink">图谱从你的练习里长出来</p>
+                <p className="mt-1.5 max-w-[200px] text-[10px] leading-5 text-muted">
+                  练完第一张概念卡后，这里会以你掌握最好的概念为中心，连起相关概念。
+                </p>
+              </div>
+            )}
           </section>
 
           <section className="card px-5 py-5">

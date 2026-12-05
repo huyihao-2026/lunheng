@@ -27,7 +27,7 @@ export default async function SimulationSetupPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1560px] px-5 pb-16 pt-9 md:px-8">
+    <div className="pb-16 pt-2">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps text-muted">SIMULATION / 面试模拟</p>
@@ -45,46 +45,52 @@ export default async function SimulationSetupPage() {
       </div>
 
       <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-3">
           {scenarios.map(({ row, data }, index) => (
-            <Card key={row.id} className="flex h-full flex-col p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-bg-deep/70 font-serif text-[13px] text-ink">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <Badge tone={data.mode === "压力" ? "accent" : data.mode === "温和" ? "sage" : "default"}>
-                    {MODE_LABEL[data.mode] ?? `${data.mode}面`}
-                  </Badge>
+            <Card
+              key={row.id}
+              className="grid gap-4 p-5 md:grid-cols-[52px_minmax(0,1fr)_190px] md:items-center md:gap-5 md:min-h-[188px]"
+            >
+              <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-bg-deep/70 font-serif text-[13px] text-ink">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <Badge tone={data.mode === "压力" ? "accent" : data.mode === "温和" ? "sage" : "default"}>
+                  {MODE_LABEL[data.mode] ?? `${data.mode}面`}
+                </Badge>
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h2 className="font-serif text-[23px] leading-snug">{row.title}</h2>
+                  <span className="text-[11.5px] text-muted">{row.role} · {row.orgStyle}</span>
                 </div>
-                <span className="font-label text-[10px] uppercase tracking-[0.18em] text-muted-2">
+                <p className="mt-2 line-clamp-2 text-[12px] leading-6 text-ink-soft">{row.persona}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {data.questions.slice(0, 3).map((q) => (
+                    <span key={q.q} className="rounded-full bg-white/45 px-2.5 py-1 text-[10.5px] text-muted">
+                      {q.q.length > 18 ? `${q.q.slice(0, 18)}…` : q.q}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 md:flex-col md:items-stretch md:justify-center">
+                <span className="font-label text-[9.5px] uppercase tracking-[0.16em] text-muted-2 md:text-right">
                   {data.questions.length} 题 · {data.pressureMoves.length} 次施压
                 </span>
+                <form action={startSimulationSession}>
+                  <input type="hidden" name="scenarioId" value={row.id} />
+                  <input type="hidden" name="minutes" value="15" />
+                  <button
+                    type="submit"
+                    className="group flex w-full items-center justify-between gap-3 rounded-pill border border-line bg-white/40 px-4 py-2.5 text-[12px] text-ink transition hover:border-accent/40 hover:bg-accent/5"
+                  >
+                    开始这场
+                    <ArrowRight className="h-3.5 w-3.5 text-accent transition group-hover:translate-x-0.5" />
+                  </button>
+                </form>
               </div>
-
-              <h2 className="mt-4 font-serif text-[24px] leading-snug">{row.title}</h2>
-              <p className="mt-1 text-[13px] text-muted">{row.role} · {row.orgStyle}</p>
-              <p className="mt-3 line-clamp-2 text-[13px] leading-6 text-ink-soft">{row.persona}</p>
-
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {data.questions.slice(0, 3).map((q) => (
-                  <span key={q.q} className="rounded-full bg-white/55 px-2.5 py-1 text-[11px] text-muted">
-                    {q.q.length > 14 ? `${q.q.slice(0, 14)}…` : q.q}
-                  </span>
-                ))}
-              </div>
-
-              <form action={startSimulationSession} className="mt-auto pt-5">
-                <input type="hidden" name="scenarioId" value={row.id} />
-                <input type="hidden" name="minutes" value="15" />
-                <button
-                  type="submit"
-                  className="group flex w-full items-center justify-between rounded-inner border border-line bg-white/40 px-4 py-3 text-[13px] text-ink transition hover:border-accent/40 hover:bg-accent/5"
-                >
-                  以这个场景开始
-                  <ArrowRight className="h-4 w-4 text-accent transition group-hover:translate-x-0.5" />
-                </button>
-              </form>
             </Card>
           ))}
         </div>
