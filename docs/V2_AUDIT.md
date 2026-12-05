@@ -224,3 +224,90 @@ pnpm build       ✔ 18/18 pages；BUILD_ID Fu0xKC5MKMijYnsv0A3_s
 - 440 位演示学员是确定性种子，不是真实用户；只在 demo 会话显示，普通新用户永远看不到。
 - 主题上传依赖 IndexedDB；浏览器禁用时仅当前会话生效，界面会明确提示。
 - 本机无 Docker Desktop，Dockerfile/compose 未实跑；与 V1 相同，已在 `TEST_PLAN.md` 标注。
+
+---
+
+# V3 审计（M0）
+
+- 审计日期：2026-12-06
+- 审计对象：`D:\传智杯国赛项目` V2 代码（`next dev` 基线，`.next/BUILD_ID = NSSkcfscBSjuB9dSGSNJu`）
+- 审计方式：`pnpm install/typecheck/lint/test` → 起 `next dev` → Demo 与新注册账号各走一遍全站 → Playwright 截图（1440×900 / 390×844）→ 直接查 SQLite
+- 新用户账号：`v3auditbase01@lunheng.app`（名称「审计新用户」）
+- 截图目录：`shots/v3-before/`（33 张页面 + 9 张主题）
+- 结论：V2 的**功能闭环与空态**基本成立（新用户 0 数据、排行未上榜、知识库 0/空图谱），V3 的缺口集中在**字号、登录/落地页焦点、默认主题、深色降噪、演示入口、头像、主题面板交互、Docker 从未实跑**。
+
+## 0. M0 基线命令与进程
+
+```text
+pnpm install     Already up to date（exit 1 仅因 ERR_PNPM_IGNORED_BUILDS: @prisma/client、@prisma/engines、esbuild、prisma）
+pnpm typecheck   ✔ tsc --noEmit
+pnpm lint        ✔ No ESLint warnings or errors
+pnpm test        4 files / 19 tests passed
+pnpm exec prisma generate   ✔ Generated Prisma Client (v6.19.3)
+服务进程         node node_modules/next/dist/bin/next dev（job pwsh-2da3e5335f8140fc）
+端口 3000        旧进程 PID 53304 是 V2 遗留 `next start`，已 Stop-Process；未杀其他进程
+```
+
+截图脚本：`scripts/v3-audit-shots.mjs`（页面）、`scripts/v3-theme-shots.mjs`（主题）。两次执行 console error 均为 0。
+
+## 1. 十项问题（A1–A10）
+
+| 编号 | 问题 | 证据（文件:行 / 截图） | V3 目标 | 验收方式 |
+|---|---|---|---|---|
+| A1 | Docker 未实跑 | `where.exe docker` 无输出；`C:\Program Files\Docker\Docker\Docker Desktop.exe` 不存在；`wsl -l -v` 只打印帮助（无发行版）；`Dockerfile`/`docker-compose.yml`/`.dockerignore` 存在但从未构建 | 真实安装/启动引擎 → `docker compose build/up` → healthy → 浏览器可访问 → 重启数据仍在 → `docs/DOCKER.md` | `docker compose ps` + `/login` 截图 + volume 验证；失败则记录 UAC/重启真实原因 |
+| A2 | 全站字号偏小 | 346 处 `text-[9px]/[10px]/[10.5px]/[11px]`，`app/(app)/profile/page.tsx` 与 `features/english/vocabulary-workspace.tsx` 各 32 处、`shadowing-workspace.tsx` 25、`training-workspace.tsx`/`training/page.tsx`/`knowledge/page.tsx`/`topic-workspace.tsx` 各 22；截图 `shots/v3-before/new-profile-1440.png` 标签与说明明显偏小 | `tailwind.config.ts` 落地 `display/h1/h2/h3/body/body-sm/caption/label`；中文正文 ≥16px、辅助 ≥13px、按钮/导航 ≥14px、英文标签 ≥11px；`label-caps` 从 10.5px 提到 12px | grep 复查 + 1440/390 截图 |
+| A3 | 登录/落地页焦点分散 | `app/page.tsx:107-152` 假练习卡（TODAY'S PRACTICE、第 12 次、ScoreRing 82、结构88/用词74/流畅80、NEXT 浮层）；`:90-91` 次 CTA 是 `<Link href="/login">`；`components/auth/auth-shell.tsx:20-30` 三层大圆环 + 玻璃球，`:62-67`「演示数据 DEMO DATA」，`:83`「演示账号「陈屿」已练 12 天、128 个概念」；`app/(auth)/login/page.tsx` 只有「继续把话说清楚。」 | 删假卡/浮层/大圆环/营销 aside；Hero 文案按 §5.2；登录页单卡单焦点（420–460px 玻璃卡） | `shots/v3-landing-desktop.png`、`shots/v3-login-desktop.png`；grep 无 `TODAY'S PRACTICE`/`82 分`/`第 12 次`/`陈屿` |
+| A4 | 深色主题背景抢戏 | `app/globals.css:605-613` `.theme-photo { opacity: 0.94 }`；`:629-633` 暗色 veil 仅 0.64/0.48/0.72；截图 `shots/v3-before/theme-bamboo-1440.png` 竹叶/金蝶直接压在正文与右栏卡上，无内容底板 | photo 按 tone 分支（亮 0.62–0.72 / 暗 0.30–0.38）+ 暗色 `saturate(.78) brightness(.68)`；veil 0.76/0.62/0.86 + 暗角；内容卡 `rgb(255 255 255 / .08–.12)`、边框 `.14`、正文 `#F4F1EA` | 竹影/空山/远山 1440+390 六张截图可读 |
+| A5 | 演示账号不直接进入 | `app/page.tsx:90-91` 是 `<Link href="/login" className="btn-secondary">进入演示账号</Link>`；`auth-shell.tsx:95-102` 虽有 `form action={demoLoginAction}`，但落地页没有直连 | 新增 `components/auth/demo-login-button.tsx`（`useFormStatus` pending + toast），落地页与登录页复用；所有演示入口不得再指 `/login` | 未登录点「直接体验演示账号」→ `/practice`，URL 不经过 `/login` |
+| A6 | 默认主题偏米黄 | `app/globals.css:24-25` mono `--canvas-rgb: 229 228 225`；`lib/theme/themes.ts:31-36` `name: "墨白"`、`accent: "#8B7C68"`、`swatch: ["#E8E4DB", "#26231F"]`；`app/layout.tsx:29` `themeColor: "#E8E4DB"` | `mono` 改「纯白 / PURE WHITE」：canvas `255 255 255`、canvas-deep `250 250 249`、ink `17 17 17`、line `226 226 223`、action `17 17 17`；`themeColor` `#FFFFFF`；主题 id 与 Cookie 不迁移 | 默认首屏 `rgb(255,255,255)` 截图 + 计算样式 |
+| A7 | 导航叫「练习」、有「第 49 周」 | `components/shell/nav-config.ts:19` `label: "练习"`；`app/(app)/practice/page.tsx:101` 输出 `SUN · 12/06 · 第 49 周`（`isoWeek` 定义在 `:22-28`） | label 改「今日」；顶部只留 `星期 · 月/日`；删除 `isoWeek` import/定义；路由仍 `/practice` | 截图 + grep 无「第 49 周」「isoWeek」 |
+| A8 | 头像不可自定义 | `app/(app)/profile/page.tsx:76-81` 静态 `<Avatar size={92}>` + 装饰 `<Camera>`；`features/profile/actions.ts:9-17` `profileSchema` 无头像字段；`prisma/schema.prisma` User 无 `avatarUrl`；`components/ui/avatar.tsx:20` 有 `name === "陈屿"` 专属配色 | `User.avatarUrl String?`；data URL ≤120KB、客户端压 320×320 q0.82；预览/保存/移除/刷新仍在；Avatar 删专属分支并做加载失败回退 | 上传后刷新 `shots/v3-profile-avatar.png`；DB 中 `avatarUrl` 前缀 `data:image/` |
+| A9 | 主题面板三列、无滚轮 | `components/theme/theme-switcher.tsx:130` 与 `:139` 均 `grid grid-cols-3`；ThemeCard 只有 54px 缩略图 + 10px 名称（`:211-233`）；选择后 `setOpen(false)`（`:132/:141/:169`）；面板 362px（`globals.css:644-648`），无 `wheel` 监听 | 面板 420–460px 单列整行（48×48 色板 + 15px 名称 + 13px 说明 + 勾选）；分组 基础/底图/自定义；行高 56–64；滚轮 260–300ms 节流循环切换、↑↓ 键、Esc、选择后面板保持打开 + 「完成」按钮 | `shots/v3-theme-panel.png`；Playwright 滚轮连切 10 套 |
+| A10 | 交互反馈弱 | 只有 `auth-forms.tsx` 的 SubmitButton 有 pending；`app/` 下无 `error.tsx`/`not-found.tsx`/`loading.tsx`；`components/ui/button.tsx` 无 loading/aria-busy；`sonner` 已装且 `app/layout.tsx:65` 已挂 Toaster，但业务侧几乎不调用 | 统一 toast/pending/aria-busy、骨架屏、`error.tsx`、`not-found.tsx`、`prefers-reduced-motion`、focus-visible 外环 | 手动 + Playwright 关键路径；grep `toast.` 覆盖保存/上传/主题/登录 |
+
+## 2. 新用户数据审计（V3 再验）
+
+`scripts/audit-new-user.ts` 对 `v3auditbase01@lunheng.app` 的直查结果：
+
+```json
+{
+  "user": { "streak": 0, "longestStreak": 0, "weeklyScore": 0, "level": 1, "englishLevel": "CET4", "dailyMinutes": 15, "isDemo": false },
+  "counts": { "sessions": 0, "completedSessions": 0, "conceptProgress": 0, "wordProgress": 0, "reviews": 0, "dailyStats": 0, "badges": 0, "notes": 0 },
+  "books": [{ "level": "CET4", "_count": 60 }, { "level": "CET6", "_count": 60 }],
+  "leaderboard": { "rankedUsers": 440, "ahead": 440, "impliedRank": 441 }
+}
+```
+
+说明：`leaderboard` 里的 440 是**未过滤 `isDemo` 的裸查询**，页面查询已过滤（见下）。这条查询本身保留为「Demo 池存在且被隔离」的证据，不代表页面会展示。
+
+### 2.1 逐页数据分类
+
+| 页面 | 用户数据（必须为 0） | 全局/官方内容（可保留） | Demo 数据（仅 Demo 可见） | 基线实际 | 结论 |
+|---|---|---|---|---|---|
+| `/practice` | 今日次数、连续天数、本周 7 点、EXPRESSION 三指标/趋势 | 今日概念（程序正义等 128 概念）、15 分钟精讲、ONE SESSION | 第 12 次、Lv.7、连续 12 天 | 0 天、今天还没开始、暂无趋势、0/7 | ✅ 已正确，保持 |
+| `/leaderboard` | 排名、分数、超过百分比、AI 观察、对比数据 | 「严格榜」规则说明 | 440 位演示学员、812 分、第 128 名 | 未上榜、共 0 位学习者、无法比较、AI 观察为条件文案 | ✅ 已隔离，保持 |
+| `/knowledge` | 已练数、平均掌握、本周新增、待复习、最近添加、图谱节点 | 128 官方概念、7 分类、24 精讲 | Demo 的 86% 掌握、图谱 | 128 个概念、已练 0、平均掌握 0%、本周新增 0、待复习 0、图谱空态 | ✅ 已正确，保持 |
+| `/english/vocabulary` | 已学词数、组号、retention、待复习、弱词、7 天柱状 | CET4/CET6 各 60 词 | 连续 12 天、+6%、79 | 需在 V3 再截图确认（V2 已修） | ⚠️ 复验 |
+| `/english/shadowing` | 音素分、总分、录音时长 | 8 句素材 | 41/62/88 | 需在 V3 再截图确认（V2 已修） | ⚠️ 复验 |
+| `/profile` | 概念数、平均分、连续天、徽章、头像 | 24 徽章定义（未获得为锁态） | Lv.7、812 分、12 天 | 0 概念 / — / 0 连续天 / 0/24 | ✅ 数字正确；头像是本轮缺口（A8） |
+| `/` | 无 | 128/24/8/100 官方内容库 | 第 12 次、82 分、陈屿 | 假练习卡仍在 | ❌ A3 |
+| `/login` | 无 | 无 | 「陈屿已练 12 天、128 个概念」 | 营销 aside + 演示统计仍在 | ❌ A3 |
+
+### 2.2 必须守住的三条数据边界
+
+1. 普通注册用户：所有计数来自 `Session/ConceptProgress/WordProgress/Review/DailyStat/Badge/Note`，当前 DB 全 0 → 页面必须全 0 / 空态。
+2. Demo 用户：`User.isDemo = true`，streak 12 / 812 分 / Lv.7 只属于 Demo；排行榜查询必须 `isDemo: false`。
+3. 440 位演示学员：确定性种子、永不进入真实榜；页面若为路演展示满榜，必须显著标注「演示数据」。
+
+## 3. M0 结论与改造顺序
+
+V2 已经解决了「新用户空态」与「Demo 隔离」两块硬骨头，V3 不需要推倒重来。按 V3 §13 执行：
+
+1. **M0（本文件）**：命令基线、33+9 张截图、审计表、Git baseline。
+2. **M1 视觉地基**：`mono` 纯白 token、玻璃 token、字号 token 与 346 处替换、深色 veil/photo/底板、`themeColor`。
+3. **M2 登录/落地/演示**：删假卡与圆环、重写 Hero/登录文案、`demo-login-button`、Demo 改名「演示账号01」。
+4. **M3 导航/资料**：`今日` label、删周数、`avatarUrl` schema/action/UI。
+5. **M4 主题面板与交互**：单列全宽、滚轮/键盘、面板保持打开、toast/pending/skeleton/error/404、模拟与知识库单列。
+6. **M5 Docker 实跑**：安装/引擎/构建/健康检查/持久化/`docs/DOCKER.md`。
+7. **M6 QA 交付**：lint/typecheck/test/build、Playwright、新用户复审、截图、README/CHANGELOG/UI 文档、分里程碑 commit。
+

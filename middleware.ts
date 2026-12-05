@@ -26,13 +26,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (session && (pathname === "/login" || pathname === "/register")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/practice";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
+  // 不在 middleware 里把“有 token”当成“用户仍然存在”。
+  // token 可能对应已被 seed/删除的用户：/practice 会由 layout 查到用户不存在而跳 /login，
+  // 如果 middleware 又把 /login 踢回 /practice，就会形成 ERR_TOO_MANY_REDIRECTS。
+  // /login 与 /register 自己会用 getCurrentUser() 做数据库校验，有效用户仍会被送回 /practice。
   return NextResponse.next();
 }
 

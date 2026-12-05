@@ -68,14 +68,14 @@
 
 ## 1.2 评分映射（实现时随时对照）
 
-| 评分维度 | 本项目必须体现的东西 |
-|---|---|
-| AI 技术深度 35% | 7 个角色化 Agent 编排；语音多模态；RAG；工具调用；结构化评分；安全兜底；Agent 过程可视化；模型分层路由 |
-| 创新性 25% | “表达可测量”：停顿、口头禅、重复词、语速、结构；压力面试；每次表达自动变成可复习的知识资产；中式英语诊断 |
-| 前端工程 10% | Next.js + TypeScript strict + Tailwind + shadcn/ui；feature 模块化；流式渲染；性能优化；无 `any` |
-| 实用性 10% | 每天 15 分钟学习 + 3–5 分钟开口；真实大学生场景；低门槛；手机可用；无 API Key 也能演示 |
-| 用户体验 10% | 学术编辑风视觉；语音优先；完整 loading/empty/error 状态；响应式；可访问性 |
-| 社会价值 10% | 教育公平：让没有钱请私教的学生也能获得表达教练；思辨能力；英语口语；隐私保护 |
+| 评分维度        | 本项目必须体现的东西                                                                       |
+| ----------- | -------------------------------------------------------------------------------- |
+| AI 技术深度 35% | 7 个角色化 Agent 编排；语音多模态；RAG；工具调用；结构化评分；安全兜底；Agent 过程可视化；模型分层路由                     |
+| 创新性 25%     | “表达可测量”：停顿、口头禅、重复词、语速、结构；压力面试；每次表达自动变成可复习的知识资产；中式英语诊断                            |
+| 前端工程 10%    | Next.js + TypeScript strict + Tailwind + shadcn/ui；feature 模块化；流式渲染；性能优化；无 `any` |
+| 实用性 10%     | 每天 15 分钟学习 + 3–5 分钟开口；真实大学生场景；低门槛；手机可用；无 API Key 也能演示                            |
+| 用户体验 10%    | 学术编辑风视觉；语音优先；完整 loading/empty/error 状态；响应式；可访问性                                  |
+| 社会价值 10%    | 教育公平：让没有钱请私教的学生也能获得表达教练；思辨能力；英语口语；隐私保护                                           |
 
 ## 1.3 不可违反的硬约束
 
@@ -143,28 +143,28 @@
 
 # 三、技术栈（已定，不要更换）
 
-| 层 | 选择 | 说明 |
-|---|---|---|
-| 运行时 | Node.js 22 LTS + pnpm 10 | 不要用 Bun/Deno |
-| 框架 | Next.js 15 App Router + React 19 | Server Components + Route Handlers |
-| 语言 | TypeScript 5 strict | `strict: true`，禁止 `any` |
-| 样式 | Tailwind CSS 3.4 + CSS Variables | 设计 token 统一 |
-| 组件 | shadcn/ui（Radix）+ lucide-react | 不用 Ant Design/MUI |
-| 动画 | framer-motion | 克制使用 |
-| 状态 | Zustand | 只存录音/面试等客户端会话状态 |
-| 表单 | react-hook-form + zod | 所有表单 |
-| 数据库 | Prisma 6 + SQLite | `data/app.db`；零外部依赖 |
-| 认证 | jose JWT + bcryptjs + httpOnly Cookie | 不用 NextAuth |
-| AI | `openai` SDK（OpenAI-compatible） | 不引入 LangChain |
-| 流式 | 原生 SSE + ReadableStream | 不用第三方 streaming 库 |
-| 语音识别 | Web Speech API + MediaRecorder + Web Audio VAD | 可选 Whisper 服务端兜底 |
-| 语音合成 | 浏览器 SpeechSynthesis | 可选 OpenAI-compatible TTS |
-| 发音评测 | 启发式兜底 + 可选 Azure Pronunciation Assessment | 接口适配器 |
-| RAG | OpenAI-compatible Embeddings + SQLite JSON 向量 + 混合检索 | 不引入向量数据库 |
-| 图表 | recharts + 自绘热力图 | 动态导入 |
-| Markdown | react-markdown + remark-gfm + rehype-sanitize | 防 XSS |
-| 测试 | Vitest + Testing Library + Playwright | 纯函数单测 + 关键链路 E2E |
-| 部署 | Docker + docker-compose + 持久化 volume | 不用 Vercel 部署 SQLite |
+| 层        | 选择                                                   | 说明                                 |
+| -------- | ---------------------------------------------------- | ---------------------------------- |
+| 运行时      | Node.js 22 LTS + pnpm 10                             | 不要用 Bun/Deno                       |
+| 框架       | Next.js 15 App Router + React 19                     | Server Components + Route Handlers |
+| 语言       | TypeScript 5 strict                                  | `strict: true`，禁止 `any`            |
+| 样式       | Tailwind CSS 3.4 + CSS Variables                     | 设计 token 统一                        |
+| 组件       | shadcn/ui（Radix）+ lucide-react                       | 不用 Ant Design/MUI                  |
+| 动画       | framer-motion                                        | 克制使用                               |
+| 状态       | Zustand                                              | 只存录音/面试等客户端会话状态                    |
+| 表单       | react-hook-form + zod                                | 所有表单                               |
+| 数据库      | Prisma 6 + SQLite                                    | `data/app.db`；零外部依赖                |
+| 认证       | jose JWT + bcryptjs + httpOnly Cookie                | 不用 NextAuth                        |
+| AI       | `openai` SDK（OpenAI-compatible）                      | 不引入 LangChain                      |
+| 流式       | 原生 SSE + ReadableStream                              | 不用第三方 streaming 库                  |
+| 语音识别     | Web Speech API + MediaRecorder + Web Audio VAD       | 可选 Whisper 服务端兜底                   |
+| 语音合成     | 浏览器 SpeechSynthesis                                  | 可选 OpenAI-compatible TTS           |
+| 发音评测     | 启发式兜底 + 可选 Azure Pronunciation Assessment            | 接口适配器                              |
+| RAG      | OpenAI-compatible Embeddings + SQLite JSON 向量 + 混合检索 | 不引入向量数据库                           |
+| 图表       | recharts + 自绘热力图                                     | 动态导入                               |
+| Markdown | react-markdown + remark-gfm + rehype-sanitize        | 防 XSS                              |
+| 测试       | Vitest + Testing Library + Playwright                | 纯函数单测 + 关键链路 E2E                   |
+| 部署       | Docker + docker-compose + 持久化 volume                 | 不用 Vercel 部署 SQLite                |
 
 ## 3.1 架构
 
@@ -299,36 +299,39 @@ tests/
 
 `.env.example` 必须包含以下键（值用占位符，不写真实 Key）：
 
-| 变量 | 必需 | 默认/示例 | 说明 |
-|---|---|---|---|
-| `DATABASE_URL` | 是 | `file:../data/app.db` | 相对 `prisma/schema.prisma` 解析；Docker 用 `file:/app/data/app.db` |
-| `AUTH_SECRET` | 是 | 随机 32+ 字符 | JWT 签名；`openssl rand -base64 32` |
-| `AI_MOCK` | 否 | `auto` | `auto`/`1`/`0`；`auto` = 无 Key 自动 mock |
-| `AI_API_KEY` | 否 | 空 | OpenAI-compatible Key；空则 mock |
-| `AI_BASE_URL` | 否 | `https://api.deepseek.com/v1` | 可换 Qwen/智谱/SiliconFlow |
-| `AI_MODEL_FAST` | 否 | `deepseek-chat` | 追问、标签、轻量任务 |
-| `AI_MODEL_DEEP` | 否 | `deepseek-chat` | 评估、报告；可换 reasoner |
-| `EMBEDDING_API_KEY` | 否 | 空 | 空则回退 `AI_API_KEY` |
-| `EMBEDDING_BASE_URL` | 否 | 空 | 空则回退 `AI_BASE_URL` |
-| `EMBEDDING_MODEL` | 否 | `BAAI/bge-m3` | OpenAI-compatible embeddings |
-| `ASR_PROVIDER` | 否 | `browser` | `browser`/`whisper`/`mock` |
-| `WHISPER_API_KEY` | 否 | 空 | 可选 |
-| `WHISPER_BASE_URL` | 否 | `https://api.openai.com/v1` | 可选 |
-| `TTS_PROVIDER` | 否 | `browser` | `browser`/`openai`/`mock` |
-| `TTS_API_KEY` | 否 | 空 | 可选 |
-| `TTS_BASE_URL` | 否 | `https://api.openai.com/v1` | 可选 |
-| `TTS_MODEL` | 否 | `tts-1` | 可选 |
-| `TTS_VOICE` | 否 | `alloy` | 可选 |
-| `AZURE_SPEECH_KEY` | 否 | 空 | 空则用 browser/mock 发音评测 |
-| `AZURE_SPEECH_REGION` | 否 | 空 | 例如 `eastasia` |
-| `NEXT_PUBLIC_APP_URL` | 否 | `http://localhost:3000` | 公开地址，不是密钥 |
-| `DEMO_USER_EMAIL` | 否 | `demo@mingbian.app` | seed 与一键体验 |
-| `DEMO_USER_PASSWORD` | 否 | `Lunheng2026!` | 仅演示账号 |
+| 变量                    | 必需 | 默认/示例                         | 说明                                                            |
+| --------------------- | -- | ----------------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`        | 是  | `file:../data/app.db`         | 相对 `prisma/schema.prisma` 解析；Docker 用 `file:/app/data/app.db` |
+| `AUTH_SECRET`         | 是  | 随机 32+ 字符                     | JWT 签名；`openssl rand -base64 32`                              |
+| `AI_MOCK`             | 否  | `auto`                        | `auto`/`1`/`0`；`auto` = 无 Key 自动 mock                         |
+| `AI_API_KEY`          | 否  | 空                             | OpenAI-compatible Key；空则 mock                                 |
+| `AI_BASE_URL`         | 否  | `https://api.deepseek.com/v1` | 可换 Qwen/智谱/SiliconFlow                                        |
+| `AI_MODEL_FAST`       | 否  | `deepseek-chat`               | 追问、标签、轻量任务                                                    |
+| `AI_MODEL_DEEP`       | 否  | `deepseek-chat`               | 评估、报告；可换 reasoner                                             |
+| `EMBEDDING_API_KEY`   | 否  | 空                             | 空则回退 `AI_API_KEY`                                             |
+| `EMBEDDING_BASE_URL`  | 否  | 空                             | 空则回退 `AI_BASE_URL`                                            |
+| `EMBEDDING_MODEL`     | 否  | `BAAI/bge-m3`                 | OpenAI-compatible embeddings                                  |
+| `ASR_PROVIDER`        | 否  | `browser`                     | `browser`/`whisper`/`mock`                                    |
+| `WHISPER_API_KEY`     | 否  | 空                             | 可选                                                            |
+| `WHISPER_BASE_URL`    | 否  | `https://api.openai.com/v1`   | 可选                                                            |
+| `TTS_PROVIDER`        | 否  | `browser`                     | `browser`/`openai`/`mock`                                     |
+| `TTS_API_KEY`         | 否  | 空                             | 可选                                                            |
+| `TTS_BASE_URL`        | 否  | `https://api.openai.com/v1`   | 可选                                                            |
+| `TTS_MODEL`           | 否  | `tts-1`                       | 可选                                                            |
+| `TTS_VOICE`           | 否  | `alloy`                       | 可选                                                            |
+| `AZURE_SPEECH_KEY`    | 否  | 空                             | 空则用 browser/mock 发音评测                                         |
+| `AZURE_SPEECH_REGION` | 否  | 空                             | 例如 `eastasia`                                                 |
+| `NEXT_PUBLIC_APP_URL` | 否  | `http://localhost:3000`       | 公开地址，不是密钥                                                     |
+| `DEMO_USER_EMAIL`     | 否  | `demo@mingbian.app`           | seed 与一键体验                                                    |
+| `DEMO_USER_PASSWORD`  | 否  | `Lunheng2026!`                | 仅演示账号                                                         |
+
 
 规则：
 
 - 任何密钥都不准加 `NEXT_PUBLIC_` 前缀。
-- `.env` 必须在 `.gitignore`；`.env.example` 可以提交。
+- `.env` 必须在 `.gitignore`；`.env.example` 可以提交。  
+  |  |  |  
+  | --- | --- |
 - `AI_MOCK=auto` 时，`/api/ai/health` 返回 `mode: "mock"|"real"`、模型名、是否配置 embedding；前端据此显示“演示模式”标识。
 - 启动时用 Zod 校验环境变量；缺少 `AUTH_SECRET` 直接给出清晰报错，不允许用硬编码默认密钥上线。
 - 生产环境拒绝示例密钥（如 `change-me`、`dev-secret`）；开发环境可用示例值，但启动日志要提醒。
@@ -339,25 +342,25 @@ tests/
 
 以 `refs/ui/README.md` 的映射为准。一级导航固定为：**练习、训练、模拟、英语、知识库、排行**；头像进入个人资料。
 
-| 路由 | 页面 | 说明 |
-|---|---|---|
-| `/` | 落地页 | 未登录可见；产品主张、六大能力、AI 架构、社会价值、CTA |
-| `/login` `/register` | 登录/注册 | 支持“一键体验 Demo” |
-| `/onboarding` | 新手引导 | 目标、水平、每日时长、兴趣、麦克风测试 |
-| `/practice` | 练习（今日首页） | 今日 15 分钟学习任务、今日概念大卡、本周主题、连续打卡、近 7 天表达 |
-| `/training` | 训练（入口） | 两个 tab：概念训练（默认）/ 随机话题；默认跳到今日概念 `/training/[conceptId]`，也可看概念列表 |
-| `/training/[conceptId]` | 概念训练 | 01 精讲（15 分钟）→ 02 复述（3–5 分钟）→ 03 复盘（自动生成，不计入 15 分钟）；右侧笔记/复述问题 |
-| `/training/topic` | 随机话题 | 训练页第二个 tab；30 秒准备 + 3 分钟陈述 + 评分建议；与训练页共用壳层 |
-| `/simulation` | 模拟（面试） | 多轮 AI 面试官 / 压力面试 / 场景模拟；只做面试，页面内没有随机话题 tab |
-| `/english` | 英语 | 词汇 + 跟读纠音；水平 A1–C2；默认进入 `/english/vocab` |
-| `/english/vocab` | 词汇 | 词表、单词卡、记忆保持、易错词、词形搭配 |
-| `/english/shadowing` | 跟读纠音 | 句子、音素诊断、中式表达修正、录音重试 |
-| `/knowledge` | 知识库 | 128 个概念、分类、掌握度、概念图谱、待复习、最近学习 |
-| `/leaderboard` | 排行 | 严格榜（连续天数 × 完成质量）、我的连续、21 天格、周对比、AI 观察 |
-| `/profile` | 个人资料 | 头像/等级/统计、基本信息、徽章、学习设置、隐私与数据管理 |
-| `/sessions/[id]` | 报告 | 练习/模拟/话题/英语的统一报告页 |
-| `/settings` | 设置 | 兼容旧链接；重定向到 `/profile#settings`，不单独做一套 UI |
-| `/dashboard` | 旧今日页 | 301/redirect 到 `/practice`；不要再出现在导航里 |
+| 路由                      | 页面       | 说明                                                             |
+| ----------------------- | -------- | -------------------------------------------------------------- |
+| `/`                     | 落地页      | 未登录可见；产品主张、六大能力、AI 架构、社会价值、CTA                                 |
+| `/login` `/register`    | 登录/注册    | 支持“一键体验 Demo”                                                  |
+| `/onboarding`           | 新手引导     | 目标、水平、每日时长、兴趣、麦克风测试                                            |
+| `/practice`             | 练习（今日首页） | 今日 15 分钟学习任务、今日概念大卡、本周主题、连续打卡、近 7 天表达                          |
+| `/training`             | 训练（入口）   | 两个 tab：概念训练（默认）/ 随机话题；默认跳到今日概念 `/training/[conceptId]`，也可看概念列表 |
+| `/training/[conceptId]` | 概念训练     | 01 精讲（15 分钟）→ 02 复述（3–5 分钟）→ 03 复盘（自动生成，不计入 15 分钟）；右侧笔记/复述问题   |
+| `/training/topic`       | 随机话题     | 训练页第二个 tab；30 秒准备 + 3 分钟陈述 + 评分建议；与训练页共用壳层                     |
+| `/simulation`           | 模拟（面试）   | 多轮 AI 面试官 / 压力面试 / 场景模拟；只做面试，页面内没有随机话题 tab                     |
+| `/english`              | 英语       | 词汇 + 跟读纠音；水平 A1–C2；默认进入 `/english/vocab`                       |
+| `/english/vocab`        | 词汇       | 词表、单词卡、记忆保持、易错词、词形搭配                                           |
+| `/english/shadowing`    | 跟读纠音     | 句子、音素诊断、中式表达修正、录音重试                                            |
+| `/knowledge`            | 知识库      | 128 个概念、分类、掌握度、概念图谱、待复习、最近学习                                   |
+| `/leaderboard`          | 排行       | 严格榜（连续天数 × 完成质量）、我的连续、21 天格、周对比、AI 观察                          |
+| `/profile`              | 个人资料     | 头像/等级/统计、基本信息、徽章、学习设置、隐私与数据管理                                  |
+| `/sessions/[id]`        | 报告       | 练习/模拟/话题/英语的统一报告页                                              |
+| `/settings`             | 设置       | 兼容旧链接；重定向到 `/profile#settings`，不单独做一套 UI                       |
+| `/dashboard`            | 旧今日页     | 301/redirect 到 `/practice`；不要再出现在导航里                           |
 
 桌面端：**顶部悬浮圆角导航**（品牌左、6 项居中、连续天数/通知/头像右），内容最大宽度 1540–1600px；不要左侧 88px 竖栏。
 
@@ -455,6 +458,7 @@ tests/
 ### 03 复盘（自动生成，不计入 15 分钟学习）
 
 首屏必须突出用户点名的两项：
+
 - **停顿**：总次数、最长停顿、停顿总时长、停顿时间轴。
 - **高频重复词汇/口头禅**：Top 5、次数、每分钟频率、原句引用、替代表达。
 
@@ -604,7 +608,7 @@ tests/
 - 右栏：
   - `PHONEME / 音素诊断`：逐音对比，如 `/ð/ this · rather` 41（舌尖没碰到上齿，读成了 /z/）、`/t/ about it 连读` 62（应读成闪音，接近 “aboudit”）、`/aɪ/ I'd rather` 88；
   - `CHINGLISH / 中式表达修正`：2 处，原句 → 自然表达 → 为什么；
-  - `NEXT / 下一句建议`：同句型、含 /ð/ 与弱读的句子 + “直接进入”。
+  - `NEXT / 下一句建议`：同句型、含 <u>ð</u> 与弱读的句子 + “直接进入”。
 - 底部：本次得分 82、录音时长 00:06、识别置信度 96%；`听我的录音`、`再读一次`；发音准确 82 / 重音节奏 74 / 流利连贯 88。
 - 发音评测适配器：
   - `browser`：ASR 转写 +（可用时）置信度 + 目标文本对齐，给出“可疑发音”单词和最小对立对练习；置信度不可用时只用编辑距离/漏读/替换判断；必须标注“启发式，非音素级”。
@@ -654,6 +658,7 @@ tests/
 - 复习：
   - 到期队列；主动回忆（先问“用 2 分钟解释 X”，再显示笔记）；可重新录音；更新掌握度。
 - 导出：Markdown/JSON；隐私：仅本人可见。
+
 
 验收：seed 有 128 个概念、7 个分类；练习报告能自动生成笔记并更新概念掌握度；搜索能命中；RAG 回答有引用；到期复习能更新；删除笔记后检索不到。
 
@@ -737,15 +742,15 @@ tests/
 
 ## 6.2 七个 Agent
 
-| Agent | 中文名 | 职责 | 输入 | 输出 | 模型档位 |
-|---|---|---|---|---|---|
-| Curator | 导读员 | 选概念、生成每日计划、出话题、组卷 | 用户目标/历史/弱项/兴趣 | 计划、概念卡、话题 | fast |
-| Coach | 表达教练 | 练习诊断、指标解释、改进版 | 转写、指标、概念卡、历史 | Evaluation JSON | deep |
-| Interviewer | 面试官 | 多轮提问、追问、打断、收尾 | 场景、人设、简历、上一轮、时间 | 下一问 + 意图 + 是否结束 | fast |
-| Judge | 评委 | 模拟/训练最终评分 | 全部对话、评分 rubric | 报告 JSON | deep |
-| Tutor | 英语陪练 | 单词计划、口语反馈、中式英语 | 水平、目标句、转写、发音结果 | 反馈 JSON | fast/deep |
-| Librarian | 图书管理员 | 笔记结构化、打标签、关联、RAG 问答 | session、笔记、检索结果 | 笔记 JSON / 带引用回答 | fast/deep |
-| Guardian | 安全员 | 输入/输出审核、敏感话题降级 | 文本 | 通过/拦截/改写建议 | fast |
+| Agent       | 中文名   | 职责                  | 输入              | 输出              | 模型档位      |
+| ----------- | ----- | ------------------- | --------------- | --------------- | --------- |
+| Curator     | 导读员   | 选概念、生成每日计划、出话题、组卷   | 用户目标/历史/弱项/兴趣   | 计划、概念卡、话题       | fast      |
+| Coach       | 表达教练  | 练习诊断、指标解释、改进版       | 转写、指标、概念卡、历史    | Evaluation JSON | deep      |
+| Interviewer | 面试官   | 多轮提问、追问、打断、收尾       | 场景、人设、简历、上一轮、时间 | 下一问 + 意图 + 是否结束 | fast      |
+| Judge       | 评委    | 模拟/训练最终评分           | 全部对话、评分 rubric  | 报告 JSON         | deep      |
+| Tutor       | 英语陪练  | 单词计划、口语反馈、中式英语      | 水平、目标句、转写、发音结果  | 反馈 JSON         | fast/deep |
+| Librarian   | 图书管理员 | 笔记结构化、打标签、关联、RAG 问答 | session、笔记、检索结果 | 笔记 JSON / 带引用回答 | fast/deep |
+| Guardian    | 安全员   | 输入/输出审核、敏感话题降级      | 文本              | 通过/拦截/改写建议      | fast      |
 
 编排器 `HeadCoach` 负责串流程、并发、重试、超时、记录 trace；它本身不直接生成内容。
 
@@ -827,7 +832,8 @@ type Evaluation = {
 
 **严格要求**：
 
-- LLM 不得重新计算 metrics；prompt 中直接传入已算好的数字，要求“引用，不要改”。
+- LLM 不得重新计算 metrics；prompt 中直接传入已算好的数字，要
+- 求“引用，不要改”。
 - 每条 issue 必须引用 transcript 中真实存在的原句；找不到就丢弃。
 - `overall` 由确定性权重 + LLM 维度分组合，权重写在 `lib/analysis/scoring.ts`，可配置、可测试。默认：conceptAccuracy 0.25、structure 0.20、evidence 0.15、language 0.15、fluency 0.15、concision 0.10。
 - UI 只展示四项：清晰度 = conceptAccuracy、结构 = structure、用词准确 = language、流畅度 = fluency；evidence/concision 仍影响总分和 issues，不要从 schema 删掉。
@@ -997,6 +1003,7 @@ type RagAnswer = {
 - `updateConceptMastery(conceptId, delta)`
 - `saveAgentTrace(sessionId, step)`
 
+
 实现要求：
 
 - 每个工具是纯函数 + Zod 入参/出参；服务端执行；不让模型直接写数据库。
@@ -1040,24 +1047,24 @@ type RagAnswer = {
 
 使用 Prisma + SQLite。**SQLite 不支持 Prisma enum/数组**：枚举用 `String` + Zod；JSON 用 `String` 存 `JSON.stringify`，读取时 `parseJson` + Zod。所有表加 `createdAt`/`updatedAt`（按需）。
 
-| 模型 | 关键字段 |
-|---|---|
-| User | id, email unique, passwordHash, name, avatarSeed, school, major, grade, bio, goalsJson, settingsJson, level, dailyMinutes, streak, longestStreak, xp, timezone, publicLeaderboard, createdAt |
-| Session | id, userId, mode(`practice`/`simulation`/`training`/`english`), status, conceptId?, topicId?, scenarioId?, startedAt, endedAt, durationSec, transcript, metricsJson, scoresJson, feedbackJson, traceJson, audioRetained |
-| Turn | id, sessionId, role(`interviewer`/`user`/`system`), text, startMs?, endMs?, scoresJson?, createdAt |
-| Concept | id, title, titleEn, domain, difficulty, oneLiner, contentJson, sourcesJson, reviewed, createdAt |
-| ConceptProgress | id, userId, conceptId, mastery(0-100), practiceCount, lastPracticedAt, nextReviewAt, unique(userId,conceptId) |
-| Topic | id, title, category, difficulty, background, anglesJson, followUpsJson, safetyLevel, createdAt |
-| Scenario | id, title, role, persona, jd, rubricJson, questionBankJson, pressureMovesJson, createdAt |
-| Note | id, userId, sessionId?, conceptId?, title, summary, contentMd, tagsJson, mastery(0-5), sourceMode, nextReviewAt, createdAt, updatedAt |
-| NoteChunk | id, noteId, heading, content, embeddingJson, dim, tokenCount, order |
-| Review | id, userId, noteId?, wordId?, dueAt, interval, ease, reps, lapses, lastQuality |
-| Word | id, lemma, ipa, pos, level, meaningZh, exampleEn, exampleZh, collocationsJson, chinglishTip, audioUrl? |
-| WordProgress | id, userId, wordId, status, ease, interval, dueAt, reps, lapses |
-| DailyStat | id, userId, date(`YYYY-MM-DD`), minutes, sessions, xp, unique(userId,date) |
-| Badge | id, userId, type, earnedAt, unique(userId,type) |
-| AiCallLog | id, userId?, sessionId?, agent, model, promptVersion, latencyMs, promptTokens, completionTokens, status, error?, createdAt |
-| Feedback | id, userId, sessionId?, type, content, createdAt |
+| 模型              | 关键字段                                                                                                                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User            | id, email unique, passwordHash, name, avatarSeed, school, major, grade, bio, goalsJson, settingsJson, level, dailyMinutes, streak, longestStreak, xp, timezone, publicLeaderboard, createdAt                            |
+| Session         | id, userId, mode(`practice`/`simulation`/`training`/`english`), status, conceptId?, topicId?, scenarioId?, startedAt, endedAt, durationSec, transcript, metricsJson, scoresJson, feedbackJson, traceJson, audioRetained |
+| Turn            | id, sessionId, role(`interviewer`/`user`/`system`), text, startMs?, endMs?, scoresJson?, createdAt                                                                                                                      |
+| Concept         | id, title, titleEn, domain, difficulty, oneLiner, contentJson, sourcesJson, reviewed, createdAt                                                                                                                         |
+| ConceptProgress | id, userId, conceptId, mastery(0-100), practiceCount, lastPracticedAt, nextReviewAt, unique(userId,conceptId)                                                                                                           |
+| Topic           | id, title, category, difficulty, background, anglesJson, followUpsJson, safetyLevel, createdAt                                                                                                                          |
+| Scenario        | id, title, role, persona, jd, rubricJson, questionBankJson, pressureMovesJson, createdAt                                                                                                                                |
+| Note            | id, userId, sessionId?, conceptId?, title, summary, contentMd, tagsJson, mastery(0-5), sourceMode, nextReviewAt, createdAt, updatedAt                                                                                   |
+| NoteChunk       | id, noteId, heading, content, embeddingJson, dim, tokenCount, order                                                                                                                                                     |
+| Review          | id, userId, noteId?, wordId?, dueAt, interval, ease, reps, lapses, lastQuality                                                                                                                                          |
+| Word            | id, lemma, ipa, pos, level, meaningZh, exampleEn, exampleZh, collocationsJson, chinglishTip, audioUrl?                                                                                                                  |
+| WordProgress    | id, userId, wordId, status, ease, interval, dueAt, reps, lapses                                                                                                                                                         |
+| DailyStat       | id, userId, date(`YYYY-MM-DD`), minutes, sessions, xp, unique(userId,date)                                                                                                                                              |
+| Badge           | id, userId, type, earnedAt, unique(userId,type)                                                                                                                                                                         |
+| AiCallLog       | id, userId?, sessionId?, agent, model, promptVersion, latencyMs, promptTokens, completionTokens, status, error?, createdAt                                                                                              |
+| Feedback        | id, userId, sessionId?, type, content, createdAt                                                                                                                                                                        |
 
 索引：`Session(userId, createdAt)`、`Note(userId, updatedAt)`、`ConceptProgress(userId, nextReviewAt)`、`Review(userId, dueAt)`、`WordProgress(userId, dueAt)`、`DailyStat(userId, date)`、`NoteChunk(noteId)`。
 
@@ -1075,46 +1082,46 @@ type ApiError = { error: { code: string; message: string; retryable: boolean } }
 
 所有请求/响应 Zod 校验；所有 AI 路由鉴权 + 限流；所有流式路由支持客户端 abort。
 
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| POST | `/api/auth/register` | 注册 |
-| POST | `/api/auth/login` | 登录 |
-| POST | `/api/auth/logout` | 退出 |
-| POST | `/api/auth/demo` | 一键体验 Demo |
-| GET | `/api/me` | 当前用户 + 设置 |
-| PATCH | `/api/me` | 更新资料/目标 |
-| DELETE | `/api/me` | 删除账号与数据 |
-| GET | `/api/dashboard` | 今日计划、统计、最近报告、待复习 |
-| GET | `/api/practice/plan` | 今日概念 + 计划 |
-| POST | `/api/practice/sessions` | 开始练习 |
-| POST | `/api/practice/sessions/[id]/analyze` | SSE：分析 + Agent 步骤 |
-| GET | `/api/sessions/[id]` | 报告 |
-| POST | `/api/simulation/sessions` | 开始模拟 |
-| POST | `/api/simulation/sessions/[id]/turn` | SSE：面试官下一问 |
-| POST | `/api/simulation/sessions/[id]/finish` | 生成报告 |
-| GET | `/api/training/topic` | 随机话题（训练页“随机话题”tab 使用） |
-| POST | `/api/training/sessions` | 开始话题训练（训练页使用；报告 mode=training） |
-| POST | `/api/training/sessions/[id]/analyze` | SSE：评分 |
-| GET | `/api/english/plan` | 今日单词/口语任务 |
-| POST | `/api/english/review` | 提交单词复习 |
-| POST | `/api/english/pronunciation` | 发音评测 |
-| POST | `/api/english/roleplay/turn` | 英语角色扮演 |
-| GET | `/api/knowledge/concepts` | 概念列表/分类/掌握度/搜索 |
-| GET | `/api/knowledge/concepts/[id]` | 概念详情 + 用户进度 |
-| POST | `/api/knowledge/concepts/[id]/review` | 提交概念复习，更新掌握度 |
-| GET | `/api/knowledge/notes` | 列表/搜索/筛选 |
-| POST | `/api/knowledge/notes` | 新建笔记 |
-| PATCH | `/api/knowledge/notes/[id]` | 更新 |
-| DELETE | `/api/knowledge/notes/[id]` | 删除 |
-| POST | `/api/knowledge/ask` | SSE：RAG 问答 |
-| GET | `/api/knowledge/reviews` | 到期复习 |
-| POST | `/api/knowledge/reviews/[id]` | 提交复习 |
-| GET | `/api/leaderboard?scope=all\|friends\|level` | 严格榜 |
-| POST | `/api/checkin` | 打卡（幂等） |
-| GET | `/api/ai/health` | AI 模式/模型/延迟 |
-| POST | `/api/ai/transcribe` | 可选 Whisper 转写 |
-| POST | `/api/ai/tts` | 可选 TTS |
-| GET | `/api/health` | 部署健康检查 |
+| 方法     | 路径                                           | 用途                             |
+| ------ | -------------------------------------------- | ------------------------------ |
+| POST   | `/api/auth/register`                         | 注册                             |
+| POST   | `/api/auth/login`                            | 登录                             |
+| POST   | `/api/auth/logout`                           | 退出                             |
+| POST   | `/api/auth/demo`                             | 一键体验 Demo                      |
+| GET    | `/api/me`                                    | 当前用户 + 设置                      |
+| PATCH  | `/api/me`                                    | 更新资料/目标                        |
+| DELETE | `/api/me`                                    | 删除账号与数据                        |
+| GET    | `/api/dashboard`                             | 今日计划、统计、最近报告、待复习               |
+| GET    | `/api/practice/plan`                         | 今日概念 + 计划                      |
+| POST   | `/api/practice/sessions`                     | 开始练习                           |
+| POST   | `/api/practice/sessions/[id]/analyze`        | SSE：分析 + Agent 步骤              |
+| GET    | `/api/sessions/[id]`                         | 报告                             |
+| POST   | `/api/simulation/sessions`                   | 开始模拟                           |
+| POST   | `/api/simulation/sessions/[id]/turn`         | SSE：面试官下一问                     |
+| POST   | `/api/simulation/sessions/[id]/finish`       | 生成报告                           |
+| GET    | `/api/training/topic`                        | 随机话题（训练页“随机话题”tab 使用）          |
+| POST   | `/api/training/sessions`                     | 开始话题训练（训练页使用；报告 mode=training） |
+| POST   | `/api/training/sessions/[id]/analyze`        | SSE：评分                         |
+| GET    | `/api/english/plan`                          | 今日单词/口语任务                      |
+| POST   | `/api/english/review`                        | 提交单词复习                         |
+| POST   | `/api/english/pronunciation`                 | 发音评测                           |
+| POST   | `/api/english/roleplay/turn`                 | 英语角色扮演                         |
+| GET    | `/api/knowledge/concepts`                    | 概念列表/分类/掌握度/搜索                 |
+| GET    | `/api/knowledge/concepts/[id]`               | 概念详情 + 用户进度                    |
+| POST   | `/api/knowledge/concepts/[id]/review`        | 提交概念复习，更新掌握度                   |
+| GET    | `/api/knowledge/notes`                       | 列表/搜索/筛选                       |
+| POST   | `/api/knowledge/notes`                       | 新建笔记                           |
+| PATCH  | `/api/knowledge/notes/[id]`                  | 更新                             |
+| DELETE | `/api/knowledge/notes/[id]`                  | 删除                             |
+| POST   | `/api/knowledge/ask`                         | SSE：RAG 问答                     |
+| GET    | `/api/knowledge/reviews`                     | 到期复习                           |
+| POST   | `/api/knowledge/reviews/[id]`                | 提交复习                           |
+| GET    | `/api/leaderboard?scope=all\|friends\|level` | 严格榜                            |
+| POST   | `/api/checkin`                               | 打卡（幂等）                         |
+| GET    | `/api/ai/health`                             | AI 模式/模型/延迟                    |
+| POST   | `/api/ai/transcribe`                         | 可选 Whisper 转写                  |
+| POST   | `/api/ai/tts`                                | 可选 TTS                         |
+| GET    | `/api/health`                                | 部署健康检查                         |
 
 SSE 事件格式：
 
@@ -1275,6 +1282,7 @@ data: {"code":"AI_TIMEOUT","message":"分析超时","retryable":true}
 ## 10.3 面试场景（至少 8 个）
 
 按 5.4 的列表；每个场景：角色、人设、公司/机构风格、JD/简历占位、评分 rubric、8–12 个问题、5 个压力追问、结束语。
+
 
 ## 10.4 英语单词（至少 100 个）
 
