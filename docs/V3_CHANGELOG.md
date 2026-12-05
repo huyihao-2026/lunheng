@@ -235,6 +235,7 @@ toastText "资料已保存"                 errors []
 
 - 面板 `width: 434 / row 400` 是 180ms 入场缩放动画（`scale .986`）采样时的瞬时值，CSS 定义值为 `440px`（`themePanel440: true`）。
 - `minRenderedFont: 12` 只出现在 `.label-caps` 英文标签与徽章名（规范允许标签 12px、英文大写 ≥11px）；中文正文与辅助文案均 ≥13px。
+- 密码登录同样可用：`scripts/v3-password-login-check.mjs` 用 `demo@lunheng.app` / `Lunheng2026!` 走表单 → `/practice`（`{"ok":true}`）。
 
 ## 9. 剩余风险
 
