@@ -18,7 +18,7 @@ await page.waitForTimeout(1000);
 await page.screenshot({ path: "shots/simulation-setup.png", fullPage: false });
 console.log("setup", page.url());
 
-await page.getByRole("button", { name: "以这个场景开始" }).first().click();
+await page.getByRole("button", { name: "开始这场" }).first().click();
 await page.waitForURL(/\/simulation\/[a-zA-Z0-9]+/, { timeout: 30000 });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: "shots/simulation-room.png", fullPage: false });
