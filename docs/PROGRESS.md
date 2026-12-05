@@ -28,7 +28,7 @@
 - 报告样例：82 / B+；四维 86/88/74/80；停顿 14；就是×17；236 字/分；与上次 +6。
 - 话题报告：81 / B；84/71/90/80。
 - 模拟报告：71 / C+；雷达五项；逐轮追问；同场景再面。
-- 构建：18/18 静态页面；V2 BUILD_ID `nE0kdSgkujLyYobeKA4Bo`。
+- 构建：18/18 静态页面；V2 BUILD_ID `Fu0xKC5MKMijYnsv0A3_s`。
 - 测试：Vitest 19 passed；Playwright 5 passed（smoke 2 + V2 3）。
 
 ## 3. 已验收清单

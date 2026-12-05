@@ -169,7 +169,7 @@ export function VocabularyWorkspace({
   return (
     <>
       <div className="grid gap-5 xl:grid-cols-[248px_minmax(0,1fr)_292px]">
-        <aside className="space-y-4">
+        <aside className="order-2 space-y-4 xl:order-1">
           <section className="card overflow-hidden">
             <header className="flex items-center justify-between border-b border-line px-5 py-4">
               <span className="label-caps">WORD LIST / 本组词表</span>
@@ -225,7 +225,7 @@ export function VocabularyWorkspace({
           </section>
         </aside>
 
-        <section className="card relative min-h-[660px] px-7 py-6">
+        <section className="card relative order-1 px-5 py-6 xl:order-2 xl:min-h-[660px] xl:px-7">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-pill border border-line bg-white/50 px-2.5 py-1 text-[10px] text-ink-soft">{bookLabel}</span>
             <span className="rounded-pill border border-line px-2.5 py-1 text-[10px] text-muted">频次 {current.frequency.toLocaleString("en-US")}</span>
@@ -285,7 +285,7 @@ export function VocabularyWorkspace({
             ) : null}
           </div>
 
-          <div className="absolute inset-x-7 bottom-6 grid grid-cols-3 gap-3">
+          <div className="mt-8 grid grid-cols-3 gap-3 xl:absolute xl:inset-x-7 xl:bottom-6 xl:mt-0">
             <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(0)} className="h-11 gap-2">
               <X className="h-4 w-4" /> 不认识
             </Button>
@@ -304,7 +304,7 @@ export function VocabularyWorkspace({
           </div>
         </section>
 
-        <aside className="space-y-4">
+        <aside className="order-3 space-y-4">
           <section className="card px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="label-caps">RETENTION / 记忆保持</span>

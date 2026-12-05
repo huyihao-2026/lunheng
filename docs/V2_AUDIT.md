@@ -172,7 +172,7 @@ V1 不是「需要重写的项目」，而是一个功能闭环完整、但产�
 
 ## 8. V2 改造结果（M1–M6）
 
-改造日期：2026-12-05。最终生产构建：`next build` 18/18 页面，BUILD_ID `nE0kdSgkujLyYobeKA4Bo`。
+改造日期：2026-12-05。最终生产构建：`next build` 18/18 页面，BUILD_ID `Fu0xKC5MKMijYnsv0A3_s`。
 
 ### 8.1 八条需求逐条结果
 
@@ -205,7 +205,7 @@ pnpm lint        ✔ No ESLint warnings or errors
 pnpm typecheck   ✔ tsc --noEmit
 pnpm test        4 files / 19 tests passed
 pnpm test:e2e    5 tests passed（smoke 2 + V2 3）
-pnpm build       ✔ 18/18 pages；BUILD_ID nE0kdSgkujLyYobeKA4Bo
+pnpm build       ✔ 18/18 pages；BUILD_ID Fu0xKC5MKMijYnsv0A3_s
 ```
 
 说明：`pnpm` 包装命令仍会打印 `ERR_PNPM_IGNORED_BUILDS`，这是本机 pnpm 11 对 Prisma/esbuild install script 的策略提示；`prisma generate` 已单独执行，构建与运行不受影响。
