@@ -34,9 +34,21 @@ pnpm dev
 - 邮箱：`demo@lunheng.app`
 - 密码：`Lunheng2026!`
 
-演示账号「陈屿」：Lv.7、连续 12 天、812 分、排行榜第 128 名，含 7 条历史训练 / 模拟记录、4 篇笔记、100 词进度、24 枚徽章中的 7 枚。
+演示账号「陈屿」：Lv.7、连续 12 天、812 分、排行榜第 128 名，含 12 条历史训练 / 模拟记录、4 篇笔记、120 词词书、24 枚徽章中的 7 枚。演示赛季的 440 位学员只对演示账号可见。
 
-> `pnpm db:seed` 会清空并重建全部演示数据，可反复执行。
+> `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
+
+## 一点五、V2：墨白玻璃与真实空态
+
+V2 在不重写功能的前提下完成五件事：
+
+1. **默认「墨白」主题**：暖灰纸感 + 深墨主按钮，不再默认橙色 CTA；玻璃卡片有 1px 亮边、内侧高光与柔外阴影。
+2. **10 套主题**：墨白 / 暖砂 / 冷月 / 竹影 / 疏雨 / 朱砂 / 空山 / 远山 / 花窗 / 素玻；支持跟随时间、每次刷新随机、本地上传底图（只存 IndexedDB）。
+3. **英语改 CET4 / CET6 词书**：目标级别、组大小 5–50、组数自动、今日已学按当天 Review 去重；新用户第 1 组、0 已学、0 记忆保持。
+4. **新用户不再有假数据**：排行未上榜、知识库本周新增 0 / 图谱空态、练习暂无趋势、英语弱词空态；所有「+6%」「79 分」「440 人」都从真实记录派生。
+5. **模拟与知识库主内容单列**：1440 宽下更长的 persona / 概念行可读，390 下自动堆叠。
+
+主题切换器在顶栏「连续天数」右侧；默认 mono，刷新不闪。详见 [V2_AUDIT.md](docs/V2_AUDIT.md)、[V2_DECISIONS.md](docs/V2_DECISIONS.md) 与 [DATA.md](docs/DATA.md)。
 
 ## 二、能体验什么
 
@@ -74,7 +86,8 @@ pnpm typecheck      # tsc --noEmit
 pnpm lint           # next lint
 pnpm test           # Vitest 单元测试（19 项）
 pnpm test:e2e       # Playwright 冒烟测试（2 条，使用本机 Chrome）
-pnpm db:seed        # 重置并生成演示数据
+pnpm db:seed        # 官方内容 + Demo 账号
+pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
 pnpm db:reset       # prisma migrate reset（会清库）
 ```
 
@@ -109,6 +122,7 @@ prisma/              schema + seed + seed-data（128 概念等）
 tests/               单元 + E2E
 docs/                设计、架构、AI、API、测试、演示、决策、内容来源、竞赛映射
 public/fonts/        自托管 Noto Serif SC / Noto Sans SC
+public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 ```
 
 ## 七、文档
@@ -123,6 +137,9 @@ public/fonts/        自托管 Noto Serif SC / Noto Sans SC
 - [CONTENT_SOURCES.md](docs/CONTENT_SOURCES.md) — 内容来源与编校规则
 - [COMPETITION_MAPPING.md](docs/COMPETITION_MAPPING.md) — 赛题要求 → 实现证据
 - [PROGRESS.md](docs/PROGRESS.md) — 里程碑与已知边界
+- [V2_AUDIT.md](docs/V2_AUDIT.md) — V2 审计、改造记录与验收
+- [V2_DECISIONS.md](docs/V2_DECISIONS.md) — 主题/数据/空态的关键取舍
+- [DATA.md](docs/DATA.md) — 官方内容、演示赛季与重置方式
 
 ## 八、边界与声明
 
