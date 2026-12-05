@@ -22,7 +22,7 @@ export default async function ShadowingPage({
 
   return (
     <div className="mx-auto max-w-[1560px] px-5 pb-14 pt-4 md:px-8">
-      <Link href="/english/vocabulary" className="inline-flex items-center gap-1.5 text-[10px] text-muted transition hover:text-ink">
+      <Link href="/english/vocabulary" className="inline-flex items-center gap-1.5 text-[13px] text-muted transition hover:text-ink">
         <ArrowLeft className="h-3 w-3" /> 英语 · 跟读纠音
       </Link>
 
@@ -33,19 +33,19 @@ export default async function ShadowingPage({
             <h1 className="font-serif text-[36px] leading-none tracking-[-0.02em] text-ink md:text-[42px]">
               句{String(index).padStart(2, "0")} · {sentence.focus}
             </h1>
-            <span className="num pb-1 text-[12px] text-muted">
+            <span className="num pb-1 text-[13.5px] text-muted">
               {index}/{total}
             </span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <EnglishTabs active="shadowing" />
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-sage/25 bg-sage/10 px-3 py-1.5 text-[10px] text-sage">
+          <span className="inline-flex items-center gap-1.5 rounded-pill border border-sage/25 bg-sage/10 px-3 py-1.5 text-[13px] text-sage">
             <Globe2 className="h-3 w-3" /> {sentence.level}
           </span>
           <Link
             href={`/english/shadowing?i=${(index % total) + 1}`}
-            className="rounded-pill border border-line bg-white/40 px-4 py-1.5 text-[10px] text-ink-soft transition hover:bg-white/70"
+            className="rounded-pill border border-line bg-white/40 px-4 py-1.5 text-[13px] text-ink-soft transition hover:bg-white/70"
           >
             换一句
           </Link>

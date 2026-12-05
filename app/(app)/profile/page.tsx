@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Camera, Check, Download, Lock, LogOut, ShieldCheck } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
+import { Download, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
@@ -9,6 +8,9 @@ import { BADGES, BADGE_TOTAL } from "@/lib/data/badges";
 import { safeParseJson } from "@/lib/utils";
 import { updateProfileAction, updateSettingsAction } from "@/features/profile/actions";
 import { logoutAction } from "@/features/auth/actions";
+import { AvatarUpload } from "@/features/profile/avatar-upload";
+import { ProfileSaveButton } from "@/features/profile/save-button";
+import { ProfileToast } from "@/features/profile/profile-toast";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "个人资料" };
@@ -43,44 +45,39 @@ export default async function ProfilePage({
           <p className="label-caps">ACCOUNT / 个人资料</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <h1 className="font-serif text-[42px] leading-none tracking-[-0.03em] text-ink">{user.name}</h1>
-            <p className="pb-1 text-[11.5px] text-muted">
+            <p className="pb-1 text-[13px] text-muted">
               Lv.{user.level} {LEVEL_NAMES[user.level] ?? "表达学徒"} · 加入 {joinedDays} 天
             </p>
           </div>
-          <p className="mt-2 text-[10.5px] text-muted">公开信息会出现在排行榜与好友页；邮箱与学习设置仅自己可见。</p>
+          <p className="mt-2 text-[13px] text-muted">公开信息会出现在排行榜与好友页；邮箱与学习设置仅自己可见。</p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/profile" className="rounded-pill border border-line bg-white/40 px-5 py-2.5 text-[11px] text-ink-soft transition hover:bg-white/70">
+          <Link href="/profile" className="rounded-pill border border-line bg-white/40 px-5 py-2.5 text-[14px] text-ink-soft transition hover:bg-white/70">
             取消
           </Link>
-          <button type="submit" form="profile-form" className="btn-primary px-5 py-2.5 text-[11px]">
-            <Check className="h-3.5 w-3.5" /> 保存修改
-          </button>
+          <ProfileSaveButton />
         </div>
       </div>
 
+      <ProfileToast saved={sp.saved} error={sp.error} />
+
       {sp.saved ? (
-        <div className="rounded-pill border border-sage/25 bg-sage/10 px-4 py-2 text-[10.5px] text-sage">
-          已保存。下次登录会按新的设置生成每日任务。
+        <div className="rounded-pill border border-sage/25 bg-sage/10 px-4 py-2 text-[13.5px] text-sage" role="status">
+          {sp.saved === "settings" ? "学习设置已保存。" : "资料已保存。"}
         </div>
       ) : null}
       {sp.error ? (
-        <div className="rounded-pill border border-danger/25 bg-danger/10 px-4 py-2 text-[10.5px] text-danger">
-          有字段不符合要求，请检查后再保存。
+        <div className="rounded-pill border border-danger/25 bg-danger/10 px-4 py-2 text-[13.5px] text-danger" role="alert">
+          {sp.error === "avatar" ? "头像格式不支持或超过 120KB，请重新选择。" : "有字段不符合要求，请检查后再保存。"}
         </div>
       ) : null}
 
       <div className="grid gap-5 xl:grid-cols-[336px_minmax(0,1fr)]">
         <div className="space-y-5">
           <section className="card px-6 py-6 text-center">
-            <div className="relative mx-auto w-fit">
-              <Avatar name={user.name} size={92} className="rounded-[26px]" />
-              <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-line bg-card text-muted shadow-soft">
-                <Camera className="h-3.5 w-3.5" />
-              </span>
-            </div>
+            <AvatarUpload name={user.name} initialUrl={user.avatarUrl ?? null} />
             <h2 className="mt-4 font-serif text-[22px] text-ink">{user.name}</h2>
-            <p className="mt-1 text-[10.5px] text-muted">
+            <p className="mt-1 text-[13px] text-muted">
               {user.school ?? "未填写学校"} · {user.major ?? "未填写专业"} · {user.grade ?? "未填写年级"}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -90,15 +87,15 @@ export default async function ProfilePage({
             <div className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4">
               <div>
                 <p className="num text-[20px] text-ink">{concepts}</p>
-                <p className="mt-1 text-[9px] text-muted">概念</p>
+                <p className="mt-1 text-[13px] text-muted">概念</p>
               </div>
               <div>
                 <p className="num text-[20px] text-ink">{avgScore || "—"}</p>
-                <p className="mt-1 text-[9px] text-muted">平均分</p>
+                <p className="mt-1 text-[13px] text-muted">平均分</p>
               </div>
               <div>
                 <p className="num text-[20px] text-ink">{user.streak}</p>
-                <p className="mt-1 text-[9px] text-muted">连续天</p>
+                <p className="mt-1 text-[13px] text-muted">连续天</p>
               </div>
             </div>
           </section>
@@ -106,7 +103,7 @@ export default async function ProfilePage({
           <section className="card px-6 py-5">
             <div className="flex items-center justify-between">
               <span className="label-caps">BADGES / 徽章</span>
-              <span className="num text-[10px] text-muted">{earnedCount}/{BADGE_TOTAL}</span>
+              <span className="num text-[13px] text-muted">{earnedCount}/{BADGE_TOTAL}</span>
             </div>
             <div className="mt-4 grid grid-cols-4 gap-2">
               {BADGES.slice(0, 8).map((badge) => {
@@ -128,12 +125,12 @@ export default async function ProfilePage({
                     )}
                   >
                     {has ? <Icon className="h-4 w-4" /> : <Lock className="h-3.5 w-3.5" />}
-                    <span className="text-[8.5px]">{badge.name}</span>
+                    <span className="text-[12px]">{badge.name}</span>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-4 text-[9.5px] leading-4 text-muted">
+            <p className="mt-4 text-[13px] leading-4 text-muted">
               {nextBadge ? `下一枚 · ${nextBadge.name}` : "已解锁全部展示徽章"}
               <br />
               {nextBadge?.description ?? "继续练下去，会有新的徽章。"}
@@ -145,52 +142,52 @@ export default async function ProfilePage({
           <form id="profile-form" action={updateProfileAction} className="card px-6 py-5">
             <div className="flex items-center justify-between">
               <span className="label-caps">BASIC / 基本信息</span>
-              <span className="text-[9.5px] text-muted">仅自己可见的字段已标注</span>
+              <span className="text-[13px] text-muted">仅自己可见的字段已标注</span>
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               <label className="block">
-                <span className="mb-1.5 block text-[10.5px] text-muted">昵称</span>
+                <span className="mb-1.5 block text-[13px] text-muted">昵称</span>
                 <input name="name" defaultValue={user.name} maxLength={24} className="input-base" />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-[10.5px] text-muted">性别 / 年级</span>
+                <span className="mb-1.5 block text-[13px] text-muted">性别 / 年级</span>
                 <div className="grid grid-cols-2 gap-2">
                   <input name="gender" defaultValue={user.gender ?? ""} placeholder="如：女 / 男" className="input-base" />
                   <input name="grade" defaultValue={user.grade ?? ""} placeholder="如：大三" className="input-base" />
                 </div>
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-[10.5px] text-muted">所在城市</span>
+                <span className="mb-1.5 block text-[13px] text-muted">所在城市</span>
                 <input name="city" defaultValue={user.city ?? ""} placeholder="如：广州" className="input-base" />
               </label>
               <label className="block md:col-span-2">
-                <span className="mb-1.5 block text-[10.5px] text-muted">学校 / 专业</span>
+                <span className="mb-1.5 block text-[13px] text-muted">学校 / 专业</span>
                 <div className="grid grid-cols-2 gap-2">
                   <input name="school" defaultValue={user.school ?? ""} placeholder="如：中山大学" className="input-base" />
                   <input name="major" defaultValue={user.major ?? ""} placeholder="如：传播学" className="input-base" />
                 </div>
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-[10.5px] text-muted">邮箱（登录 · 仅自己可见）</span>
+                <span className="mb-1.5 block text-[13px] text-muted">邮箱（登录 · 仅自己可见）</span>
                 <input value={user.email} readOnly disabled className="input-base opacity-60" />
               </label>
             </div>
             <label className="mt-4 block">
-              <span className="mb-1.5 block text-[10.5px] text-muted">一句话简介</span>
+              <span className="mb-1.5 block text-[13px] text-muted">一句话简介</span>
               <input name="bio" defaultValue={user.bio ?? ""} maxLength={120} placeholder="一句话介绍你自己" className="input-base" />
             </label>
-            <p className="mt-2 text-[9px] text-muted-2">公开 · 会出现在排行榜与好友页</p>
+            <p className="mt-2 text-[13px] text-muted-2">公开 · 会出现在排行榜与好友页</p>
           </form>
 
           <form action={updateSettingsAction} className="card px-6 py-5">
             <div className="flex items-center justify-between">
               <span className="label-caps">LEARNING / 学习设置</span>
-              <span className="text-[9.5px] text-muted">影响每日任务难度</span>
+              <span className="text-[13px] text-muted">影响每日任务难度</span>
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-3 xl:grid-cols-5">
               <label>
-                <span className="mb-2 block text-[10.5px] text-muted">每日目标时长</span>
+                <span className="mb-2 block text-[13px] text-muted">每日目标时长</span>
                 <span className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -198,18 +195,18 @@ export default async function ProfilePage({
                     min={5}
                     max={120}
                     defaultValue={user.dailyMinutes}
-                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[10.5px]"
+                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[13px]"
                   />
-                  <span className="text-[10px] text-muted">分钟</span>
+                  <span className="text-[13px] text-muted">分钟</span>
                 </span>
               </label>
               <div>
-                <p className="mb-2 text-[10.5px] text-muted">英语目标级别</p>
+                <p className="mb-2 text-[13px] text-muted">英语目标级别</p>
                 <div className="flex flex-wrap gap-1.5">
                   {["CET4", "CET6"].map((l) => (
                     <label key={l} className="cursor-pointer">
                       <input type="radio" name="englishTarget" value={l} defaultChecked={(user.englishTarget ?? "CET4") === l} className="peer sr-only" />
-                      <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[10px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
+                      <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[13px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
                         {l}
                       </span>
                     </label>
@@ -217,7 +214,7 @@ export default async function ProfilePage({
                 </div>
               </div>
               <label>
-                <span className="mb-2 block text-[10.5px] text-muted">词书每组词数</span>
+                <span className="mb-2 block text-[13px] text-muted">词书每组词数</span>
                 <span className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -225,18 +222,18 @@ export default async function ProfilePage({
                     min={5}
                     max={50}
                     defaultValue={user.wordGroupSize ?? 20}
-                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[10.5px]"
+                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[13px]"
                   />
-                  <span className="text-[10px] text-muted">词</span>
+                  <span className="text-[13px] text-muted">词</span>
                 </span>
               </label>
               <div>
-                <p className="mb-2 text-[10.5px] text-muted">概念难度</p>
+                <p className="mb-2 text-[13px] text-muted">概念难度</p>
                 <div className="flex flex-wrap gap-1.5">
                   {["入门", "严肃", "学术"].map((d) => (
                     <label key={d} className="cursor-pointer">
                       <input type="radio" name="conceptDifficulty" value={d} defaultChecked={user.conceptDifficulty === d} className="peer sr-only" />
-                      <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[10px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
+                      <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[13px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
                         {d}
                       </span>
                     </label>
@@ -244,12 +241,12 @@ export default async function ProfilePage({
                 </div>
               </div>
               <label>
-                <span className="mb-2 block text-[10.5px] text-muted">提醒时间</span>
+                <span className="mb-2 block text-[13px] text-muted">提醒时间</span>
                 <input
                   type="time"
                   name="reminder"
                   defaultValue={/^\d{2}:\d{2}$/.test(settings.reminder ?? "") ? settings.reminder : "21:00"}
-                  className="input-base h-[34px] py-0 text-[10.5px]"
+                  className="input-base h-[34px] py-0 text-[13px]"
                 />
               </label>
             </div>
@@ -263,8 +260,8 @@ export default async function ProfilePage({
               ].map((item) => (
                 <label key={item.name} className={cn("flex items-center justify-between rounded-inner border border-line bg-white/30 px-4 py-3", item.disabled ? "opacity-60" : "cursor-pointer")}>
                   <span>
-                    <span className="block text-[11px] text-ink">{item.label}</span>
-                    <span className="mt-0.5 block text-[9px] text-muted">{item.desc}</span>
+                    <span className="block text-[13px] text-ink">{item.label}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted">{item.desc}</span>
                   </span>
                   <span className="relative">
                     <input type="checkbox" name={item.name} defaultChecked={item.checked} disabled={item.disabled} className="peer sr-only" />
@@ -276,7 +273,7 @@ export default async function ProfilePage({
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-              <div className="flex flex-wrap items-center gap-4 text-[9.5px] text-muted">
+              <div className="flex flex-wrap items-center gap-4 text-[13px] text-muted">
                 <Link href="/api/account/export" className="inline-flex items-center gap-1 hover:text-ink">
                   <Download className="h-3 w-3" /> 导出学习记录
                 </Link>
@@ -285,15 +282,15 @@ export default async function ProfilePage({
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <button type="submit" className="rounded-pill border border-line bg-white/45 px-3.5 py-1.5 text-[10px] text-ink-soft transition hover:bg-white/70">
+                <button type="submit" className="rounded-pill border border-line bg-white/45 px-3.5 py-1.5 text-[13px] text-ink-soft transition hover:bg-white/70">
                   保存学习设置
                 </button>
-                <button formAction={logoutAction} className="inline-flex items-center gap-1 text-[9.5px] text-muted hover:text-danger">
+                <button formAction={logoutAction} className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-danger">
                   <LogOut className="h-3 w-3" /> 退出登录
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-right text-[8.5px] text-muted-2">上次修改 · 刚刚</p>
+            <p className="mt-2 text-right text-[12px] text-muted-2">上次修改 · 刚刚</p>
           </form>
         </div>
       </div>

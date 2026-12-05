@@ -16,7 +16,7 @@ export type NavItem = {
 };
 
 export const primaryNav: NavItem[] = [
-  { href: "/practice", label: "练习", icon: Compass, desc: "今天只练 15 分钟" },
+  { href: "/practice", label: "今日", icon: Compass, desc: "今天只练 15 分钟" },
   { href: "/training", label: "训练", icon: SlidersHorizontal, desc: "概念精讲与随机话题" },
   { href: "/simulation", label: "模拟", icon: MonitorPlay, desc: "AI 面试模拟" },
   { href: "/english", label: "英语", icon: Languages, desc: "词汇与跟读纠音" },

@@ -19,14 +19,6 @@ type Source = { title?: string; author?: string };
 
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-function isoWeek(date: Date) {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-}
-
 function greeting(date: Date) {
   const h = Number(
     new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(date),
@@ -98,7 +90,8 @@ export default async function PracticePage() {
       <header className="flex flex-col gap-5 pt-1 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="label-caps">
-            {WEEKDAYS[now.getDay()]} · {String(now.getMonth() + 1).padStart(2, "0")}/{String(now.getDate()).padStart(2, "0")} · 第 {isoWeek(now)} 周
+            {WEEKDAYS[now.getDay()]} · {String(now.getMonth() + 1).padStart(2, "0")}/
+            {String(now.getDate()).padStart(2, "0")}
           </p>
           <h1 className="mt-2.5 font-serif text-[30px] font-semibold leading-tight tracking-[0.005em] text-ink md:text-[34px]">
             {greeting(now)}，{user.name}。<span className="text-muted">今天只练这 15 分钟。</span>
@@ -119,12 +112,12 @@ export default async function PracticePage() {
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <span className="label-caps text-ink-soft">TODAY&apos;S PRACTICE / 今天这一次</span>
-              <span className="rounded-pill border border-accent/25 bg-accent/10 px-2.5 py-1 text-[10px] font-medium text-accent-deep">
+              <span className="rounded-pill border border-accent/25 bg-accent/10 px-2.5 py-1 text-[13px] font-medium text-accent-deep">
                 {data.todaySessionId ? (data.todayReportId ? `第 ${Math.max(1, data.completedTrainingCount)} 次` : "进行中") : "今天还没开始"}
               </span>
             </div>
             <div className="hidden items-center gap-2.5 rounded-pill border border-line bg-white/55 px-3.5 py-1.5 sm:flex">
-              <span className="text-[10px] text-muted">本周</span>
+              <span className="text-[13px] text-muted">本周</span>
               <div className="flex items-center gap-[5px]">
                 {data.sevenDays.map((d) => (
                   <span
@@ -134,7 +127,7 @@ export default async function PracticePage() {
                   />
                 ))}
               </div>
-              <span className="num text-[10px] text-muted">{data.weekDone}/7</span>
+              <span className="num text-[13px] text-muted">{data.weekDone}/7</span>
             </div>
           </div>
 
@@ -165,40 +158,34 @@ export default async function PracticePage() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <form action={startConceptSessionForm}>
                   <input type="hidden" name="conceptId" value={concept.id} />
-                  <button type="submit" className="btn-primary h-12 px-6 text-[14px]">
+                  <button type="submit" className="btn-primary h-12 px-6 text-[15px]">
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
                       <Play className="h-3 w-3 fill-current" />
                     </span>
                     开始这 15 分钟
                   </button>
                 </form>
-                <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 px-6 text-[14px]">
+                <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 px-6 text-[15px]">
                   <BookOpen className="h-4 w-4" /> 先看提纲
                 </Link>
               </div>
             </div>
 
-            <div className="pointer-events-none relative hidden items-center justify-center lg:flex" aria-hidden>
-              <div className="absolute h-[360px] w-[360px] rounded-full border border-ink/[0.045]" />
-              <div className="absolute h-[290px] w-[290px] rounded-full border border-ink/[0.055]" />
-              <div className="absolute h-[420px] w-[420px] rounded-full border border-ink/[0.025]" />
-              <div
-                className="relative h-[214px] w-[214px] rounded-full"
-                style={{
-                  background:
-                    "radial-gradient(circle at 34% 26%, rgb(var(--surface-strong-rgb)) 0%, rgb(var(--surface-rgb)) 38%, rgb(var(--accent-rgb) / 0.18) 74%, rgb(var(--accent-rgb) / 0.3) 100%)",
-                  boxShadow:
-                    "0 36px 80px rgb(var(--shadow-rgb) / 0.18), inset -10px -18px 40px rgb(var(--accent-rgb) / 0.14)",
-                }}
-              >
-                <div
-                  className="absolute left-[51%] top-[38%] h-[26px] w-[26px] rounded-full"
-                  style={{
-                    background:
-                      "radial-gradient(circle at 35% 30%, rgb(var(--surface-strong-rgb)), rgb(var(--accent-rgb)) 62%, rgb(var(--accent-deep-rgb)))",
-                    boxShadow: "0 6px 14px rgb(var(--shadow-rgb) / 0.32)",
-                  }}
-                />
+            <div className="relative hidden flex-col justify-center lg:flex" aria-hidden>
+              <div className="rounded-inner border border-line/70 bg-white/55 p-6">
+                <p className="label-caps text-ink-soft">TODAY&apos;S NOTE / 今日提醒</p>
+                <ul className="mt-4 space-y-3.5">
+                  {[
+                    "读的时候不跳读，遇到不熟的例子先停一下。",
+                    "讲的时候不写稿，卡住的地方就是下次要补的地方。",
+                    "复盘只改一件事，改完再练一遍。",
+                  ].map((line) => (
+                    <li key={line} className="flex gap-2.5 text-[13.5px] leading-6 text-ink-soft/90">
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-ink/30" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </div>
@@ -206,7 +193,7 @@ export default async function PracticePage() {
           <div className="mt-9 border-t border-line pt-5">
             <div className="flex items-center justify-between">
               <span className="label-caps text-ink-soft">ONE SESSION / 15 分钟怎么用</span>
-              <span className="hidden text-[10.5px] text-muted sm:block">精讲 15 分钟 · 复述 3–5 分钟 · 结束后自动生成复盘</span>
+              <span className="hidden text-[13px] text-muted sm:block">精讲 15 分钟 · 复述 3–5 分钟 · 结束后自动生成复盘</span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-4 md:gap-8">
               {[
@@ -215,14 +202,14 @@ export default async function PracticePage() {
                 { n: "自动", unit: "复盘", title: "复盘", desc: "看停顿、口头禅与逐句改写" },
               ].map((item, i) => (
                 <div key={item.title} className="flex gap-3">
-                  <span className="num mt-0.5 text-[10px] text-muted-2">0{i + 1}</span>
+                  <span className="num mt-0.5 text-[13px] text-muted-2">0{i + 1}</span>
                   <div>
                     <p className="font-serif text-[19px] leading-none text-ink">
                       {item.n}
-                      <span className="ml-1 font-sans text-[10px] text-muted">{item.unit}</span>
+                      <span className="ml-1 font-sans text-[13px] text-muted">{item.unit}</span>
                     </p>
-                    <p className="mt-1.5 text-[12px] font-medium text-ink-soft">{item.title}</p>
-                    <p className="mt-1 hidden text-[10.5px] leading-4 text-muted md:block">{item.desc}</p>
+                    <p className="mt-1.5 text-[13.5px] font-medium text-ink-soft">{item.title}</p>
+                    <p className="mt-1 hidden text-[13px] leading-4 text-muted md:block">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -234,11 +221,11 @@ export default async function PracticePage() {
           <section className="card p-6">
             <div className="flex items-center justify-between">
               <span className="label-caps">THEME / 本周主题</span>
-              <span className="text-[10px] text-muted">第 {Math.max(1, data.weekDone)} / 7 个</span>
+              <span className="text-[13px] text-muted">第 {Math.max(1, data.weekDone)} / 7 个</span>
             </div>
             <h3 className="mt-4 font-serif text-[25px] font-semibold text-ink">{theme.title}</h3>
-            <p className="mt-2 text-[12.5px] leading-6 text-muted">{theme.question}</p>
-            <div className="mt-7 flex items-center justify-between text-[10.5px] text-muted">
+            <p className="mt-2 text-[14px] leading-6 text-muted">{theme.question}</p>
+            <div className="mt-7 flex items-center justify-between text-[13px] text-muted">
               <span>已完成 {data.weekDone} 个</span>
               <span className="num text-accent-deep">{progress}%</span>
             </div>
@@ -252,15 +239,15 @@ export default async function PracticePage() {
           <section className="card p-6">
             <div className="flex items-center justify-between">
               <span className="label-caps">STREAK / 连续打卡</span>
-              <span className="text-[10px] text-muted">
+              <span className="text-[13px] text-muted">
                 本月 {data.monthDone} / {data.daysInMonth}
               </span>
             </div>
             <div className="mt-4 flex items-end gap-3">
               <span className="num text-[46px] font-semibold leading-none tracking-[-0.04em] text-ink">{streak}</span>
               <div className="pb-1">
-                <p className="text-[12px] text-ink-soft">天</p>
-                <p className="mt-0.5 text-[10px] text-muted">最长记录 {longest} 天</p>
+                <p className="text-[13.5px] text-ink-soft">天</p>
+                <p className="mt-0.5 text-[13px] text-muted">最长记录 {longest} 天</p>
               </div>
             </div>
             <div className="mt-6 grid grid-cols-7 gap-1.5">
@@ -275,9 +262,9 @@ export default async function PracticePage() {
                           : "border-line bg-white/40 text-muted-2"
                     }`}
                   >
-                    {d.done ? <Check className="h-3.5 w-3.5" /> : <span className="text-[9px]">—</span>}
+                    {d.done ? <Check className="h-3.5 w-3.5" /> : <span className="text-[13px]">—</span>}
                   </div>
-                  <span className="text-[9px] text-muted">{d.label}</span>
+                  <span className="text-[13px] text-muted">{d.label}</span>
                 </div>
               ))}
             </div>
@@ -286,7 +273,7 @@ export default async function PracticePage() {
           <section className="card p-6">
             <div className="flex items-center justify-between">
               <span className="label-caps">EXPRESSION / 近 7 天</span>
-              <span className="flex items-center gap-0.5 text-[10px] text-sage">
+              <span className="flex items-center gap-0.5 text-[13px] text-sage">
                 {trendUp === null ? (
                   <span className="text-muted">暂无趋势</span>
                 ) : (
@@ -298,15 +285,15 @@ export default async function PracticePage() {
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               <div>
-                <p className="text-[10.5px] text-muted">结构分</p>
+                <p className="text-[13px] text-muted">结构分</p>
                 <p className="num mt-1.5 text-[26px] font-medium leading-none text-ink">{data.expression.structure || "—"}</p>
               </div>
               <div>
-                <p className="text-[10.5px] text-muted">停顿 / 分钟</p>
+                <p className="text-[13px] text-muted">停顿 / 分钟</p>
                 <p className="num mt-1.5 text-[26px] font-medium leading-none text-ink">{data.expression.pause || "—"}</p>
               </div>
               <div>
-                <p className="text-[10.5px] text-muted">口头禅</p>
+                <p className="text-[13px] text-muted">口头禅</p>
                 <p className="num mt-1.5 text-[26px] font-medium leading-none text-ink">{data.expression.filler || "—"}</p>
               </div>
             </div>
@@ -316,7 +303,7 @@ export default async function PracticePage() {
             {data.todayReportId ? (
               <Link
                 href={`/sessions/${data.todayReportId}`}
-                className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[11px] text-muted transition hover:text-ink"
+                className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[13px] text-muted transition hover:text-ink"
               >
                 <span className="flex items-center gap-1.5">
                   <CalendarDays className="h-3.5 w-3.5" /> 今天已练过，回看复盘

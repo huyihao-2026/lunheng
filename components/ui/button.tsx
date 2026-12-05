@@ -20,7 +20,7 @@ const buttonVariants = cva("btn", {
       link: "h-auto p-0 text-accent-deep underline-offset-4 hover:underline",
     },
     size: {
-      sm: "h-9 px-4 text-[13px]",
+      sm: "h-9 px-4 text-[15px]",
       md: "",
       lg: "h-12 px-7 text-[15px]",
     },

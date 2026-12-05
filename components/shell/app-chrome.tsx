@@ -7,7 +7,7 @@ export function AppChrome({
   user,
   children,
 }: {
-  user: { name: string; email: string; streak: number; avatarSeed: string; todayTrained: boolean };
+  user: { name: string; email: string; streak: number; avatarUrl: string | null; todayTrained: boolean };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();

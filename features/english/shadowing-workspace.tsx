@@ -96,7 +96,7 @@ export function ShadowingWorkspace({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_392px]">
         <section className="card overflow-hidden">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-7 py-4">
-            <div className="flex items-center gap-4 text-[11px] text-muted">
+            <div className="flex items-center gap-4 text-[13px] text-muted">
               <span className="text-ink-soft">原声 · 美音</span>
               <span>语速 0.9×</span>
             </div>
@@ -104,14 +104,14 @@ export function ShadowingWorkspace({
               <button
                 type="button"
                 onClick={() => speak(sentence.text, 0.9)}
-                className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white/40 px-3 py-1.5 text-[10px] text-ink-soft transition hover:bg-white/70"
+                className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white/40 px-3 py-1.5 text-[13px] text-ink-soft transition hover:bg-white/70"
               >
                 <Volume2 className="h-3 w-3" /> 原音
               </button>
               <button
                 type="button"
                 onClick={() => speak(sentence.text, 0.62)}
-                className="inline-flex items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-[10px] text-muted transition hover:bg-white/50"
+                className="inline-flex items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-[13px] text-muted transition hover:bg-white/50"
               >
                 <Headphones className="h-3 w-3" /> 慢速
               </button>
@@ -122,8 +122,8 @@ export function ShadowingWorkspace({
             <p className="font-serif text-[32px] leading-[1.5] tracking-[-0.01em] text-ink md:text-[38px]">
               {renderSentence(sentence.text, sentence.highlights)}
             </p>
-            <p className="mt-2 font-label text-[12px] text-muted">{sentence.ipa}</p>
-            <p className="mt-2 text-[11px] text-muted">{sentence.translation}</p>
+            <p className="mt-2 font-label text-[13.5px] text-muted">{sentence.ipa}</p>
+            <p className="mt-2 text-[13px] text-muted">{sentence.translation}</p>
 
             <div className="mt-5 flex h-16 items-end gap-1.5 border-b border-line px-1 pb-2">
               {waveform.map((h, i) => (
@@ -134,24 +134,24 @@ export function ShadowingWorkspace({
                 />
               ))}
             </div>
-            <div className="mt-2 flex justify-between text-[9px] text-muted">
+            <div className="mt-2 flex justify-between text-[13px] text-muted">
               <span>重音</span>
               <span>连读</span>
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-3">
               <div>
-                <p className="text-[9.5px] text-muted">本次得分</p>
+                <p className="text-[13px] text-muted">本次得分</p>
                 <p className="num mt-1 text-[26px] text-ink">{result ? score : "—"}</p>
               </div>
               <div>
-                <p className="text-[9.5px] text-muted">录音时长</p>
+                <p className="text-[13px] text-muted">录音时长</p>
                 <p className="num mt-1 text-[26px] text-ink">
                   {recorder.elapsed ? `${recorder.elapsed.toFixed(0).padStart(2, "0")}s` : "—"}
                 </p>
               </div>
               <div>
-                <p className="text-[9.5px] text-muted">识别置信度</p>
+                <p className="text-[13px] text-muted">识别置信度</p>
                 <p className="num mt-1 text-[26px] text-ink">{confidence != null ? `${confidence}%` : "—"}</p>
               </div>
             </div>
@@ -160,7 +160,7 @@ export function ShadowingWorkspace({
               <Button
                 type="button"
                 variant="outline"
-                className="h-9 gap-2 text-[11px]"
+                className="h-9 gap-2 text-[13px]"
                 disabled={!recorder.audioUrl}
                 onClick={() => {
                   if (recorder.audioUrl) void new Audio(recorder.audioUrl).play();
@@ -178,11 +178,11 @@ export function ShadowingWorkspace({
                   recorder.reset();
                   setResult(null);
                 }}
-                className="inline-flex h-9 items-center gap-1.5 px-2 text-[10px] text-muted hover:text-ink"
+                className="inline-flex h-9 items-center gap-1.5 px-2 text-[13px] text-muted hover:text-ink"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> 重来
               </button>
-              <button type="button" onClick={() => setShowText((v) => !v)} className="text-[10px] text-muted underline decoration-line underline-offset-4">
+              <button type="button" onClick={() => setShowText((v) => !v)} className="text-[13px] text-muted underline decoration-line underline-offset-4">
                 没有麦克风？手动输入
               </button>
             </div>
@@ -194,10 +194,10 @@ export function ShadowingWorkspace({
                   onChange={(e) => setManual(e.target.value)}
                   rows={2}
                   placeholder="输入你刚才读出的英文，系统按词重合与时长给出演示评分。"
-                  className="w-full resize-none bg-transparent text-[11px] leading-5 text-ink outline-none placeholder:text-muted"
+                  className="w-full resize-none bg-transparent text-[13px] leading-5 text-ink outline-none placeholder:text-muted"
                 />
                 <div className="mt-2 flex justify-end">
-                  <Button type="button" variant="outline" className="h-8 text-[10px]" onClick={scoreManual} disabled={!manual.trim()}>
+                  <Button type="button" variant="outline" className="h-8 text-[13px]" onClick={scoreManual} disabled={!manual.trim()}>
                     用这段文字评分
                   </Button>
                 </div>
@@ -205,12 +205,12 @@ export function ShadowingWorkspace({
             ) : null}
 
             {recorder.status === "recording" ? (
-              <p className="mt-2 flex items-center gap-2 text-[10px] text-accent">
+              <p className="mt-2 flex items-center gap-2 text-[13px] text-accent">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> 正在录音，说完点「结束并评分」
               </p>
             ) : null}
-            {recorder.error ? <p className="mt-2 text-[10px] text-danger">{recorder.error}</p> : null}
-            {result ? <p className="mt-2 text-[9.5px] leading-4 text-muted">{result.note}</p> : null}
+            {recorder.error ? <p className="mt-2 text-[13px] text-danger">{recorder.error}</p> : null}
+            {result ? <p className="mt-2 text-[13px] leading-4 text-muted">{result.note}</p> : null}
           </div>
         </section>
 
@@ -218,21 +218,21 @@ export function ShadowingWorkspace({
           <section className="card px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="label-caps">PHONEME / 音素诊断</span>
-              <span className="text-[9px] text-muted">{result ? "逐音对比" : "目标音素"}</span>
+              <span className="text-[13px] text-muted">{result ? "逐音对比" : "目标音素"}</span>
             </div>
             <div className="mt-3 space-y-3">
               {phonemes.map((p) => (
                 <div key={`${p.symbol}-${p.word}`}>
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-[13px]">
                     <span className="text-ink-soft">
                       <span className="text-danger">{p.symbol}</span> {p.word}
                     </span>
-                    <span className="num text-[10px] text-muted">{result ? p.score : "待录音"}</span>
+                    <span className="num text-[13px] text-muted">{result ? p.score : "待录音"}</span>
                   </div>
                   <div className="mt-1 h-1 overflow-hidden rounded-pill bg-[rgb(var(--track-rgb)/0.55)]">
                     {result ? <div className={cn("h-full rounded-pill", barTone(p.score))} style={{ width: `${p.score}%` }} /> : null}
                   </div>
-                  <p className="mt-1 text-[9px] leading-4 text-muted">{p.tip}</p>
+                  <p className="mt-1 text-[13px] leading-4 text-muted">{p.tip}</p>
                 </div>
               ))}
             </div>
@@ -242,14 +242,14 @@ export function ShadowingWorkspace({
             <section className="card px-5 py-4">
               <div className="flex items-center justify-between">
                 <span className="label-caps">CHINGLISH / 中式表达修正</span>
-                <span className="text-[9px] text-danger">{sentence.fixes.length} 处</span>
+                <span className="text-[13px] text-danger">{sentence.fixes.length} 处</span>
               </div>
               <div className="mt-2 space-y-2.5">
                 {sentence.fixes.map((fix) => (
                   <div key={fix.wrong} className="rounded-inner border border-danger/15 bg-danger/5 px-3 py-2.5">
-                    <p className="text-[10.5px] text-danger line-through decoration-danger/40">{fix.wrong}</p>
-                    <p className="mt-1 text-[11px] text-sage">{fix.right}</p>
-                    <p className="mt-1 text-[9px] leading-4 text-muted">{fix.why}</p>
+                    <p className="text-[13px] text-danger line-through decoration-danger/40">{fix.wrong}</p>
+                    <p className="mt-1 text-[13px] text-sage">{fix.right}</p>
+                    <p className="mt-1 text-[13px] leading-4 text-muted">{fix.why}</p>
                   </div>
                 ))}
               </div>
@@ -265,10 +265,10 @@ export function ShadowingWorkspace({
           >
             <span className="label-caps">NEXT / 下一句建议</span>
             <p className="mt-3 font-serif text-[16px] leading-6 text-ink">{sentence.next.text}</p>
-            <p className="mt-1 text-[10px] text-muted">{sentence.next.translation}</p>
+            <p className="mt-1 text-[13px] text-muted">{sentence.next.translation}</p>
             <Link
               href={`/english/shadowing?i=${nextIndex}`}
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-pill bg-accent text-[11px] text-white transition hover:bg-accent-deep"
+              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-pill bg-accent text-[13px] text-white transition hover:bg-accent-deep"
             >
               直接进入 <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -283,16 +283,16 @@ export function ShadowingWorkspace({
           { label: "流利连贯", value: result?.fluency ?? 0, tone: "sage" as const },
         ].map((item) => (
           <div key={item.label} className="flex items-center gap-3">
-            <span className="w-16 shrink-0 text-[10px] text-muted">{item.label}</span>
+            <span className="w-16 shrink-0 text-[13px] text-muted">{item.label}</span>
             <div className="flex-1">
               <Progress value={item.value} tone={item.tone} />
             </div>
-            <span className="num w-7 text-right text-[11px] text-ink">{result ? item.value : "—"}</span>
+            <span className="num w-7 text-right text-[13px] text-ink">{result ? item.value : "—"}</span>
           </div>
         ))}
       </section>
 
-      <div className="flex items-center justify-between text-[10px] text-muted">
+      <div className="flex items-center justify-between text-[13px] text-muted">
         <span>
           句 {String(index).padStart(2, "0")} · {sentence.focus} · {sentence.level}
         </span>

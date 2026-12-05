@@ -8,6 +8,7 @@ export type LeaderRow = {
   rank: number | null;
   name: string;
   avatarSeed: string;
+  avatarUrl: string | null;
   school: string | null;
   level: number;
   streak: number;
@@ -70,6 +71,7 @@ export async function getLeaderboard(
         id: true,
         name: true,
         avatarSeed: true,
+        avatarUrl: true,
         school: true,
         level: true,
         streak: true,
@@ -100,6 +102,7 @@ export async function getLeaderboard(
     rank,
     name: u.name,
     avatarSeed: u.avatarSeed,
+    avatarUrl: u.avatarUrl,
     school: u.school,
     level: u.level,
     streak: u.streak,
@@ -112,6 +115,7 @@ export async function getLeaderboard(
     rank: myRank,
     name: me.name,
     avatarSeed: me.avatarSeed,
+    avatarUrl: me.avatarUrl,
     school: me.school,
     level: me.level,
     streak: me.streak,

@@ -28,7 +28,7 @@ test("演示账号可进入练习、报告、模拟、知识库与排行", async
 
   await page.goto("/leaderboard");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("128");
-  await expect(page.getByText("陈屿").first()).toBeVisible();
+  await expect(page.getByText("演示账号01").first()).toBeVisible();
 
   await page.goto("/profile");
   await expect(page.getByText("表达学徒").first()).toBeVisible();

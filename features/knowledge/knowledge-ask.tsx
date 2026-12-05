@@ -65,7 +65,7 @@ export function KnowledgeAsk({ compact = false }: { compact?: boolean }) {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="问你的资料：这个概念怎么讲清楚？"
-          className="min-w-0 flex-1 bg-transparent py-2 text-[13px] text-ink outline-none placeholder:text-muted-2"
+          className="min-w-0 flex-1 bg-transparent py-2 text-[15px] text-ink outline-none placeholder:text-muted-2"
           maxLength={300}
         />
         <button
@@ -88,7 +88,7 @@ export function KnowledgeAsk({ compact = false }: { compact?: boolean }) {
                 setQuestion(s);
                 void ask(s);
               }}
-              className="rounded-pill border border-line bg-white/40 px-3 py-1.5 text-[10.5px] text-muted transition hover:border-accent/30 hover:text-ink"
+              className="rounded-pill border border-line bg-white/40 px-3 py-1.5 text-[13px] text-muted transition hover:border-accent/30 hover:text-ink"
             >
               {s}
             </button>
@@ -96,17 +96,17 @@ export function KnowledgeAsk({ compact = false }: { compact?: boolean }) {
         </div>
       ) : null}
 
-      {error ? <p className="mt-2 text-[11.5px] text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-[13px] text-danger">{error}</p> : null}
 
       {result ? (
         <div className="mt-3 rounded-inner border border-line bg-white/45 p-4">
-          <div className="flex items-center gap-2 text-[10px] text-muted">
+          <div className="flex items-center gap-2 text-[13px] text-muted">
             <Sparkles className="h-3.5 w-3.5 text-accent" />
             <span>基于你的 {result.citations.length} 条资料</span>
             <span>·</span>
             <span>向量 0.55 / 关键词 0.45</span>
           </div>
-          <div className="mt-3 space-y-2.5 text-[12.5px] leading-6 text-ink-soft">
+          <div className="mt-3 space-y-2.5 text-[14px] leading-6 text-ink-soft">
             {result.answer.split("\n\n").map((paragraph, i) => (
               <p key={i}>{paragraph}</p>
             ))}
@@ -119,20 +119,20 @@ export function KnowledgeAsk({ compact = false }: { compact?: boolean }) {
                   href={c.href}
                   className="flex items-start gap-2 rounded-xl px-2 py-1.5 transition hover:bg-white/60"
                 >
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent/10 text-[10px] text-accent-deep">
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent/10 text-[13px] text-accent-deep">
                     {c.index}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[11.5px] font-medium text-ink">
+                    <span className="block text-[13px] font-medium text-ink">
                       {c.title} <span className="font-normal text-muted">/ {c.heading}</span>
                     </span>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-muted">{c.excerpt}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-muted">{c.excerpt}</span>
                   </span>
                 </Link>
               ))}
             </div>
           ) : null}
-          <p className="mt-3 text-[9.5px] leading-4 text-muted-2">
+          <p className="mt-3 text-[13px] leading-4 text-muted-2">
             演示模式下为抽取式回答：只重组你资料里的原句，不生成新事实。配置 Key 后可切换为模型综述。
           </p>
         </div>

@@ -16,6 +16,8 @@ model User {
   passwordHash      String
   name              String
   avatarSeed        String   @default("")
+  /// 自定义头像：data:image/(jpeg|png|webp);base64 (...)，仅存本机 SQLite，不入 public/
+  avatarUrl         String?
   school            String?
   major             String?
   grade             String?

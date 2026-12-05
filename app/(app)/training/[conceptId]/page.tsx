@@ -84,19 +84,19 @@ export default async function ConceptTrainingPage({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
         <article className="card p-7 md:p-10">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-pill bg-accent/12 px-3 py-1 text-[11px] font-medium text-accent-deep">{concept.domain}</span>
-            <span className="pill px-3 py-1 text-[11px]">{concept.difficulty}</span>
-            <span className="pill px-3 py-1 text-[11px]">15 分钟精讲</span>
+            <span className="rounded-pill bg-accent/12 px-3 py-1 text-[13px] font-medium text-accent-deep">{concept.domain}</span>
+            <span className="pill px-3 py-1 text-[13px]">{concept.difficulty}</span>
+            <span className="pill px-3 py-1 text-[13px]">15 分钟精讲</span>
           </div>
           <h1 className="mt-6 heading-serif text-[38px] leading-tight md:text-[46px]">什么是「{concept.title}」</h1>
-          <p className="mt-2 font-label text-[12px] uppercase tracking-[0.18em] text-muted">{concept.titleEn}</p>
+          <p className="mt-2 font-label text-[13.5px] uppercase tracking-[0.18em] text-muted">{concept.titleEn}</p>
           <p className="mt-6 max-w-2xl text-[16px] leading-8 text-ink-soft">{concept.oneLiner}</p>
-          <p className="mt-4 max-w-2xl text-[14px] leading-7 text-ink-soft">{content.definition}</p>
+          <p className="mt-4 max-w-2xl text-[15px] leading-7 text-ink-soft">{content.definition}</p>
           {content.sections[0] ? (
             <div className="mt-7 rounded-inner border border-line bg-white/35 p-5">
               <div className="label-caps">本节会讲</div>
               <p className="mt-2 font-serif text-[16px] text-ink">{content.sections[0].heading}</p>
-              <p className="mt-2 text-[13px] leading-7 text-ink-soft">{content.sections[0].body[0]}</p>
+              <p className="mt-2 text-[15px] leading-7 text-ink-soft">{content.sections[0].body[0]}</p>
             </div>
           ) : null}
           <div className="mt-7 flex flex-wrap gap-3">
@@ -108,7 +108,7 @@ export default async function ConceptTrainingPage({
             </form>
             <Link href="/practice" className="btn-secondary">回到今日练习</Link>
           </div>
-          <p className="mt-3 text-[11px] text-muted">精讲 15 分钟 → 复述 3–5 分钟 → 自动复盘。中途离开，进度会保留。</p>
+          <p className="mt-3 text-[13px] text-muted">精讲 15 分钟 → 复述 3–5 分钟 → 自动复盘。中途离开，进度会保留。</p>
         </article>
 
         <aside className="space-y-4">
@@ -124,8 +124,8 @@ export default async function ConceptTrainingPage({
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <div>
-                  <div className="text-[12.5px] font-medium text-ink">{title}</div>
-                  <p className="mt-1 text-[11px] leading-5 text-muted">{body}</p>
+                  <div className="text-[14px] font-medium text-ink">{title}</div>
+                  <p className="mt-1 text-[13px] leading-5 text-muted">{body}</p>
                 </div>
               </div>
             ))}
@@ -134,14 +134,14 @@ export default async function ConceptTrainingPage({
             <div className="label-caps">SOURCES / 内容来源</div>
             <div className="mt-3 space-y-2">
               {sources.map((s) => (
-                <div key={s.title} className="text-[12px] leading-6 text-ink-soft">
+                <div key={s.title} className="text-[13.5px] leading-6 text-ink-soft">
                   {s.author ? `${s.author} ` : ""}《{s.title}》
-                  {s.note ? <span className="block text-[10.5px] text-muted">{s.note}</span> : null}
+                  {s.note ? <span className="block text-[13px] text-muted">{s.note}</span> : null}
                 </div>
               ))}
             </div>
           </div>
-          <div className="flex items-start gap-2 text-[11px] leading-5 text-muted">
+          <div className="flex items-start gap-2 text-[13px] leading-5 text-muted">
             <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             概念卡为人工编校内容，不调用模型生成；演示模式无 Key 也可完整运行。
             <ArrowRight className="mt-0.5 h-3 w-3 shrink-0" />

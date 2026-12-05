@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <AppChrome
-      user={{ name: user.name, email: user.email, streak: user.streak, avatarSeed: user.avatarSeed, todayTrained }}
+      user={{ name: user.name, email: user.email, streak: user.streak, avatarUrl: user.avatarUrl, todayTrained }}
     >
       {children}
     </AppChrome>

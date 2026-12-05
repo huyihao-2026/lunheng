@@ -13,8 +13,8 @@ export default async function RegisterPage() {
   return (
     <AuthShell
       eyebrow="START HERE / 从这里开始"
-      title="给自己一间安静的训练场。"
-      subtitle="注册后用 1 分钟选目标，我们据此安排每天 15 分钟的内容。"
+      title="开始第一次训练"
+      subtitle="先定一个目标。论衡每天只让你练一件事：读一个概念，把它讲清楚。"
     >
       <RegisterForm />
     </AuthShell>

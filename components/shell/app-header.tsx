@@ -16,7 +16,7 @@ type HeaderUser = {
   name: string;
   email: string;
   streak: number;
-  avatarSeed: string;
+  avatarUrl: string | null;
   todayTrained: boolean;
 };
 
@@ -38,7 +38,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-10 items-center gap-2 rounded-pill px-4 text-[13.5px] transition-colors",
+                  "relative flex h-10 items-center gap-2 rounded-pill px-4 text-[15px] transition-colors",
                   active
                     ? "bg-white/80 text-ink shadow-[0_4px_16px_rgba(120,92,60,0.08)]"
                     : "text-muted hover:bg-white/45 hover:text-ink-soft",
@@ -57,7 +57,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
         <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-2.5">
           <Link
             href="/leaderboard"
-            className="hidden h-10 items-center gap-1.5 rounded-pill border border-line bg-white/45 px-3.5 text-[12.5px] text-ink-soft transition hover:bg-white/75 sm:flex"
+            className="hidden h-10 items-center gap-1.5 rounded-pill border border-line bg-white/45 px-3.5 text-[14px] text-ink-soft transition hover:bg-white/75 sm:flex"
           >
             <Flame className="h-[14px] w-[14px] text-accent" strokeWidth={1.8} />
             连续 <span className="num font-medium">{user.streak}</span> 天
@@ -85,7 +85,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
                 className="z-50 w-[264px] rounded-inner border border-line bg-paper/95 p-4 shadow-float backdrop-blur-xl"
               >
                 <p className="label-caps">通知</p>
-                <div className="mt-3 space-y-3 text-[13px] leading-6 text-ink-soft">
+                <div className="mt-3 space-y-3 text-[15px] leading-6 text-ink-soft">
                   <p>{user.todayTrained ? "今天已经练过。想再练一次，随时开始。" : "今天还没有练。15 分钟就够了。"}</p>
                   <p className="text-muted">
                     {user.todayTrained
@@ -100,7 +100,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button type="button" className="group flex items-center gap-2 rounded-pill" aria-label="账户菜单">
-                <Avatar name={user.name} src={user.avatarSeed || null} size={40} />
+                <Avatar name={user.name} src={user.avatarUrl || null} size={40} />
                 <ChevronDown className="hidden h-3.5 w-3.5 text-muted transition group-data-[state=open]:rotate-180 md:block" />
               </button>
             </DropdownMenu.Trigger>
@@ -112,16 +112,16 @@ export function AppHeader({ user }: { user: HeaderUser }) {
               >
                 <div className="px-3 py-2">
                   <p className="font-serif text-[15px] font-semibold">{user.name}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted">{user.email}</p>
+                  <p className="mt-0.5 truncate text-[13px] text-muted">{user.email}</p>
                 </div>
                 <DropdownMenu.Separator className="my-1 h-px bg-line" />
                 <DropdownMenu.Item asChild>
-                  <Link href="/profile" className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-ink-soft outline-none hover:bg-white/70">
+                  <Link href="/profile" className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[15px] text-ink-soft outline-none hover:bg-white/70">
                     <UserRound className="h-4 w-4" /> 个人资料
                   </Link>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item asChild>
-                  <Link href="/profile#settings" className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-ink-soft outline-none hover:bg-white/70">
+                  <Link href="/profile#settings" className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[15px] text-ink-soft outline-none hover:bg-white/70">
                     <Settings className="h-4 w-4" /> 学习设置
                   </Link>
                 </DropdownMenu.Item>
@@ -129,7 +129,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
                 <form action={logoutAction}>
                   <button
                     type="submit"
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] text-muted outline-none hover:bg-white/70 hover:text-danger"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-[15px] text-muted outline-none hover:bg-white/70 hover:text-danger"
                   >
                     <LogOut className="h-4 w-4" /> 退出登录
                   </button>
@@ -158,7 +158,7 @@ export function MobileTabBar({ pathname }: { pathname: string }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[10.5px]",
+              "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[13px]",
               active ? "text-accent-deep" : "text-muted",
             )}
           >

@@ -91,7 +91,7 @@ export function ThemeSwitcher() {
         aria-expanded={open}
         aria-controls="theme-panel"
         aria-label={`外观与主题，当前${current.name}`}
-        className="group flex h-9 items-center gap-2 rounded-pill border border-[rgb(var(--glass-border-rgb)/0.6)] bg-[rgb(var(--surface-rgb)/0.42)] px-2.5 text-[11px] text-ink-soft transition hover:bg-[rgb(var(--surface-rgb)/0.65)] md:px-3"
+        className="group flex h-9 items-center gap-2 rounded-pill border border-[rgb(var(--glass-border-rgb)/0.6)] bg-[rgb(var(--surface-rgb)/0.42)] px-2.5 text-[13px] text-ink-soft transition hover:bg-[rgb(var(--surface-rgb)/0.65)] md:px-3"
         title={`外观：${current.name}`}
       >
         <span
@@ -184,19 +184,19 @@ export function ThemeSwitcher() {
                       <div className="mt-2 flex items-center gap-2 rounded-inner border border-line/70 bg-surface/30 p-1.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={customUrl} alt="当前上传底图预览" className="h-9 w-14 rounded-[8px] object-cover" />
-                        <span className="text-[10px] leading-4 text-muted">只存在本机 IndexedDB，不上传、不入库。</span>
+                        <span className="text-[13px] leading-4 text-muted">只存在本机 IndexedDB，不上传、不入库。</span>
                       </div>
                     ) : (
-                      <p className="mt-2 text-[10px] leading-4 text-muted">JPG / PNG / WebP，≤8MB；自动压到 2560 长边。只留在本机。</p>
+                      <p className="mt-2 text-[13px] leading-4 text-muted">JPG / PNG / WebP，≤8MB；自动压到 2560 长边。只留在本机。</p>
                     )}
-                    {error ? <p className="mt-1.5 text-[10px] text-danger">{error}</p> : null}
+                    {error ? <p className="mt-1.5 text-[13px] text-danger">{error}</p> : null}
                   </section>
 
                   <div className="mt-4 flex items-center justify-between border-t border-line/70 px-4 py-3">
-                    <button type="button" onClick={() => void resetTheme()} className="inline-flex items-center gap-1.5 text-[10.5px] text-muted transition hover:text-ink">
+                    <button type="button" onClick={() => void resetTheme()} className="inline-flex items-center gap-1.5 text-[13px] text-muted transition hover:text-ink">
                       <RotateCcw className="h-3 w-3" /> 恢复默认
                     </button>
-                    <span className="text-[9.5px] text-muted-2">10 套主题 · 本地存储</span>
+                    <span className="text-[13px] text-muted-2">10 套主题 · 本地存储</span>
                   </div>
                 </div>
               </div>
@@ -228,7 +228,7 @@ function ThemeCard({ id, active, onPick }: { id: ThemeId; active: boolean; onPic
       >
         {active ? <span className="theme-check"><Check className="h-2.5 w-2.5" /></span> : null}
       </span>
-      <span className="mt-1 block truncate text-[10px] text-ink-soft">{theme.name}</span>
+      <span className="mt-1 block truncate text-[13px] text-ink-soft">{theme.name}</span>
     </button>
   );
 }
@@ -238,8 +238,8 @@ function ModeRow({ active, icon, title, desc, onClick }: { active: boolean; icon
     <button type="button" onClick={onClick} className={cn("flex w-full items-start gap-2 rounded-inner border px-2.5 py-2 text-left transition", active ? "border-accent/40 bg-accent/10" : "border-line/60 bg-surface/20 hover:bg-surface/40")}>
       <span className={cn("mt-0.5", active ? "text-accent-deep" : "text-muted")}>{icon}</span>
       <span className="min-w-0">
-        <span className="block text-[10.5px] text-ink">{title}</span>
-        <span className="mt-0.5 block text-[9px] leading-4 text-muted">{desc}</span>
+        <span className="block text-[13px] text-ink">{title}</span>
+        <span className="mt-0.5 block text-[13px] leading-4 text-muted">{desc}</span>
       </span>
       <span className={cn("ml-auto mt-1 h-3 w-5 rounded-full border transition", active ? "border-accent bg-accent" : "border-line bg-transparent")}>
         <span className={cn("block h-2 w-2 translate-y-[1px] rounded-full bg-surface transition", active ? "translate-x-[10px]" : "translate-x-[2px]")} />

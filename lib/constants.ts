@@ -1,5 +1,7 @@
 export const DEMO_EMAIL = process.env.DEMO_USER_EMAIL ?? "demo@lunheng.app";
 export const DEMO_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "Lunheng2026!";
+/** 演示账号昵称（V3 统一改名，避免使用真人化姓名） */
+export const DEMO_NAME = "演示账号01";
 
 export const GOAL_OPTIONS = [
   { id: "表达", label: "把话说清楚", desc: "日常汇报、课堂展示不绕圈" },

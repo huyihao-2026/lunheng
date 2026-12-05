@@ -6,6 +6,22 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 
+const AVATAR_PREFIX = /^data:image\/(jpeg|png|webp);base64,/;
+const MAX_AVATAR_BYTES = 120 * 1024;
+
+/** 校验 data URL 头像：只允许 jpeg/png/webp 的 base64，解码后 ≤120KB。 */
+function normalizeAvatar(raw: string | undefined): string | null | "invalid" {
+  const value = (raw ?? "").trim();
+  if (!value) return null;
+  if (!AVATAR_PREFIX.test(value)) return "invalid";
+  const base64 = value.replace(AVATAR_PREFIX, "");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return "invalid";
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+  const bytes = Math.floor((base64.length * 3) / 4) - padding;
+  if (bytes <= 0 || bytes > MAX_AVATAR_BYTES) return "invalid";
+  return value;
+}
+
 const profileSchema = z.object({
   name: z.string().trim().min(1, "昵称不能为空").max(24),
   gender: z.string().trim().max(12).optional().default(""),
@@ -14,6 +30,7 @@ const profileSchema = z.object({
   school: z.string().trim().max(48).optional().default(""),
   major: z.string().trim().max(48).optional().default(""),
   bio: z.string().trim().max(120).optional().default(""),
+  avatarUrl: z.string().optional().default(""),
 });
 
 const settingsSchema = z.object({
@@ -32,6 +49,10 @@ export async function updateProfileAction(formData: FormData) {
   if (!parsed.success) {
     redirect("/profile?error=profile");
   }
+  const avatar = normalizeAvatar(parsed.data.avatarUrl);
+  if (avatar === "invalid") {
+    redirect("/profile?error=avatar");
+  }
   await prisma.user.update({
     where: { id: user.id },
     data: {
@@ -42,6 +63,7 @@ export async function updateProfileAction(formData: FormData) {
       school: parsed.data.school || null,
       major: parsed.data.major || null,
       bio: parsed.data.bio || null,
+      avatarUrl: avatar,
     },
   });
   revalidatePath("/profile");

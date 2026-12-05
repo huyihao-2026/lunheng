@@ -131,7 +131,7 @@ export function TopicWorkspace({
     <div className="pb-16">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] text-muted">
+          <div className="mb-2 flex items-center gap-2 text-[13px] text-muted">
             <span className="label-caps">RANDOM TOPIC / 随机话题</span>
             <span className="text-line-strong">/</span>
             <span>训练 · 第二 tab</span>
@@ -142,7 +142,7 @@ export function TopicWorkspace({
           <Link href="/training/topic" className="btn-secondary gap-2">
             <RefreshCw className="h-4 w-4" /> 换一题
           </Link>
-          <span className="pill px-3 py-2 text-[11px] text-muted">今日剩余 {remaining} 次</span>
+          <span className="pill px-3 py-2 text-[13px] text-muted">今日剩余 {remaining} 次</span>
         </div>
       </div>
 
@@ -151,41 +151,41 @@ export function TopicWorkspace({
           <section className="card overflow-hidden">
             <div className="p-6 md:p-8">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="pill bg-accent/10 px-2.5 py-1 text-[10.5px] text-accent-deep">{topic.category}</span>
-                <span className="text-[10.5px] text-muted">难度 {topic.difficulty}</span>
-                <span className="text-[10.5px] text-muted">来源 · 本周新题</span>
-                <span className="num ml-auto text-[10.5px] text-muted">NO.{topic.code}</span>
+                <span className="pill bg-accent/10 px-2.5 py-1 text-[13px] text-accent-deep">{topic.category}</span>
+                <span className="text-[13px] text-muted">难度 {topic.difficulty}</span>
+                <span className="text-[13px] text-muted">来源 · 本周新题</span>
+                <span className="num ml-auto text-[13px] text-muted">NO.{topic.code}</span>
               </div>
               <div className="label-caps mt-7">TOPIC / 题目</div>
               <h2 className="mt-4 max-w-[14em] font-serif text-[42px] leading-[1.22] tracking-tight md:text-[56px]">
                 {topic.title}
               </h2>
-              <div className="mt-7 max-w-2xl space-y-1.5 text-[12.5px] leading-6 text-muted">
+              <div className="mt-7 max-w-2xl space-y-1.5 text-[14px] leading-6 text-muted">
                 <p>背景：{topic.background}</p>
                 <p>要求：{topic.requirement}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-6 border-t border-line px-6 py-4 md:px-8">
               <div>
-                <div className="text-[10px] text-muted">准备</div>
-                <div className="num mt-0.5 text-[14px]">{stage === "prep" ? `${prepLeft} 秒` : "已开始"}</div>
+                <div className="text-[13px] text-muted">准备</div>
+                <div className="num mt-0.5 text-[15px]">{stage === "prep" ? `${prepLeft} 秒` : "已开始"}</div>
               </div>
               <div className="h-8 w-px bg-line" />
               <div>
-                <div className="text-[10px] text-muted">陈述</div>
-                <div className="num mt-0.5 text-[14px]">3 分钟</div>
+                <div className="text-[13px] text-muted">陈述</div>
+                <div className="num mt-0.5 text-[15px]">3 分钟</div>
               </div>
               <div className="h-8 w-px bg-line" />
               <div>
-                <div className="text-[10px] text-muted">评分维度</div>
-                <div className="mt-0.5 text-[11px] text-ink-soft">观点 · 论证 · 例证 · 语言</div>
+                <div className="text-[13px] text-muted">评分维度</div>
+                <div className="mt-0.5 text-[13px] text-ink-soft">观点 · 论证 · 例证 · 语言</div>
               </div>
               {stage === "prep" ? (
                 <button type="button" onClick={beginStatement} className="btn-primary ml-auto gap-2">
                   <Mic className="h-4 w-4" /> 开始陈述
                 </button>
               ) : (
-                <span className="ml-auto inline-flex items-center gap-2 rounded-pill bg-accent/10 px-4 py-2 text-[11.5px] text-accent-deep">
+                <span className="ml-auto inline-flex items-center gap-2 rounded-pill bg-accent/10 px-4 py-2 text-[13px] text-accent-deep">
                   <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-accent" /> 陈述中
                 </span>
               )}
@@ -195,7 +195,7 @@ export function TopicWorkspace({
           <section className="card p-5 md:p-6">
             <div className="flex items-center justify-between">
               <div className="label-caps">SKELETON / 表达脚手架</div>
-              <span className="text-[10.5px] text-muted">边讲边点亮，不计分</span>
+              <span className="text-[13px] text-muted">边讲边点亮，不计分</span>
             </div>
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {skeleton.map((s) => (
@@ -206,11 +206,11 @@ export function TopicWorkspace({
                     s.done ? "border-accent/30 bg-accent/[0.08]" : "border-line bg-white/35",
                   )}
                 >
-                  <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-soft">
+                  <div className="flex items-center gap-1.5 text-[13px] font-medium text-ink-soft">
                     {s.done ? <Check className="h-3 w-3 text-accent-deep" /> : <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />}
                     {s.key}
                   </div>
-                  <div className="mt-1 text-[10px] text-muted">{s.hint}</div>
+                  <div className="mt-1 text-[13px] text-muted">{s.hint}</div>
                 </div>
               ))}
             </div>
@@ -229,10 +229,10 @@ export function TopicWorkspace({
                   {recorder.status === "recording" ? "停止录音" : "开始录音"}
                 </button>
               ) : null}
-              <button type="button" onClick={() => recorder.setInputMode(recorder.inputMode === "voice" ? "text" : "voice")} className="text-[11px] text-muted underline-offset-4 hover:underline">
+              <button type="button" onClick={() => recorder.setInputMode(recorder.inputMode === "voice" ? "text" : "voice")} className="text-[13px] text-muted underline-offset-4 hover:underline">
                 改用{recorder.inputMode === "voice" ? "文字" : "语音"}
               </button>
-              <span className="ml-auto num text-[10.5px] text-muted">
+              <span className="ml-auto num text-[13px] text-muted">
                 {fmt(durationSec)} · {transcript.replace(/\s/g, "").length} 字
               </span>
             </div>
@@ -242,8 +242,8 @@ export function TopicWorkspace({
               placeholder="开始陈述后，你的话会出现在这里；识别不准可以直接改。"
               className="input-base mt-3 min-h-[150px] w-full resize-y bg-white/45 leading-7"
             />
-            {error ? <p className="mt-2 text-[11px] text-danger">{error}</p> : null}
-            {recorder.error ? <p className="mt-2 text-[11px] text-muted">{recorder.error}</p> : null}
+            {error ? <p className="mt-2 text-[13px] text-danger">{error}</p> : null}
+            {recorder.error ? <p className="mt-2 text-[13px] text-muted">{recorder.error}</p> : null}
           </section>
         </div>
 
@@ -254,7 +254,7 @@ export function TopicWorkspace({
             </div>
             <div className="px-5 py-5">
               <div className="num text-center font-serif text-[64px] leading-none tracking-tight">{fmt(stage === "prep" ? 180 : statementLeft)}</div>
-              <div className="mt-2 text-center text-[10.5px] text-muted">
+              <div className="mt-2 text-center text-[13px] text-muted">
                 {stage === "prep" ? "还没开始 · 先用 30 秒列骨架" : timeUp ? "时间到 · 建议立刻收尾" : `还剩 ${fmt(statementLeft)} · 建议在此收尾`}
               </div>
               <div className="mt-5 flex h-12 items-end justify-center gap-[3px]">
@@ -266,7 +266,7 @@ export function TopicWorkspace({
                   />
                 ))}
               </div>
-              <div className="mt-4 flex items-center justify-between text-[10.5px] text-muted">
+              <div className="mt-4 flex items-center justify-between text-[13px] text-muted">
                 <span>语速 {transcript.length ? Math.round(transcript.replace(/\s/g, "").length / Math.max(0.5, durationSec / 60)) : "—"} 字/分</span>
                 <span>停顿 {recorder.pauses.length} 次</span>
               </div>
@@ -281,22 +281,22 @@ export function TopicWorkspace({
                 "举一个具体到人名 / 场景的例子",
                 "承认一个例外，会显得更可信",
               ].map((p, i) => (
-                <li key={p} className="flex items-start gap-2 text-[11.5px] leading-5 text-ink-soft">
-                  <span className="num mt-0.5 text-[10px] text-accent-deep">{String.fromCharCode(65 + i)}</span>
+                <li key={p} className="flex items-start gap-2 text-[13px] leading-5 text-ink-soft">
+                  <span className="num mt-0.5 text-[13px] text-accent-deep">{String.fromCharCode(65 + i)}</span>
                   {p}
                 </li>
               ))}
             </ol>
             {topic.angles[0] ? (
-              <p className="mt-4 border-t border-line pt-3 text-[10.5px] leading-5 text-muted">本题可用角度：{topic.angles.slice(0, 2).join("；")}</p>
+              <p className="mt-4 border-t border-line pt-3 text-[13px] leading-5 text-muted">本题可用角度：{topic.angles.slice(0, 2).join("；")}</p>
             ) : null}
           </section>
 
           <section className="rounded-card border border-sage/20 bg-sage/[0.07] px-4 py-3.5">
-            <div className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.08em] text-sage">
+            <div className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.08em] text-sage">
               <Sparkles className="h-3 w-3" /> AI 观察
             </div>
-            <p className="mt-1.5 text-[11.5px] leading-5 text-ink-soft">{observation}</p>
+            <p className="mt-1.5 text-[13px] leading-5 text-ink-soft">{observation}</p>
           </section>
 
           <button
@@ -308,7 +308,7 @@ export function TopicWorkspace({
             {submitting ? "Judge 正在复盘…" : timeUp ? "结束并评分" : stage === "prep" ? "准备完成后开始" : "结束并评分"}
             <ArrowRight className="h-4 w-4" />
           </button>
-          <p className="flex items-center justify-center gap-1 text-center text-[10px] text-muted">
+          <p className="flex items-center justify-center gap-1 text-center text-[13px] text-muted">
             <Clock3 className="h-3 w-3" /> 满 3 分钟自动结束计时；录音不上传、不落盘。
           </p>
         </aside>

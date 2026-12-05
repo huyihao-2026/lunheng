@@ -31,14 +31,14 @@ export default async function VocabularyPage({
             <h1 className="font-serif text-[40px] leading-none tracking-[-0.02em] text-ink">
               第 {data.groupNo} 组 · {data.target === "CET4" ? "四级核心" : "六级进阶"}
             </h1>
-            <span className="pb-1 text-[12px] text-muted">
+            <span className="pb-1 text-[13.5px] text-muted">
               {data.words.length} 词 / 今日已学 {data.todayReviewed}
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-sage/30 bg-sage/10 px-3 py-2 text-[11px] text-sage">
+          <span className="inline-flex items-center gap-1.5 rounded-pill border border-sage/30 bg-sage/10 px-3 py-2 text-[13px] text-sage">
             本组 {data.targetLabel} · {data.bookTotal} 词
           </span>
           <div className="flex items-center gap-1 rounded-pill border border-line bg-white/45 p-1">
@@ -47,7 +47,7 @@ export default async function VocabularyPage({
                 key={target}
                 href={href(target)}
                 className={cn(
-                  "rounded-pill px-3 py-1.5 text-[10.5px] transition",
+                  "rounded-pill px-3 py-1.5 text-[13px] transition",
                   target === data.target ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
                 )}
               >
@@ -57,13 +57,13 @@ export default async function VocabularyPage({
           </div>
           <Link
             href={href(nextTarget)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white/45 px-3 text-[11px] text-ink-soft transition hover:bg-white/70"
+            className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white/45 px-3 text-[13px] text-ink-soft transition hover:bg-white/70"
           >
             <ArrowRightLeft className="h-3.5 w-3.5" /> 换词书
           </Link>
           <Link
             href={`${href(data.target, data.groupNo)}&quiz=1`}
-            className="btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[11px]"
+            className="btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[13px]"
           >
             <Play className="h-3.5 w-3.5" /> 开始测试
           </Link>
@@ -87,7 +87,7 @@ export default async function VocabularyPage({
                 <ChevronLeft className="h-3.5 w-3.5" />
               </span>
             )}
-            <span className="num px-2 text-[10px] text-ink-soft">
+            <span className="num px-2 text-[13px] text-ink-soft">
               {data.groupNo} / {data.groupCount}
             </span>
             {data.groupNo < data.groupCount ? (
@@ -104,7 +104,7 @@ export default async function VocabularyPage({
               </span>
             )}
           </div>
-          <form action="/english/vocabulary" method="get" className="flex items-center gap-1.5 text-[10px] text-muted">
+          <form action="/english/vocabulary" method="get" className="flex items-center gap-1.5 text-[13px] text-muted">
             <input type="hidden" name="target" value={data.target} />
             <input type="hidden" name="group" value="1" />
             <label htmlFor="group-size">每组</label>
@@ -115,15 +115,15 @@ export default async function VocabularyPage({
               min={5}
               max={50}
               defaultValue={data.groupSize}
-              className="h-7 w-12 rounded-pill border border-line bg-white/40 px-2 text-center text-[10px] text-ink outline-none focus:border-accent/50"
+              className="h-7 w-12 rounded-pill border border-line bg-white/40 px-2 text-center text-[13px] text-ink outline-none focus:border-accent/50"
             />
             <span>词</span>
-            <button type="submit" className="rounded-pill px-2 py-1 text-[10px] text-accent-deep hover:bg-white/50">
+            <button type="submit" className="rounded-pill px-2 py-1 text-[13px] text-accent-deep hover:bg-white/50">
               应用
             </button>
           </form>
         </div>
-        <p className="text-[10px] text-muted">
+        <p className="text-[13px] text-muted">
           标记「认识 / 模糊 / 不认识」，系统按 SM-2 排下一次复习
           <ChevronRight className="ml-1 inline h-3 w-3" />
         </p>

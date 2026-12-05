@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { createSessionCookie, destroySessionCookie, hashPassword, verifyPassword } from "@/lib/auth";
 import { loginSchema, registerSchema } from "@/lib/validations/auth";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/constants";
+import { DEMO_EMAIL, DEMO_NAME, DEMO_PASSWORD } from "@/lib/constants";
 
 export type AuthState = { error?: string; fieldErrors?: Record<string, string[]> } | null;
 
@@ -54,13 +54,14 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
   redirect("/onboarding");
 }
 
-export async function demoLoginAction() {
+/** 确保 Demo 用户存在、已改名、并写入登录 Cookie。不负责跳转。 */
+async function ensureDemoSession() {
   let user = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
   if (!user) {
     user = await prisma.user.create({
       data: {
         email: DEMO_EMAIL,
-        name: "陈屿",
+        name: DEMO_NAME,
         passwordHash: await hashPassword(DEMO_PASSWORD),
         school: "中山大学",
         major: "传播学",
@@ -78,12 +79,29 @@ export async function demoLoginAction() {
         isDemo: true,
       },
     });
-  } else if (!user.isDemo) {
-    user = await prisma.user.update({ where: { id: user.id }, data: { isDemo: true } });
+  } else if (user.isDemo && user.name !== DEMO_NAME) {
+    // 只给 Demo 用户改名；真实用户占用同邮箱时保持其昵称与数据不变
+    user = await prisma.user.update({ where: { id: user.id }, data: { name: DEMO_NAME } });
   }
   await createSessionCookie({ sub: user.id, email: user.email, name: user.name });
+}
+
+export async function demoLoginAction() {
+  await ensureDemoSession();
   redirect("/practice");
 }
+
+/** 供 useActionState 使用：失败时返回可 toast 的错误，成功直接跳转。 */
+export async function demoLoginStateAction(_prev: AuthState): Promise<AuthState> {
+  try {
+    await ensureDemoSession();
+  } catch (error) {
+    console.error("[demo-login]", error);
+    return { error: "演示账号暂时不可用，请稍后再试。" };
+  }
+  redirect("/practice");
+}
+
 
 export async function logoutAction() {
   await destroySessionCookie();

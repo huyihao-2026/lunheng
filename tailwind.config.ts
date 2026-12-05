@@ -52,6 +52,16 @@ const config: Config = {
         mono: ["var(--font-mono)"],
         label: ["var(--font-latin)"],
       },
+      fontSize: {
+        display: ["clamp(2.75rem, 5vw, 4.5rem)", { lineHeight: "1.06", letterSpacing: "-0.02em" }],
+        h1: ["clamp(2rem, 3.4vw, 3rem)", { lineHeight: "1.18", letterSpacing: "-0.01em" }],
+        h2: ["clamp(1.5rem, 2vw, 2rem)", { lineHeight: "1.3" }],
+        h3: ["1.25rem", { lineHeight: "1.45" }],
+        body: ["1.0625rem", { lineHeight: "1.75" }],
+        "body-sm": ["0.9375rem", { lineHeight: "1.7" }],
+        caption: ["0.8125rem", { lineHeight: "1.6" }],
+        label: ["0.75rem", { lineHeight: "1.4", letterSpacing: "0.14em" }],
+      },
       borderRadius: {
         card: "var(--radius-card)",
         inner: "var(--radius-inner)",

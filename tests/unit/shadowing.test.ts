@@ -31,12 +31,12 @@ describe("跟读演示评分", () => {
 
 describe("表单校验", () => {
   it("注册拒绝短密码和无效邮箱", () => {
-    const result = registerSchema.safeParse({ name: "陈屿", email: "bad", password: "123" });
+    const result = registerSchema.safeParse({ name: "演示账号01", email: "bad", password: "123" });
     expect(result.success).toBe(false);
   });
 
   it("注册接受合法输入并归一化邮箱", () => {
-    const result = registerSchema.safeParse({ name: "陈屿", email: "CHEN@Example.COM", password: "Lunheng2026!" });
+    const result = registerSchema.safeParse({ name: "演示账号01", email: "CHEN@Example.COM", password: "Lunheng2026!" });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.email).toBe("chen@example.com");
   });

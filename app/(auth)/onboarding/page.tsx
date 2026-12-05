@@ -17,7 +17,7 @@ export default async function OnboardingPage() {
     <main className="relative min-h-dvh px-6">
       <header className="mx-auto flex h-20 max-w-[1180px] items-center justify-between">
         <Logo />
-        <Link href="/login" className="text-[11px] text-muted transition hover:text-ink">
+        <Link href="/login" className="text-[13px] text-muted transition hover:text-ink">
           换个账号
         </Link>
       </header>

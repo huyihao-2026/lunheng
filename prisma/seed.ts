@@ -1,5 +1,5 @@
 /**
- * 论衡种子脚本：零网络、确定性。生成 128 概念、30 话题、8 场景、100 词、440 用户与 Demo 陈屿。
+ * 论衡种子脚本：零网络、确定性。生成 128 概念、30 话题、8 场景、100 词、440 用户与 Demo 演示账号01。
  * 运行：pnpm db:seed
  */
 import { PrismaClient, type Prisma } from "@prisma/client";
@@ -90,7 +90,7 @@ const GIVEN = "知远慕之苏晚一鸣以宁清许未照柯言屿衡之介然�
 const GIVEN2 = ["", "", "", "之", "然", "言", "舟", "川", "年", "生"];
 
 function makeNames(n: number) {
-  const names = new Set<string>(["陈屿"]);
+  const names = new Set<string>(["演示账号01"]);
   let i = 0;
   while (names.size < n && i < n * 20) {
     const s = pick(SURNAMES, i * 7 + 3);
@@ -320,7 +320,7 @@ async function main() {
     data: {
       id: "u_demo",
       email: "demo@lunheng.app",
-      name: "陈屿",
+      name: "演示账号01",
       passwordHash,
       avatarSeed: "",
       school: "中山大学",
@@ -350,7 +350,7 @@ async function main() {
   if (includeDemoPopulation) {
   const totalUsers = 440;
   const names = makeNames(totalUsers + 20);
-  const demoName = "陈屿";
+  const demoName = "演示账号01";
   const TOP8 = [
     { name: "林知远", score: 1284, streak: 41 },
     { name: "周慕之", score: 1196, streak: 33 },
