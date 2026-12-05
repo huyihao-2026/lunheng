@@ -58,7 +58,7 @@ pnpm build
 
 结果：**19 passed**。
 
-## 4. E2E（2 条）
+## 4. E2E（5 条）
 
 `tests/e2e/smoke.spec.ts`
 
@@ -71,7 +71,13 @@ pnpm build
 2. **未登录拦截**
    - 访问 `/practice` → 重定向 `/login?next=/practice`
 
-结果：**2 passed (15.8s)**，无 console error。
+`tests/e2e/v2.spec.ts`
+
+3. **新用户真实空态**：注册 → onboarding → 练习「今天还没开始」、英语 CET4 0 已学、排行「未上榜」、知识库 0 项。
+4. **主题持久化**：选择竹影 → html `data-theme=bamboo`/`data-tone=dark` → 刷新后保持。
+5. **390 无横向滚动**：practice / vocabulary / knowledge / leaderboard 的 `scrollWidth <= clientWidth`。
+
+结果：**5 passed (11.5s)**，无 console error。
 
 ## 5. 画面与响应式
 
@@ -82,8 +88,10 @@ pnpm build
 | 1024×900 | 导航改底部 tab，内容单列 | 通过（修复中文导航竖排） |
 | 768×1000 | 卡片完整、底部 tab | 通过 |
 | 390×844 | 单列、标题/CTA 可读、知识库概念优先 | 通过 |
+| 1440×900（V2） | 10 套主题 + 练习/英语/阅读/话题/模拟/知识库/排行/资料/报告 | 通过，无横向滚动 |
+| 390×844（V2） | 新用户空态、主题底部 sheet、概念优先、底栏不遮挡 | 通过 |
 
-截图在 `shots/`，命名见 UI_REFERENCE。
+截图在 `shots/v2/`：`final/` 为 12 页 1440/390，`theme-*` 为 10 主题，`before/` 为改版前审计，`after/` 为新用户空态。
 
 ## 6. 人工验收清单
 

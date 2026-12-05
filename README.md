@@ -106,8 +106,8 @@ docker compose exec app pnpm db:seed   # 首次运行，写入演示数据
 ## 五、测试与验收
 
 - 单元测试：`tests/unit/*.test.ts`，覆盖确定性评测、RAG 切块、SM-2、跟读评分、表单校验。
-- E2E：`tests/e2e/smoke.spec.ts`，演示账号登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料 + 未登录拦截。
-- 当前结果：`19 passed` / `2 passed`。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
+- E2E：`tests/e2e/*.spec.ts`，演示账号登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料、未登录拦截，以及 V2 新用户空态、主题持久化、390 无横向滚动。
+- 当前结果：`19 passed` / `5 passed`。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
 
 ## 六、目录
 
