@@ -24,7 +24,7 @@ function Row({ row, compact = false }: { row: LeaderRow; compact?: boolean }) {
         row.isMe ? "ring-1 ring-accent/30" : "hover:bg-white/35",
       )}
     >
-      <span className={cn("num text-center text-[12px]", row.isMe ? "text-accent-deep" : "text-muted")}>{row.rank}</span>
+      <span className={cn("num text-center text-[12px]", row.isMe ? "text-accent-deep" : "text-muted")}>{row.rank ?? "—"}</span>
       <div className="flex min-w-0 items-center gap-3">
         <Avatar name={row.name} size={30} />
         <div className="min-w-0">
@@ -54,18 +54,33 @@ export default async function LeaderboardPage({
   const scope = (["all", "friends", "level"] as const).includes(sp.scope as LeaderboardScope)
     ? (sp.scope as LeaderboardScope)
     : "all";
-  const data = await getLeaderboard(user.id, scope);
+  const data = await getLeaderboard(user.id, scope, user.isDemo);
+  const ranked = data.rank !== null;
 
   return (
     <div className="space-y-5">
+      {data.isDemoSeason ? (
+        <div className="flex items-start gap-2 rounded-inner border border-accent/25 bg-accent/10 px-4 py-2.5 text-[10.5px] leading-5 text-accent-deep">
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          演示赛季 · 以下 440 位为演示学员，仅用于功能展示，不构成真实排名。
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
           <p className="label-caps">LEADERBOARD / 排行榜</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <h1 className="font-serif text-[46px] leading-none tracking-[-0.03em] text-ink">第 {data.rank} 名</h1>
-            <p className="max-w-[420px] pb-1 text-[11.5px] leading-5 text-muted">
-              本周 {data.me.weeklyScore} 分 · 超过 {data.percentile}% 的学习者
-              {data.gapToPrevious > 0 ? ` · 距上一位还差 ${data.gapToPrevious} 分` : " · 已在本组第一"}
+            <h1 className="font-serif text-[46px] leading-none tracking-[-0.03em] text-ink">
+              {ranked ? `第 ${data.rank} 名` : "未上榜"}
+            </h1>
+            <p className="max-w-[440px] pb-1 text-[11.5px] leading-5 text-muted">
+              {ranked ? (
+                <>
+                  本周 {data.me.weeklyScore} 分 · 超过 {data.percentile}% 的学习者
+                  {data.gapToPrevious && data.gapToPrevious > 0 ? ` · 距上一位还差 ${data.gapToPrevious} 分` : " · 已在本组第一"}
+                </>
+              ) : (
+                <>完成一次训练后进入排行榜。现在还没有可比较的完成记录。</>
+              )}
             </p>
           </div>
         </div>
@@ -86,7 +101,7 @@ export default async function LeaderboardPage({
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_336px]">
-        <section className="card px-6 py-5">
+        <section className="card self-start px-6 py-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div className="flex items-center gap-2">
               <span className="label-caps">STRICT / 坚持榜</span>
@@ -96,23 +111,41 @@ export default async function LeaderboardPage({
           </div>
 
           <div className="mt-2 space-y-0.5">
-            {data.top.map((row) => (
-              <Row key={row.id} row={row} />
-            ))}
-            {data.rank > 8 ? (
+            {data.top.length === 0 ? (
+              <div className="px-4 py-12 text-center">
+                <p className="font-serif text-[18px] text-ink">还没有可排行的学习者</p>
+                <p className="mx-auto mt-2 max-w-[300px] text-[10.5px] leading-5 text-muted">
+                  完成一次完整训练，你的连续与完成质量才会进入榜单。演示数据不会混入真实排行。
+                </p>
+                <Link href="/practice" className="btn-primary mt-4 inline-flex h-9 px-4 text-[11px]">
+                  去完成第一次训练 <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            ) : (
+              data.top.map((row) => <Row key={row.id} row={row} />)
+            )}
+            {data.rank !== null && data.rank > 8 ? (
               <div className="flex items-center gap-3 py-3 pl-12 pr-3">
                 <span className="h-px flex-1 bg-line" />
                 <span className="text-[9.5px] text-muted">
-                  {data.gapToPrevious > 0 ? `↑ 还差 ${data.gapToPrevious} 分超过上一位` : "已在本组第一"}
+                  {data.gapToPrevious && data.gapToPrevious > 0 ? `↑ 还差 ${data.gapToPrevious} 分超过上一位` : "已在本组第一"}
                 </span>
                 <span className="h-px flex-1 bg-line" />
               </div>
             ) : null}
             {data.around
-              .filter((row) => row.rank > 8)
+              .filter((row) => row.rank !== null && row.rank > 8)
               .map((row) => (
                 <Row key={row.id} row={row} compact={row.isMe} />
               ))}
+            {!ranked && data.top.length > 0 ? (
+              <div className="mt-3 flex items-center justify-between rounded-inner border border-dashed border-line px-4 py-3 text-[10.5px] text-muted">
+                <span>你还没有完成记录，暂不参与排名</span>
+                <Link href="/practice" className="text-accent-deep hover:underline">
+                  去练一次
+                </Link>
+              </div>
+            ) : null}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[9.5px] text-muted">
@@ -207,8 +240,14 @@ export default async function LeaderboardPage({
               <p className="flex items-center gap-1.5 text-[9.5px] font-medium text-sage">
                 <Sparkles className="h-3 w-3" /> AI 观察
               </p>
-              <p className="mt-1.5 text-[10.5px] leading-5 text-ink-soft">{data.observation}</p>
-              <p className="mt-1 text-[9.5px] leading-4 text-muted">{data.observationAction}</p>
+              {data.observation ? (
+                <>
+                  <p className="mt-1.5 text-[10.5px] leading-5 text-ink-soft">{data.observation}</p>
+                  <p className="mt-1 text-[9.5px] leading-4 text-muted">{data.observationAction}</p>
+                </>
+              ) : (
+                <p className="mt-1.5 text-[10.5px] leading-5 text-muted">完成一次训练后，这里会基于你的真实停顿与口头禅给出观察。</p>
+              )}
             </div>
             <p className="mt-2 text-[8.5px] text-muted-2">坚持不是目的；把「练完 → 复盘 → 再练一次」走完，才计分。</p>
           </section>
