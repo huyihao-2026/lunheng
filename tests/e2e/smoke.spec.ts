@@ -8,10 +8,12 @@ test("演示账号可进入练习、报告、模拟、知识库与排行", async
   });
 
   await page.goto("/login");
-  await page.getByRole("button", { name: "进入演示账号" }).click();
+  await page.getByRole("button", { name: /直接体验演示账号/ }).click();
   await expect(page).toHaveURL(/\/practice/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("15 分钟");
-  await expect(page.getByText("程序正义").first()).toBeVisible();
+  // 今日概念按日期轮换，不写死标题，只断言今日练习卡存在
+  await expect(page.getByText("TODAY'S PRACTICE").first()).toBeVisible();
+  await expect(page.getByText("今天要回答").first()).toBeVisible();
 
   await page.goto("/sessions/s_demo_report");
   await expect(page.getByText("82").first()).toBeVisible();

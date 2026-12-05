@@ -7,7 +7,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "进入演示账号" }).click();
+await page.getByRole("button", { name: /直接体验演示账号/ }).click();
 await page.waitForURL("**/practice");
 await page.goto(`${BASE}/training`, { waitUntil: "networkidle" });
 await page.waitForTimeout(800);

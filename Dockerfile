@@ -1,37 +1,56 @@
 # syntax=docker/dockerfile:1
-
-# 论衡 Lunheng — 生产镜像
-# 说明：Windows 上 standalone 的 symlink trace 会 EPERM，因此这里使用普通 next build + next start。
+# 论衡 / Lunheng —— 三阶段构建（deps → builder → runner）
+# 基础镜像固定 node:22-bookworm-slim，避免 latest 漂移。
 
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
-RUN corepack enable
-COPY package.json pnpm-lock.yaml ./
+ENV NEXT_TELEMETRY_DISABLED=1
+# 固定 pnpm 版本：package.json 里没有 packageManager 字段，corepack 无版本来源。
+RUN npm install --global pnpm@11.28.5 \
+  && pnpm --version
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm-workspace.yaml 里的 allowBuilds 允许 prisma / esbuild 执行安装脚本，
+# 否则 pnpm 11 会以 ERR_PNPM_IGNORED_BUILDS 退出 1。
 RUN pnpm install --frozen-lockfile
 
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
-RUN corepack enable
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# 构建期只需要占位值：SQLite 文件不参与构建，AUTH_SECRET 仅用于让 next build 通过。
 ENV DATABASE_URL="file:/app/data/app.db"
 ENV AUTH_SECRET="build-only-secret-not-used-at-runtime"
-RUN pnpm exec prisma generate
-RUN pnpm exec next build
+RUN pnpm exec prisma generate && pnpm exec next build
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
-ENV NODE_ENV=production
-ENV DATABASE_URL="file:/app/data/app.db"
-ENV NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && mkdir -p /app/data
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0 \
+    DATABASE_URL="file:/app/data/app.db"
+
+# 运行时需要：next 产物、public 静态资源、node_modules（含 prisma CLI 与 tsx，用于首次建库/播种）、
+# next.config.ts（next start 会读取它）、prisma schema 与种子脚本。
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
+COPY --from=builder /app/next.config.ts ./next.config.ts
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/lib ./lib
 COPY --from=builder /app/scripts ./scripts
+COPY --from=builder /app/docker-entrypoint.sh ./docker-entrypoint.sh
+
+RUN mkdir -p /app/data && chmod +x /app/docker-entrypoint.sh
+
 EXPOSE 3000
-CMD ["sh", "-c", "pnpm exec prisma db push --skip-generate && pnpm start"]
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=40s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/login').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+
+ENTRYPOINT ["/app/docker-entrypoint.sh"]

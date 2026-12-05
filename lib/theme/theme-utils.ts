@@ -17,7 +17,7 @@ export function readThemeCookie(cookieHeader: string | undefined) {
 
 export function resolveInitialTheme(theme: ThemeId | undefined, mode: ThemeMode | undefined, hour = new Date().getHours()) {
   if (mode === "auto") return autoThemeForHour(hour);
-  // random 的随机结果只存在于客户端 DOM，SSR 用中性墨白避免与脚本抢跑。
+  // random 的随机结果只存在于客户端 DOM，SSR 用中性纯白避免与脚本抢跑。
   if (mode === "random") return "mono" as ThemeId;
   return theme ?? "mono";
 }

@@ -1,7 +1,11 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lunheng:v3
     container_name: lunheng
+    init: true
     ports:
       - "3000:3000"
     env_file:
@@ -9,12 +13,23 @@ services:
     environment:
       DATABASE_URL: "file:/app/data/app.db"
       NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      NODE_ENV: "production"
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
     volumes:
+      # SQLite 落在命名卷里：docker compose down 保留数据，只有 down -v 才删除。
       - lunheng-data:/app/data
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 20s
       timeout: 5s
+      start_period: 60s
       retries: 5
     restart: unless-stopped
 

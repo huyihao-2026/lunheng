@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+﻿import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
@@ -53,7 +53,7 @@ for (const [name, path] of [
 const demo = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const dp = await demo.newPage();
 await dp.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await dp.getByRole("button", { name: "进入演示账号" }).click();
+await dp.getByRole("button", { name: /直接体验演示账号/ }).click();
 await dp.waitForURL("**/practice", { timeout: 30000 });
 await dp.waitForTimeout(600);
 await dp.screenshot({ path: "shots/v2/before/demo-practice-1440.png" });

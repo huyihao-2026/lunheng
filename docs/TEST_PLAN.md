@@ -1,4 +1,4 @@
-# 论衡 · 测试计划与结果
+﻿# 论衡 · 测试计划与结果
 
 > 原则：确定性优先。凡是能被单测锁住的（评测、切块、SM-2、跟读），不依赖浏览器；页面级用 Playwright 冒烟 + 截图人工比对。
 
@@ -63,11 +63,11 @@ pnpm build
 `tests/e2e/smoke.spec.ts`
 
 1. **演示账号全模块**
-   - `/login` → 「进入演示账号」→ `/practice`
+   - `/login` → 「直接体验演示账号」→ `/practice`
    - 点击「开始这 15 分钟」→ `/training/[conceptId]`
    - 直接访问 `/sessions/s_demo_report`，断言 82/B+ 与「下次只改一件事」
    - `/simulation` → 断言场景卡 → 进入房间
-   - `/knowledge` → 断言 128 个概念 → `/leaderboard` → 断言第 128 名 → `/profile` → 断言陈屿
+   - `/knowledge` → 断言 128 个概念 → `/leaderboard` → 断言第 128 名 → `/profile` → 断言演示账号01
 2. **未登录拦截**
    - 访问 `/practice` → 重定向 `/login?next=/practice`
 

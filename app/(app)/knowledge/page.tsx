@@ -177,7 +177,7 @@ export default async function KnowledgePage({
                     href={`/knowledge/${concept.slug}`}
                     className="group card-flat grid items-center gap-3 px-5 py-4 transition duration-150 hover:-translate-y-px hover:border-accent/25 hover:shadow-soft active:translate-y-0 md:min-h-[104px] md:grid-cols-[132px_minmax(0,1fr)_150px] md:gap-6 md:px-6"
                   >
-                    <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-1.5">
                       <Badge tone="default">{domains[0]}</Badge>
                       <span className="text-[13px] text-muted">
                         <span className="num text-ink">{mastery}%</span> 掌握
@@ -194,8 +194,8 @@ export default async function KnowledgePage({
                       <p className="mt-1 line-clamp-2 text-[15px] leading-6 text-muted">{concept.oneLiner}</p>
                     </div>
 
-                    <div className="flex items-end justify-between gap-3 md:flex-col md:items-end md:gap-2">
-                      <div className="min-w-0 text-[13px] text-muted-2 md:text-right">
+                    <div className="flex min-w-0 items-end justify-between gap-3 overflow-hidden md:flex-col md:items-end md:gap-2">
+                      <div className="min-w-0 flex-1 text-[13px] text-muted-2 md:w-full md:flex-none md:text-right">
                         <span className="block truncate">
                           {source ? (source.startsWith("《") ? source : `《${source}》`) : concept.reviewed ? "人工编校" : "自建 · 未编校"}
                         </span>

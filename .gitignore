@@ -13,8 +13,9 @@ next-env.d.ts
 .env.local
 .env.*.local
 
-# database
+# database（容器等价验证目录也一并忽略）
 data/
+.tmp-docker-data/
 *.db
 *.db-journal
 *.db-wal
@@ -25,7 +26,9 @@ test-results/
 playwright-report/
 coverage/
 blob-report/
-shots/
+# 截图默认不入库，只保留验收用的 13 张（shots/v3-acceptance/）
+shots/*
+!shots/v3-acceptance/
 
 # tools / os
 .tools/

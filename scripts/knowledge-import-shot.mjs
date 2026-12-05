@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+﻿import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -10,7 +10,7 @@ page.on("console", (msg) => { if (msg.type() === "error") errors.push(`console: 
 page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
 
 await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "进入演示账号" }).click();
+await page.getByRole("button", { name: /直接体验演示账号/ }).click();
 await page.waitForURL("**/practice", { timeout: 30000 });
 
 await page.goto(`${BASE}/knowledge/import`, { waitUntil: "networkidle" });

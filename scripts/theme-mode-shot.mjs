@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+﻿import { chromium } from "@playwright/test";
 import path from "node:path";
 
 const BASE = "http://localhost:3000";
@@ -12,7 +12,7 @@ page.on("console", (msg) => { if (msg.type() === "error") errors.push(`console: 
 page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
 
 await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "进入演示账号" }).click();
+await page.getByRole("button", { name: /直接体验演示账号/ }).click();
 await page.waitForURL("**/practice", { timeout: 30000 });
 await page.waitForTimeout(900);
 
@@ -78,7 +78,7 @@ const mp = await mobile.newPage();
 const mErrors = [];
 mp.on("console", (msg) => { if (msg.type() === "error") mErrors.push(`console: ${msg.text()}`); });
 await mp.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-await mp.getByRole("button", { name: "进入演示账号" }).click();
+await mp.getByRole("button", { name: /直接体验演示账号/ }).click();
 await mp.waitForURL("**/practice", { timeout: 30000 });
 await mp.getByRole("button", { name: /外观与主题/ }).click();
 await mp.waitForTimeout(500);

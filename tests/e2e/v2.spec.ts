@@ -4,7 +4,7 @@ const CHROME_LOGIN = { email: "demo@lunheng.app", password: "Lunheng2026!" };
 
 async function loginDemo(page: import("@playwright/test").Page) {
   await page.goto("/login");
-  await page.getByRole("button", { name: "进入演示账号" }).click();
+  await page.getByRole("button", { name: /直接体验演示账号/ }).click();
   await page.waitForURL("**/practice");
 }
 
@@ -41,14 +41,17 @@ test("新用户看到的是真实空态", async ({ page }) => {
 
 test("主题切换写入 html 并在刷新后保持", async ({ page }) => {
   await loginDemo(page);
-  await page.getByRole("button", { name: /外观与主题/ }).click();
+  await page.getByRole("button", { name: /外观与主题/ }).first().click();
   await expect(page.getByRole("dialog", { name: /外观/ })).toBeVisible();
-  await page.getByRole("button", { name: "竹影", exact: true }).click();
+  await page.locator('#theme-panel [data-theme-row="bamboo"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "bamboo");
+  // V3：选择主题后面板保持打开，需要手动关闭
+  await expect(page.locator("#theme-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "bamboo");
-  await page.getByRole("button", { name: /外观与主题/ }).click();
-  await page.getByRole("button", { name: /^墨白/ }).click();
+  await page.getByRole("button", { name: /外观与主题/ }).first().click();
+  await page.locator('#theme-panel [data-theme-row="mono"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "mono");
 });
 

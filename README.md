@@ -29,21 +29,38 @@ pnpm db:seed
 pnpm dev
 ```
 
-打开 <http://localhost:3000>，点击「进入演示账号」，或：
+打开 <http://localhost:3000>，点击「直接体验演示账号」，或：
 
 - 邮箱：`demo@lunheng.app`
 - 密码：`Lunheng2026!`
 
-演示账号「陈屿」：Lv.7、连续 12 天、812 分、排行榜第 128 名，含 12 条历史训练 / 模拟记录、4 篇笔记、120 词词书、24 枚徽章中的 7 枚。演示赛季的 440 位学员只对演示账号可见。
+演示账号「演示账号01」：Lv.7、连续 12 天、812 分、排行榜第 128 名，含 12 条历史训练 / 模拟记录、4 篇笔记、120 词词书、24 枚徽章中的 7 枚。落地页与登录页的演示按钮都会**直接提交登录表单**跳到 `/practice`，不再经过 `/login`。执行 `pnpm db:seed:demo` 时会额外生成 440 位演示赛季学员，只在演示账号的「演示数据」语境下出现，不会混入真实用户的排行榜。
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
-## 一点五、V2：墨白玻璃与真实空态
+## 一点五、V3：纯白、字号与可直接体验的演示
 
-V2 在不重写功能的前提下完成五件事：
+V3 在 V2 基础上做十项改造（全部为增量，未重写路由、数据模型与训练闭环）：
 
-1. **默认「墨白」主题**：暖灰纸感 + 深墨主按钮，不再默认橙色 CTA；玻璃卡片有 1px 亮边、内侧高光与柔外阴影。
-2. **10 套主题**：墨白 / 暖砂 / 冷月 / 竹影 / 疏雨 / 朱砂 / 空山 / 远山 / 花窗 / 素玻；支持跟随时间、每次刷新随机、本地上传底图（只存 IndexedDB）。
+1. **默认纯白**：`mono` 改为「纯白 / PURE WHITE」，画布 `#FFFFFF`、正文 `#111111`，`themeColor` 同步；玻璃层白 62%、模糊 20px、内侧高光 + 柔外阴影。
+2. **字号整体放大**：新增 `text-display/h1/h2/h3/body/body-sm/caption/label` 八个 token，中文正文 ≥16px、辅助 ≥13px、标签 ≥12px；38 个文件、600+ 处硬编码字号上移。
+3. **落地页与登录页重构**：删除右侧假练习卡（第 12 次 / 82 分 / NEXT 浮层 / 大圆环），改为「读 → 讲 → 复盘」三层步骤卡；登录页改为 460px 居中玻璃单卡，去掉营销 aside 与 DEMO DATA。
+4. **深色降噪**：底图暗色压到 0.34 亮度 + `saturate(.78) brightness(.68) contrast(.96)`，veil 提到 0.76/0.62/0.86 并加暗角；内容卡改白色 8%–12%、边框白 14%。
+5. **演示账号直进 + 改名「演示账号01」**：新增 `DemoLoginButton`（`useActionState` + `useFormStatus`），落地页、登录页共用；`demoLoginAction` 对已存在的 Demo 幂等改名。
+6. **导航改名**：「练习」→「今日」，路由仍 `/practice`，移动 TabBar 同步。
+7. **删「第 49 周」**：今日页小标签只留 `星期 · 月/日`，`isoWeek` 一并删除。
+8. **头像上传**：`User.avatarUrl`（data URL，≤120KB），客户端 320×320 居中裁切 + 0.82→0.5 渐进压缩；支持预览、保存、移除、刷新保持。
+9. **主题面板单列全宽**：440px、每行 48px 缩略图 + 名称/说明/勾选，滚轮循环换主题（280ms 节流）、↑↓ 键选择、Esc 关闭并回焦，选择后面板保持打开。
+10. **交互反馈**：按钮 `loading`/`aria-busy`、表单提交态、骨架屏（练习/知识库/排行/词表）、`error.tsx`、`not-found.tsx`、hover 抬升与 press 下沉、`prefers-reduced-motion` 降级。
+
+详见 [V3_CHANGELOG.md](docs/V3_CHANGELOG.md)、[UI_V3.md](docs/UI_V3.md)、[DOCKER.md](docs/DOCKER.md)。
+
+## 一点六、V2 回顾：玻璃层与真实空态
+
+V2 在不重写功能的前提下完成五件事（默认主题在 V3 已改为纯白，下面是 V2 当时的形态）：
+
+1. **玻璃卡片层**：1px 亮边、内侧高光与柔外阴影；主按钮深墨底白字。（V2 默认是暖灰「墨白」，V3 起改为纯白。）
+2. **10 套主题**：纯白（原墨白）/ 暖砂 / 冷月 / 竹影 / 疏雨 / 朱砂 / 空山 / 远山 / 花窗 / 素玻；支持跟随时间、每次刷新随机、本地上传底图（只存 IndexedDB）。
 3. **英语改 CET4 / CET6 词书**：目标级别、组大小 5–50、组数自动、今日已学按当天 Review 去重；新用户第 1 组、0 已学、0 记忆保持。
 4. **新用户不再有假数据**：排行未上榜、知识库本周新增 0 / 图谱空态、练习暂无趋势、英语弱词空态；所有「+6%」「79 分」「440 人」都从真实记录派生。
 5. **模拟与知识库主内容单列**：1440 宽下更长的 persona / 概念行可读，390 下自动堆叠。
@@ -85,7 +102,7 @@ pnpm start          # 生产启动（需先 build）
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # next lint
 pnpm test           # Vitest 单元测试（19 项）
-pnpm test:e2e       # Playwright 冒烟测试（2 条，使用本机 Chrome）
+pnpm test:e2e       # Playwright 端到端（5 条，使用本机 Chrome）
 pnpm db:seed        # 官方内容 + Demo 账号
 pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
 pnpm db:reset       # prisma migrate reset（会清库）
@@ -96,12 +113,14 @@ pnpm db:reset       # prisma migrate reset（会清库）
 ### Docker
 
 ```bash
-docker compose build
-docker compose up -d
-docker compose exec app pnpm db:seed   # 首次运行，写入演示数据
+docker compose build          # 构建镜像（内部自带 pnpm 11 + prisma generate + next build）
+docker compose up -d          # 启动；entrypoint 自动 db push + 首次播种
+docker compose ps             # 等待 healthy
 ```
 
-访问 <http://localhost:3000>。数据库在 `lunheng-data` volume；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。
+访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
+
+> **本机限制如实记录**：本机为 Windows 家庭环境、当前账户非管理员且 WSL2 未启用，`winget install Docker.DockerDesktop` 因无法弹 UAC 以 `4294967291` 失败，`wsl --install` 与 `dism` 均被拒（`Error: 740`）。因此 Docker 镜像**未在本机实跑**，已用等价的容器路径验证（独立数据目录 + `prisma db push` + entrypoint 脚本 + `next start` 生产模式）。完整证据、复现命令与管理员侧步骤见 [DOCKER.md](docs/DOCKER.md)。
 
 ## 五、测试与验收
 
@@ -137,8 +156,11 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [CONTENT_SOURCES.md](docs/CONTENT_SOURCES.md) — 内容来源与编校规则
 - [COMPETITION_MAPPING.md](docs/COMPETITION_MAPPING.md) — 赛题要求 → 实现证据
 - [PROGRESS.md](docs/PROGRESS.md) — 里程碑与已知边界
-- [V2_AUDIT.md](docs/V2_AUDIT.md) — V2 审计、改造记录与验收
+- [V2_AUDIT.md](docs/V2_AUDIT.md) — V2 审计、改造记录与验收（末尾含 V3 的 M0 审计）
 - [V2_DECISIONS.md](docs/V2_DECISIONS.md) — 主题/数据/空态的关键取舍
+- [V3_CHANGELOG.md](docs/V3_CHANGELOG.md) — V3 十项改造、里程碑、验证数据与剩余风险
+- [UI_V3.md](docs/UI_V3.md) — V3 设计规范：纯白 token、字号、玻璃、布局、面板交互
+- [DOCKER.md](docs/DOCKER.md) — 镜像结构、启动方式、本机阻塞证据与管理员复现步骤
 - [DATA.md](docs/DATA.md) — 官方内容、演示赛季与重置方式
 
 ## 八、边界与声明

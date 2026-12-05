@@ -11,5 +11,11 @@ coverage
 .env.local
 *.log
 *.tsbuildinfo
+
+# 大体积素材与文档：不参与构建
+主题背景图
 DeepSeek_Harness_搭建提示词.md
+DeepSeek_Harness_V2_改造提示词.md
+DeepSeek_Harness_V3_改造提示词.md
 refs
+docs
