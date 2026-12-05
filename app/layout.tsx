@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Toaster } from "sonner";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { ThemeBackground } from "@/components/theme/theme-background";
+import { themeInitScript } from "@/lib/theme/theme-script";
+import { readThemeCookie, resolveInitialTheme } from "@/lib/theme/theme-utils";
+import { isDarkTheme } from "@/lib/theme/themes";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,36 +26,56 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F2EBDD",
+  themeColor: "#E8E4DB",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.getAll().map((item) => `${item.name}=${encodeURIComponent(item.value)}`).join("; ");
+  const { theme, mode } = readThemeCookie(cookieHeader);
+  const initialTheme = resolveInitialTheme(theme, mode);
+  const initialMode = mode ?? "fixed";
+  const initialTone = isDarkTheme(initialTheme) ? "dark" : "light";
+
   return (
-    <html lang="zh-CN" className="scroll-smooth">
+    <html
+      lang="zh-CN"
+      className="scroll-smooth"
+      data-theme={initialTheme}
+      data-mode={initialMode}
+      data-tone={initialTone}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="font-sans antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-pill focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-pill focus:bg-action focus:px-4 focus:py-2 focus:text-sm focus:text-action-text"
         >
           跳到主要内容
         </a>
-        <div className="relative z-[2]">{children}</div>
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            style: {
-              background: "rgba(251,247,240,0.94)",
-              border: "1px solid rgba(74,58,42,0.12)",
-              color: "#2B2723",
-              borderRadius: "18px",
-              boxShadow: "0 18px 50px rgba(120,92,60,0.16)",
-              backdropFilter: "blur(10px)",
-            },
-          }}
-        />
+        <ThemeProvider initialTheme={initialTheme} initialMode={initialMode}>
+          <ThemeBackground />
+          <div className="relative z-[2]">{children}</div>
+          <Toaster
+            position="top-center"
+            toastOptions={{
+              style: {
+                background: "rgb(var(--surface-strong-rgb) / 0.94)",
+                border: "1px solid rgb(var(--line-rgb) / 0.22)",
+                color: "rgb(var(--ink-rgb))",
+                borderRadius: "18px",
+                boxShadow: "0 18px 50px rgb(var(--shadow-rgb) / 0.2)",
+                backdropFilter: "blur(16px)",
+              },
+            }}
+          />
+        </ThemeProvider>
       </body>
     </html>
   );

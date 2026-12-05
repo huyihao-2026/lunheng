@@ -27,7 +27,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={v}
-      className={cn("h-1.5 w-full overflow-hidden rounded-pill bg-[rgba(74,58,42,0.09)]", className)}
+      className={cn("h-1.5 w-full overflow-hidden rounded-pill bg-[rgb(var(--track-rgb)/0.55)]", className)}
     >
       <div
         className={cn("h-full rounded-pill transition-[width] duration-500", bg, barClassName)}
@@ -55,11 +55,16 @@ export function ScoreRing({
   const v = clamp(value, 0, 100);
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = tone === "sage" ? "#4F7A6A" : tone === "muted" ? "#A69886" : "#E89A4A";
+  const color =
+    tone === "sage"
+      ? "rgb(var(--sage-rgb))"
+      : tone === "muted"
+        ? "rgb(var(--muted-2-rgb))"
+        : "rgb(var(--accent-rgb))";
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(74,58,42,0.09)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--track-rgb) / 0.55)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}

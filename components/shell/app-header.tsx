@@ -7,6 +7,7 @@ import { Flame } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Logo } from "@/components/shell/logo";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { navActive, primaryNav } from "@/components/shell/nav-config";
 import { logoutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ type HeaderUser = {
   email: string;
   streak: number;
   avatarSeed: string;
+  todayTrained: boolean;
 };
 
 export function AppHeader({ user }: { user: HeaderUser }) {
@@ -23,7 +25,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 md:px-5 md:pt-5">
-      <div className="mx-auto flex h-[64px] w-full max-w-[1560px] items-center gap-3 rounded-[24px] border border-white/70 bg-card/78 px-4 shadow-soft backdrop-blur-[14px] md:h-[76px] md:gap-5 md:rounded-[28px] md:px-7">
+      <div className="glass-strong mx-auto flex h-[64px] w-full max-w-[1560px] items-center gap-3 rounded-[24px] px-4 md:h-[76px] md:gap-5 md:rounded-[28px] md:px-7">
         <Logo className="shrink-0" />
 
         <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label="主导航">
@@ -61,6 +63,8 @@ export function AppHeader({ user }: { user: HeaderUser }) {
             连续 <span className="num font-medium">{user.streak}</span> 天
           </Link>
 
+          <ThemeSwitcher />
+
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
@@ -69,7 +73,9 @@ export function AppHeader({ user }: { user: HeaderUser }) {
                 className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white/45 text-ink-soft transition hover:bg-white/75"
               >
                 <Bell className="h-[17px] w-[17px]" strokeWidth={1.6} />
-                <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-accent" />
+                {user.todayTrained ? null : (
+                  <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-accent" />
+                )}
               </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
@@ -80,8 +86,12 @@ export function AppHeader({ user }: { user: HeaderUser }) {
               >
                 <p className="label-caps">通知</p>
                 <div className="mt-3 space-y-3 text-[13px] leading-6 text-ink-soft">
-                  <p>今天还没有练。15 分钟就够了。</p>
-                  <p className="text-muted">今天完成一次训练，就能保持连续第 {user.streak} 天。</p>
+                  <p>{user.todayTrained ? "今天已经练过。想再练一次，随时开始。" : "今天还没有练。15 分钟就够了。"}</p>
+                  <p className="text-muted">
+                    {user.todayTrained
+                      ? `连续第 ${user.streak} 天已记录，明天同一时间见。`
+                      : "今天完成一次训练，就会开始记录连续天数。"}
+                  </p>
                 </div>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>

@@ -75,7 +75,7 @@ export default function LandingPage() {
               而是<span className="relative mx-1 inline-block text-accent-deep">
                 练对
                 <svg className="absolute -bottom-2 left-0 w-full" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden>
-                  <path d="M1 6 C 30 1, 70 1, 99 5" stroke="#E89A4A" strokeWidth="2" fill="none" strokeLinecap="round" />
+                  <path d="M1 6 C 30 1, 70 1, 99 5" style={{ stroke: "rgb(var(--accent-rgb))" }} strokeWidth="2" fill="none" strokeLinecap="round" />
                 </svg>
               </span>
               。
@@ -220,7 +220,7 @@ export default function LandingPage() {
 
         <section id="manifesto" className="relative mx-auto w-full max-w-[1240px] px-5 pb-24 md:px-8">
           <Card className="relative overflow-hidden px-7 py-14 md:px-16">
-            <div className="pointer-events-none absolute -right-16 -top-24 h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgba(232,154,74,0.16),transparent_65%)]" />
+            <div className="pointer-events-none absolute -right-16 -top-24 h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgb(var(--accent-rgb)/0.16),transparent_65%)]" />
             <Quote className="h-7 w-7 text-accent/60" />
             <blockquote className="mt-6 max-w-[880px] font-serif text-[28px] font-medium leading-[1.65] text-ink md:text-[34px]">
               「表达的问题，很少出在嘴上。多数时候，是我们从来没有把那个概念，用自己的话完整地讲通过一次。」

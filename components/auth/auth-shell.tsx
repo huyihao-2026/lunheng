@@ -20,7 +20,14 @@ export function AuthShell({
         <div className="pointer-events-none absolute -left-24 top-[12%] h-[420px] w-[420px] rounded-full border border-white/70" />
         <div className="pointer-events-none absolute -left-10 top-[22%] h-[300px] w-[300px] rounded-full border border-white/60" />
         <div className="pointer-events-none absolute right-[-8%] top-[8%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle_at_38%_34%,rgba(255,253,247,0.95),rgba(255,248,238,0.35)_45%,transparent_68%)] blur-[2px]" />
-        <div className="pointer-events-none absolute right-[15%] top-[17%] h-[132px] w-[132px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#FBF6EC,#F6D7A8_45%,#E89A4A_72%,#D98535_100%)] shadow-[0_30px_70px_rgba(232,154,74,0.3)]" />
+        <div
+          className="pointer-events-none absolute right-[15%] top-[17%] h-[132px] w-[132px] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle at 35% 30%, rgb(var(--surface-strong-rgb)), rgb(var(--accent-rgb) / 0.45) 45%, rgb(var(--accent-rgb)) 72%, rgb(var(--accent-deep-rgb)) 100%)",
+            boxShadow: "0 30px 70px rgb(var(--accent-rgb) / 0.3)",
+          }}
+        />
 
         <div className="relative z-10">
           <Logo />

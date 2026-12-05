@@ -9,13 +9,13 @@ const buttonVariants = cva("btn", {
   variants: {
     variant: {
       primary:
-        "h-11 bg-accent px-6 text-white shadow-[0_10px_28px_rgba(232,154,74,0.32)] hover:bg-accent-deep active:translate-y-[1px]",
+        "h-11 bg-action px-6 text-action-text shadow-[0_10px_28px_rgb(var(--shadow-rgb)/0.28)] hover:brightness-105 active:translate-y-[1px]",
       secondary:
-        "h-11 border border-line-strong bg-white/55 px-5 text-ink-soft hover:bg-white/85",
+        "h-11 border border-line-strong bg-surface/55 px-5 text-ink-soft hover:bg-surface/85",
       outline:
         "h-11 border border-accent/35 bg-transparent px-5 text-accent-deep hover:bg-accent/10",
-      ghost: "h-10 px-3 text-muted hover:bg-white/50 hover:text-ink",
-      icon: "h-10 w-10 rounded-full border border-line bg-white/55 text-ink-soft hover:bg-white/85",
+      ghost: "h-10 px-3 text-muted hover:bg-surface/50 hover:text-ink",
+      icon: "h-10 w-10 rounded-full border border-line bg-surface/55 text-ink-soft hover:bg-surface/85",
       danger: "h-11 bg-danger/10 px-5 text-danger hover:bg-danger/15",
       link: "h-auto p-0 text-accent-deep underline-offset-4 hover:underline",
     },
