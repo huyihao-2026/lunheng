@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatRelativeCN } from "@/lib/utils";
 
-export const metadata = { title: "模拟面试 · 论衡" };
+export const metadata = { title: "模拟面试" };
 
 const MODE_LABEL: Record<string, string> = {
   压力: "压力面",

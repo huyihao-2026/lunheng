@@ -74,7 +74,7 @@ export default async function ConceptTrainingPage({
   return (
     <div className="pb-16">
       <div className="mb-5 flex items-center gap-2 text-xs text-muted">
-        <Link href="/practice" className="link-quiet">练习</Link>
+        <Link href="/practice" className="link-quiet">今日</Link>
         <span className="text-muted-2">›</span>
         <span>概念精讲</span>
         <span className="text-muted-2">›</span>

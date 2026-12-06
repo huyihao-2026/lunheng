@@ -160,7 +160,7 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [V2_DECISIONS.md](docs/V2_DECISIONS.md) — 主题/数据/空态的关键取舍
 - [V3_CHANGELOG.md](docs/V3_CHANGELOG.md) — V3 十项改造、里程碑、验证数据与剩余风险
 - [UI_V3.md](docs/UI_V3.md) — V3 设计规范：纯白 token、字号、玻璃、布局、面板交互
-- [DOCKER.md](docs/DOCKER.md) — 镜像结构、启动方式、本机阻塞证据与管理员复现步骤
+- [DOCKER.md](docs/DOCKER.md) — 镜像结构、真实构建/启动记录、健康检查与复现命令
 - [DATA.md](docs/DATA.md) — 官方内容、演示赛季与重置方式
 
 ## 八、边界与声明

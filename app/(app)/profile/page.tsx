@@ -274,9 +274,9 @@ export default async function ProfilePage({
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
               <div className="flex flex-wrap items-center gap-4 text-[13px] text-muted">
-                <Link href="/api/account/export" className="inline-flex items-center gap-1 hover:text-ink">
+                <a href="/api/account/export" className="inline-flex items-center gap-1 hover:text-ink">
                   <Download className="h-3 w-3" /> 导出学习记录
-                </Link>
+                </a>
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3" /> 录音默认不落盘
                 </span>

@@ -1,191 +1,171 @@
-# Docker 实跑记录（V3 / M5）
+# Docker 实跑记录（V4，已跑通）
 
-> 本文只写**真实发生**的事。本机 Docker 未能启动，因此没有 `docker build` / `docker compose up` 的成功记录，
-> 也没有任何 Docker 截图。下面逐条给出阻塞证据、已完成的镜像侧修复、以及在无 Docker 条件下做过的等价验证。
-> 最后附管理员权限下一键复现的完整命令。
+> 本文件只写真实发生的事。  
+> 2026-12-06：Docker Desktop 安装完成，`lunheng:v3` 镜像真实 build 成功，容器 `lunheng` 已启动并通过健康检查。  
+> 早期“无 Docker 权限、未实跑”的记录已作废，不再作为当前状态。
 
-- 记录时间：2026-12-06
-- 宿主：Windows（`desktop-ojn2384\hyh`），可用磁盘与网络正常
-- 结论：**Docker Desktop 未能安装**（无管理员权限 + WSL2 功能未启用），因此 V3 的「Docker 实跑」一项为**阻塞**，未伪造。
+## 1. 当前结果
 
-## 1. 环境探测（原始输出）
+| 项目 | 实际值 |
+| --- | --- |
+| Docker Desktop | 4.101.0 |
+| Docker Engine | 29.10.1 |
+| 镜像 | `lunheng:v3` |
+| 容器 | `lunheng`，`docker compose ps` 显示 `Up (healthy)` |
+| 端口 | `http://localhost:3000` |
+| 数据卷 | `lunheng_lunheng-data` → `/app/data` |
+| 登录页 | `GET /login` → 200 |
+| 演示账号 | `demo@lunheng.app` / `Lunheng2026!`，显示名「演示账号01」 |
+| 演示入口 | 登录页/落地页点「直接体验演示账号」直达 `/practice` |
+| 路由 smoke | `/settings`、`/training/topic`、`/english/shadowing`、`/simulation`、`/knowledge` 全部 200 |
+| 首启种子 | users=1、concepts=128、deep=24、topics=30、scenarios=8、words=120、sessions=12 |
 
-| 检查 | 命令 | 结果 |
-| --- | --- | --- |
-| docker CLI | `where docker` | 无输出（未安装） |
-| Docker Desktop 目录 | `Test-Path "C:\Program Files\Docker"` | `False` |
-| 安装包 | 搜索 Downloads / Desktop 的 `Docker Desktop Installer.exe` | 未找到 |
-| 当前用户 | `whoami` | `desktop-ojn2384\hyh` |
-| 是否管理员 | `([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole("Administrator")` | `False` |
-| WSL 功能 | `Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux` | `InstallState = 2`（Disabled） |
-| WSL 服务 | `Get-Service LxssManager`、`Get-Service vmcompute` | 服务不存在 |
-| WSL 发行版 | `wsl -l -v` | 只打印帮助，无发行版 |
-| winget 包 | `winget show --id Docker.DockerDesktop -e` | 成功，版本 `4.101.0` |
-
-## 2. 真实尝试与失败原因
+## 2. 复现命令
 
 ```powershell
-# 1) 直接安装 Docker Desktop：安装器要求提权，本会话无 UAC 应答
-winget install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements --disable-interactivity
-# → 下载、校验安装包后输出「安装程序将请求以管理员身份运行。期待提示。」
-# → 安装程序失败，退出代码 4294967291（0xFFFFFFFB）
+$docker = 'C:\Program Files\Docker\Docker\resources\bin\docker.exe'
 
-# 2) 先启用 WSL2（Docker Desktop 的前置条件）：未提权直接失败
-wsl --install
-# → exit 1（无法启动服务）
+# 1) 构建
+cd 'D:\传智杯国赛项目'
+& $docker compose build
 
-dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
-# → Error: 740 Elevated permissions are required to run DISM.
+# 2) 启动（先停掉宿主机 3000 端口的 next start）
+& $docker compose up -d
 
-# 3) 期望的静默安装方式（需管理员终端）
-Start-Process -FilePath "<Docker Desktop Installer.exe>" -ArgumentList "install","--quiet","--accept-license" -Verb RunAs -Wait
+# 3) 等健康检查
+& $docker compose ps
+& $docker compose logs --tail 120
 ```
 
-**根因**：本会话审批提示被禁用，无法请求提权；WSL2 内核功能处于 Disabled 且 `LxssManager`/`vmcompute` 服务缺失，
-即使拿到安装包也需要管理员权限 + 一次重启才能跑容器。因此 `docker build` 无法在本机真实执行。
+预期日志末尾：
 
-## 3. 已完成：镜像侧的真实修复（这些改动在有权重的机器上会直接生效）
-
-### 3.1 `pnpm 11` 构建阻塞（这是会让 `docker build` 必然失败的 bug）
-
-症状（干净目录也能复现）：
-
-```
-[ERR_PNPM_IGNORED_BUILDS] Ignored build scripts: @prisma/client@6.19.3, @prisma/engines@6.19.3,
-esbuild@0.28.2, prisma@6.19.3
-Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.
-exit=1
+```text
+[entrypoint] prisma db push
+[entrypoint] bootstrap seed check
+[bootstrap] empty database detected, running prisma/seed.ts
+...
+[entrypoint] starting next server
+✓ Ready in 704ms
 ```
 
-原因：pnpm 11 移除了 `onlyBuiltDependencies`，改用 `allowBuilds` 映射，并且 `strictDepBuilds` 默认 `true`
-（见 [pnpm 11 发布说明](https://pnpm.io/zh/blog/releases/11.0)、[错误码说明](https://pnpm.io/errors)）。
-原 `pnpm-workspace.yaml` 仍写 `onlyBuiltDependencies`，于是 Prisma 的 postinstall 被跳过并让 install 以 1 退出。
+首次启动会自动建库并播种；第二次启动会跳过播种，数据保留在 `lunheng_lunheng-data`。
 
-修复后的 `pnpm-workspace.yaml`：
+## 3. 本次真实踩坑与修复
+
+### 3.1 项目名为空
+
+工作目录含中文，Compose 推不出项目名：
+
+```text
+project name must not be empty
+```
+
+修复：`docker-compose.yml` 顶部加 `name: lunheng`。
+
+### 3.2 Docker Hub 超时
+
+`registry-1.docker.io:443` 超时。配置镜像加速：
+
+```json
+{
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io",
+    "https://docker.1ms.run"
+  ]
+}
+```
+
+写入 `C:\Users\hyh\.docker\daemon.json` 后 `docker desktop restart`，`docker info` 能看到两个 mirror。
+
+### 3.3 credential helper 找不到
+
+```text
+error getting credentials - err: exec: "docker-credential-desktop": executable file not found
+```
+
+原因：当前 PowerShell 的 `PATH` 没有 Docker bin。把  
+`C:\Program Files\Docker\Docker\resources\bin` 加进 `PATH` 后重新执行。
+
+### 3.4 builder 阶段没有 pnpm
+
+```text
+/bin/sh: 1: pnpm: not found
+```
+
+原因：pnpm 只装在 deps 阶段，builder 是独立阶段。修复：
+
+```dockerfile
+FROM node:22-bookworm-slim AS builder
+RUN npm install --global pnpm@11.28.5 \
+  && apt-get update -y \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+```
+
+### 3.5 Prisma 引擎平台不匹配
+
+容器报：
+
+```text
+Prisma Client could not locate the Query Engine for runtime "debian-openssl-3.0.x".
+This happened because Prisma Client was generated for "debian-openssl-1.1.x"
+```
+
+修复两层：
+
+1. builder 阶段安装 `openssl`，让 `prisma generate` 识别 Debian 12 / OpenSSL 3；
+2. `prisma/schema.prisma`：
+
+```prisma
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+```
+
+### 3.6 runner 没有 pnpm
+
+入口不再调用全局 pnpm，直接调用：
+
+```sh
+node node_modules/prisma/build/index.js db push --skip-generate
+node scripts/docker-bootstrap.mjs
+exec node node_modules/next/dist/bin/next start
+```
+
+## 4. 健康检查
+
+`docker-compose.yml` 的健康检查请求容器内 `/login`：
 
 ```yaml
-packages:
-  - "."
-
-allowBuilds:
-  "@prisma/client": true
-  "@prisma/engines": true
-  prisma: true
-  esbuild: true
-  "@tailwindcss/oxide": true
-  sharp: true
-  unrs-resolver: true
+healthcheck:
+  test:
+    [
+      "CMD",
+      "node",
+      "-e",
+      "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+    ]
+  interval: 20s
+  timeout: 5s
+  start_period: 60s
+  retries: 5
 ```
 
-验证（干净副本，`$env:TEMP\lh-pnpm-test2`）：
+## 5. 数据与重置
 
-```
-pnpm install --frozen-lockfile
-...
-.../node_modules/@prisma/engines postinstall: Done
-.../node_modules/esbuild postinstall: Done
-Done in 23.7s using pnpm v11.28.5
-exit=0
-```
+- 数据在命名卷 `lunheng_lunheng-data`，`docker compose down` 不删数据；
+- 要彻底重置：`docker compose down -v`，再 `docker compose up -d`；
+- SQLite 单文件 `/app/data/app.db`，适合比赛演示，不适合多实例并发写。
 
-### 3.2 Dockerfile 修正
-
-| 问题 | 修正 |
-| --- | --- |
-| `corepack enable` 无版本来源（`package.json` 无 `packageManager`） | `RUN npm install --global pnpm@11.28.5` |
-| runner 未 COPY `next.config.ts`，`next start` 读不到配置 | 显式 COPY `next.config.ts`、`tsconfig.json` |
-| 空 volume 只有 `prisma db push`，没有内容与演示账号 | 新增 `docker-entrypoint.sh` + `scripts/docker-bootstrap.mjs`：`db push` 后若用户数为 0 则运行 `prisma/seed.ts`（幂等） |
-| 没有镜像级健康检查 | Dockerfile 增加 `HEALTHCHECK`（容器内 `node -e fetch('/login')`） |
-| `pnpm install` 会因 allowBuilds 缺失失败 | 见 3.1 |
-| `.dockerignore` 未排除大体积素材与文档 | 增加 `主题背景图`、`docs`、三个提示词 md |
-
-`docker-compose.yml` 同步：固定 `image: lunheng:v3`、`init: true`、健康检查 `start_period: 60s`、SQLite 落在命名卷 `lunheng-data:/app/data`。
-
-### 3.3 无 Docker 条件下的等价验证（**不是** Docker 实跑）
-
-在 `%TEMP%\lh-image-build` 里按 Dockerfile 的 builder 阶段复刻：复制仓库（排除 `node_modules/.next/data/.tools/shots/docs/主题背景图/.git`）→
-`pnpm install --frozen-lockfile` → `prisma generate` → `next build`，结果记录在本次提交的 `docs/V3_CHANGELOG.md` §M5。
-
-运行阶段用独立数据库目录模拟 `/app/data`：
+## 6. 常用排障
 
 ```powershell
-$env:DATABASE_URL = "file:D:\传智杯国赛项目\.tmp-docker-data\app.db"
-node node_modules/prisma/build/index.js db push --skip-generate
-node scripts/docker-bootstrap.mjs          # users=0 → seed（128 概念 / 8 场景 / 120 词 / 演示账号01）
-node node_modules/next/dist/bin/next start  # 生产模式
+$docker = 'C:\Program Files\Docker\Docker\resources\bin\docker.exe'
+& $docker compose ps
+& $docker compose logs --tail 200
+& $docker compose exec app sh
+& $docker compose restart
 ```
 
-实测结果：
-
-- `db push` 在空目录建库成功；
-- `docker-bootstrap.mjs` 首次运行播种成功，之后再次运行输出 `database already initialised, skip seeding`；
-- 数据库计数：`users=1（仅 demo）/ demoUsers=1 / concepts=128 / scenarios=8 / topics=30 / words=120`；
-- `/login` 200；演示账号一键进入 `/practice` 200；新注册用户全页 0 数据；
-- 停止进程后重新读取同一个 `.db` 文件，数据仍在（对应命名卷 `lunheng-data` 的持久化语义）。
-
-> 以上验证的是**镜像内的启动脚本与构建命令**，不包含容器隔离、端口映射、卷挂载本身。
-> 因此不能算作「Docker 实跑」，V3 该项如实标记为阻塞。
-
-## 4. 管理员权限下的一键复现（供评审机执行）
-
-```powershell
-# 0) 管理员 PowerShell
-# 1) 启用 WSL2 与虚拟机平台（需重启）
-dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
-dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
-wsl --update
-wsl --set-default-version 2
-# 重启后
-wsl --install -d Ubuntu
-
-# 2) 安装 Docker Desktop（或 winget）
-winget install --id Docker.DockerDesktop -e --accept-package-agreements --accept-source-agreements
-# 启动并等待引擎
-& "C:\Program Files\Docker\Docker\Docker Desktop.exe"
-docker version   # 直到 Client/Server 都返回
-```
-
-```powershell
-cd D:\传智杯国赛项目
-docker compose build            # 期望：deps/builder/runner 三阶段全部成功
-docker compose up -d
-docker compose ps               # 期望：STATUS = Up (healthy)
-```
-
-验收命令与期望输出：
-
-```powershell
-docker compose ps
-# NAME      IMAGE        COMMAND                  SERVICE   STATUS
-# lunheng   lunheng:v3   "/app/docker-entrypoint…" app       Up (healthy)
-
-Invoke-WebRequest http://localhost:3000/login -UseBasicParsing | % StatusCode   # 200
-docker compose exec app ls -l /app/data/app.db                                  # 存在
-docker volume ls | Select-String lunheng-data                                   # 存在
-
-# 数据持久化：重启容器 → 记录仍在；删容器留卷 → 记录仍在
-docker compose restart app
-docker compose rm -sf app
-docker volume ls
-docker compose up -d
-```
-
-关闭宿主 `next start` 后（本项目验证时已关闭），容器内 3000 端口仍应可访问，证明运行不依赖宿主
-`node_modules` / `.next`。
-
-## 5. 待补的 Docker 截图（当前**不存在**，不得伪造）
-
-管理员机器上实跑成功后应补：
-
-- `shots/v3-acceptance/v3-docker-ps.png`（`docker compose ps` 显示 healthy）
-- `shots/v3-acceptance/v3-docker-login.png`（容器内 /login 页面）
-- `shots/v3-acceptance/v3-docker-practice.png`（容器内演示账号 /practice）
-
-## 6. WSL 内 Docker Engine 备选路径（同上需管理员）
-
-```powershell
-wsl -d Ubuntu -u root -- bash -lc "apt-get update && apt-get install -y docker.io docker-compose-v2 && service docker start"
-wsl -d Ubuntu -- bash -lc "cd '/mnt/d/传智杯国赛项目' && docker compose up -d --build"
-```
-
-注意：`/mnt/d` 跨文件系统的 bind mount 会让 SQLite 变慢，命名卷方案（compose 默认）更快。
+如果 `ps` 一直是 `health: starting`，先看日志里的 `[bootstrap]` 是否失败；最常见是 Prisma engine 平台不匹配或种子脚本抛错。

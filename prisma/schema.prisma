@@ -2,7 +2,9 @@
 // SQLite 不支持 enum / 数组：枚举用 String + Zod，复杂结构用 String 存 JSON。
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Docker runner 是 Debian bookworm / OpenSSL 3；本地 Windows 用 native。
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {

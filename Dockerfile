@@ -16,6 +16,13 @@ RUN pnpm install --frozen-lockfile
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+# builder 是独立阶段，必须自己装 pnpm；不能复用 deps 阶段的全局包。
+# 同时装 OpenSSL，Prisma generate 才能识别 debian-openssl-3.0.x，而不是 1.1.x。
+RUN npm install --global pnpm@11.28.5 \
+  && apt-get update -y \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && pnpm --version
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # 构建期只需要占位值：SQLite 文件不参与构建，AUTH_SECRET 仅用于让 next build 通过。
@@ -30,6 +37,11 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     DATABASE_URL="file:/app/data/app.db"
+
+# Prisma 的查询引擎依赖 OpenSSL；bookworm-slim 不保证自带，显式安装。
+RUN apt-get update -y \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
 # 运行时需要：next 产物、public 静态资源、node_modules（含 prisma CLI 与 tsx，用于首次建库/播种）、
 # next.config.ts（next start 会读取它）、prisma schema 与种子脚本。

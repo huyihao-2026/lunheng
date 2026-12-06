@@ -1,7 +1,7 @@
-﻿# 论衡 · 进度与验收状态
+# 论衡 · 进度与验收状态
 
 > 更新时间：2026-12-05（Asia/Shanghai）
-> 状态：V1 完成；V2（纯白玻璃 / 10 主题 / CET4-6 / 真实空态 / 演示赛季隔离）完成，Docker 未实跑（已在边界说明）
+> 状态：V1 完成；V2（纯白玻璃 / 10 主题 / CET4-6 / 真实空态 / 演示赛季隔离）完成；Docker 已于 2026-12-06 真实构建并启动，容器 healthy。
 
 ## 1. 里程碑
 
@@ -13,7 +13,7 @@
 | M3 | 知识库、RAG、引用、笔记导入、自建概念 | ✅ | `/knowledge`、`/knowledge/import`、`/knowledge/new` |
 | M4 | 英语词汇、SM-2、跟读、音素/中式修正 | ✅ | `/english/vocabulary`、`/english/shadowing` |
 | M5 | 排行榜、资料、徽章、导出、onboarding | ✅ | `/leaderboard`、`/profile`、`/onboarding` |
-| M6 | 测试、Docker、文档、响应式、最终验收 | ✅* | 19 单测 + 5 E2E + 18/18 build + 响应式；Docker 未实跑 |
+| M6 | 测试、Docker、文档、响应式、最终验收 | ✅ | 19 单测 + 5 E2E + 18/18 build + 响应式；Docker `lunheng:v3` 容器 healthy、`/login` 200、Demo 直进 `/practice` |
 | V2 M1 | 纯白变量层、10 主题、顶栏切换、时间/随机、上传 | ✅ | `shots/v2/theme-*`；`theme-mode-shot.mjs` |
 | V2 M2 | 模拟/知识库单列、壳层玻璃、移动端 | ✅ | `shots/v2/final/{simulation,knowledge}-{1440,390}.png` |
 | V2 M3 | CET4/CET6、组数/词数、onboarding/profile 自定义 | ✅ | `shots/onboarding-*`、`vocabulary-1440.png` |
