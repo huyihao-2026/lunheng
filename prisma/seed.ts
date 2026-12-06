@@ -1,5 +1,5 @@
 /**
- * 论衡种子脚本：零网络、确定性。生成 128 概念、30 话题、8 场景、100 词、440 用户与 Demo 演示账号01。
+ * 论衡种子脚本：零网络、确定性。生成 360 概念、30 话题、8 场景、120 词、Demo 演示账号与可选 440 演示学员。
  * 运行：pnpm db:seed
  */
 import { PrismaClient, type Prisma } from "@prisma/client";
@@ -10,6 +10,7 @@ import { deepConceptsB } from "./seed-data/concepts-deep-b";
 import { briefConceptsA } from "./seed-data/concepts-brief-a";
 import { briefConceptsB } from "./seed-data/concepts-brief-b";
 import { briefConceptsC } from "./seed-data/concepts-brief-c";
+import { additionalConcepts } from "./seed-data/concepts";
 import { topicSeeds } from "./seed-data/topics";
 import { scenarioSeeds } from "./seed-data/scenarios";
 import { wordSeeds } from "./seed-data/words";
@@ -214,13 +215,31 @@ async function main() {
     ...briefConceptsA,
     ...briefConceptsB,
     ...briefConceptsC,
+    ...additionalConcepts,
   ];
-  if (rawConcepts.length !== 128) {
-    throw new Error(`概念数量应为 128，实际 ${rawConcepts.length}`);
+  if (rawConcepts.length !== 360) {
+    throw new Error(`概念数量应为 360，实际 ${rawConcepts.length}`);
+  }
+  const slugSet = new Set<string>();
+  const titleSet = new Set<string>();
+  for (const concept of rawConcepts) {
+    if (slugSet.has(concept.slug)) throw new Error(`重复 slug：${concept.slug}`);
+    if (titleSet.has(concept.title)) throw new Error(`重复标题：${concept.title}`);
+    if (!concept.sources.length) throw new Error(`缺少来源：${concept.slug}`);
+    slugSet.add(concept.slug);
+    titleSet.add(concept.title);
+  }
+  if (rawConcepts.filter((concept) => concept.depth === "deep").length < 60) {
+    throw new Error("深度精讲不足 60 篇");
+  }
+  let nextOrder = 129;
+  for (const concept of rawConcepts) {
+    if (!concept.order) concept.order = nextOrder++;
+    if (!concept.domains.includes(concept.domain)) concept.domains.unshift(concept.domain);
   }
   const concepts = normalizeDomains(rawConcepts);
 
-  console.log("写入 128 个概念…");
+  console.log("写入 360 个概念…");
   await prisma.concept.createMany({
     data: concepts.map((c) => ({
       slug: c.slug,
