@@ -115,7 +115,7 @@ export default async function VocabularyPage({
               min={5}
               max={50}
               defaultValue={data.groupSize}
-              className="h-7 w-12 rounded-pill border border-line bg-white/40 px-2 text-center text-[16px] text-ink outline-none focus:border-accent/50"
+              className="h-8 w-[68px] rounded-pill border border-line bg-white/40 px-2 text-center text-[16px] text-ink outline-none focus:border-accent/50"
             />
             <span>词</span>
             <button type="submit" className="rounded-pill px-2 py-1 text-[16px] text-accent-deep hover:bg-white/50">

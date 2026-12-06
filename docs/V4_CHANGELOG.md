@@ -30,6 +30,7 @@
 
 - 字号：13/13.5/14/15 → 16px，11 → 12px；43 个文件。最终 661 处 16px，12px 仅品牌标签。
 - `.btn` / `.pill` / `.input-base` / `.textarea-base` 全部 ≥16；面包屑、徽章、说明、按钮同步。
+- 默认 `mono` 从 V3 的「纯白」恢复为 V4 要求的「墨白」：暖灰纸底 `#E5E4E1`、墨色字 `#25231F`，非纯黑纯白；`themeColor` 同步。
 - 主题面板：单列 10 行，464×640，40px 行高，10 项一屏；删除 `scrollIntoView`；滚轮 20px/260ms；移动 390×676 底部 sheet。
 - 双背景交叉淡入、切换只改 token、不重挂载；`aria-live` 反馈。
 
@@ -56,7 +57,7 @@
 ## M5 · Docker 真实构建与运行
 
 - 修复 `docker compose` 项目名、entrypoint、Prisma openssl、bootstrap 空库播种。
-- `lunheng:v4` 镜像 ID `a64d83cc098e`，1.83GB；build 51.2s（Next 18.2s），容器 healthy 12s。
+- `lunheng:v4` 镜像 ID `b4ed821a7d52`，1.83GB；build 59.7s（Next 18.0s），容器 healthy 12s。
 - 容器内 `db push` + seed：360 概念/60 deep/30 话题/8 场景/120 词/1 demo。
 - 登录 200、demo 练习、知识库 360、重启数据保留；启动脚本 `scripts/start-local.ps1` 支持 3002。
 - 完整日志与失败修复见 [DOCKER.md](DOCKER.md)。
@@ -66,7 +67,7 @@
 ## M6 · 最终 QA
 
 - `pnpm typecheck` / `next lint` / `pnpm test`（28）/ `pnpm test:e2e`（5）/ `next build`（19/19）。
-- 最终 BUILD_ID `TrQD4Lyb26z7kUW1Yu8cM`；Docker 容器内 BUILD_ID `v4rLaIzKsdQJGosRln52L`。
+- 最终 BUILD_ID `ReLBpJ-nlkqQF8NnOd_5a`；Docker 容器内 BUILD_ID `-21Hg6SSBFK2SEqM3riUH`。
 - 11 页 ×1440/390 截图：`shots/v4-acceptance/`，无 console error、无横向溢出。
 - 文档：V4_AUDIT、V4_CHANGELOG、VOICE、THEME、CONCEPTS、DOCKER、README、TEST_PLAN。
 

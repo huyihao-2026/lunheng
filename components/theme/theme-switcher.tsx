@@ -244,7 +244,7 @@ export function ThemeSwitcher() {
                         onClick={() => setMode(mode === "auto" ? "fixed" : "auto")}
                         aria-pressed={mode === "auto"}
                         className={cn("theme-chip", mode === "auto" && "theme-chip-active")}
-                        title="05–11 疏雨 · 11–17 纯白 · 17–21 暖砂 · 21–05 竹影"
+                        title="05–11 疏雨 · 11–17 墨白 · 17–21 暖砂 · 21–05 竹影"
                       >
                         <Sparkles className="h-3.5 w-3.5" /> 跟随时间
                       </button>

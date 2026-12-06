@@ -44,7 +44,7 @@ V4 只修真实问题，不重写项目：
 
 1. **语音可听可见**：录音状态机、实时计时/音量/文件大小、停止后原生回放、失败自动转文字；Web Speech 不可用时明确降级，服务端 `/api/asr` 可选 Whisper，音频不落盘。
 2. **全站字号**：正文/按钮/输入 ≥16px；`text-[13px]` / `14px` 清零，12px 只保留品牌标签；660+ 处字号统一。
-3. **主题面板一屏 10 个**：464×640 单列、40px 行高、无内部滚动；滚轮每次切一个且不滚面板；移动底部 sheet。
+3. **主题面板一屏 10 个**：默认「墨白」（暖灰纸底 `#E5E4E1`、墨色字 `#25231F`，非纯黑纯白）；464×640 单列、40px 行高、无内部滚动；滚轮每次切一个且不滚面板；移动底部 sheet。
 4. **隐藏 BUG**：`/settings` 重定向、导出原生 `<a>`、面包屑「今日」、模拟标题去重、训练话题页补 Tab、所有标签矩阵可达。
 5. **概念库 360**：7 类 52/52/52/52/52/50/50，60 篇深度 + 300 张速览；seed 幂等校验 slug/title/来源；全站数字动态。
 6. **Docker 真跑**：`lunheng:v4` 在 Docker 29.10.1 上 build/up/restart，容器 healthy、自动播种 360、登录 200、重启数据保留。
@@ -133,7 +133,7 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-V4 已在 Docker Engine 29.10.1 上真实 `build` / `up` / `restart`：镜像 `lunheng:v4`（ID `a64d83cc098e`）healthy，容器内自动 `db push` + 空库播种 360 概念，登录页 HTTP 200，重启后数据保留。完整构建日志、镜像 ID、健康检查与失败修复见 [DOCKER.md](docs/DOCKER.md)。
+V4 已在 Docker Engine 29.10.1 上真实 `build` / `up` / `restart`：镜像 `lunheng:v4`（ID `b4ed821a7d52`）healthy，容器内自动 `db push` + 空库播种 360 概念，登录页 HTTP 200，重启后数据保留。完整构建日志、镜像 ID、健康检查与失败修复见 [DOCKER.md](docs/DOCKER.md)。
 
 ## 五、测试与验收
 

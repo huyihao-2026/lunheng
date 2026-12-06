@@ -191,7 +191,7 @@ export default async function KnowledgePage({
                         </h2>
                         {!concept.reviewed ? <Badge tone="accent">自建</Badge> : null}
                       </div>
-                      <p className="mt-1 line-clamp-2 text-[16px] leading-6 text-muted">{concept.oneLiner}</p>
+                      <p className="mt-1 line-clamp-1 text-[16px] leading-6 text-muted">{concept.oneLiner}</p>
                     </div>
 
                     <div className="flex min-w-0 items-end justify-between gap-3 overflow-hidden md:flex-col md:items-end md:gap-2">

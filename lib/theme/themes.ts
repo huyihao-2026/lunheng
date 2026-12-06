@@ -29,13 +29,13 @@ export type ThemeDefinition = {
 export const THEMES: ThemeDefinition[] = [
   {
     id: "mono",
-    name: "纯白",
-    en: "PURE WHITE",
+    name: "墨白",
+    en: "INK WHITE",
     kind: "plain",
     tone: "light",
-    accent: "#222222",
-    swatch: ["#FFFFFF", "#111111"],
-    note: "默认。纯白底、黑字，接近系统浅色外观。",
+    accent: "#26231F",
+    swatch: ["#E5E4E1", "#25231F"],
+    note: "默认。暖灰纸底、墨色字，不是纯黑纯白。",
   },
   {
     id: "warm",
