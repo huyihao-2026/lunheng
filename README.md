@@ -2,7 +2,7 @@
 
 > 不是多练，而是练对。一个把「读一个概念 → 合上笔记 → 用自己的话讲一遍 → 逐句复盘」做成 15 分钟闭环的 AI 逻辑表达训练场。
 
-论衡面向大学生与求职者：用 128 个政治哲学 / 逻辑 / 经济 / 心理 / 社会 / 语言 / 英语概念作为「思考的把手」，通过**精讲、复述、复盘**三段式训练，把「脑子里好像懂」变成「嘴上说得清」。
+论衡面向大学生与求职者：用 360 个政治哲学 / 逻辑 / 经济 / 心理 / 社会 / 语言 / 英语概念作为「思考的把手」，通过**精讲、复述、复盘**三段式训练，把「脑子里好像懂」变成「嘴上说得清」。
 
 - 竞赛：传智杯国赛 · 应用赛道
 - 技术：Next.js 15 App Router + React 19 + TypeScript strict + Tailwind 3.4 + Prisma 6 / SQLite
@@ -38,6 +38,19 @@ pnpm dev
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
+## 一点四、V4：可听、可读、可部署
+
+V4 只修真实问题，不重写项目：
+
+1. **语音可听可见**：录音状态机、实时计时/音量/文件大小、停止后原生回放、失败自动转文字；Web Speech 不可用时明确降级，服务端 `/api/asr` 可选 Whisper，音频不落盘。
+2. **全站字号**：正文/按钮/输入 ≥16px；`text-[13px]` / `14px` 清零，12px 只保留品牌标签；660+ 处字号统一。
+3. **主题面板一屏 10 个**：464×640 单列、40px 行高、无内部滚动；滚轮每次切一个且不滚面板；移动底部 sheet。
+4. **隐藏 BUG**：`/settings` 重定向、导出原生 `<a>`、面包屑「今日」、模拟标题去重、训练话题页补 Tab、所有标签矩阵可达。
+5. **概念库 360**：7 类 52/52/52/52/52/50/50，60 篇深度 + 300 张速览；seed 幂等校验 slug/title/来源；全站数字动态。
+6. **Docker 真跑**：`lunheng:v4` 在 Docker 29.10.1 上 build/up/restart，容器 healthy、自动播种 360、登录 200、重启数据保留。
+
+详见 [V4_AUDIT.md](docs/V4_AUDIT.md)、[V4_CHANGELOG.md](docs/V4_CHANGELOG.md)、[VOICE.md](docs/VOICE.md)、[THEME.md](docs/THEME.md)、[CONCEPTS.md](docs/CONCEPTS.md)、[DOCKER.md](docs/DOCKER.md)。
+
 ## 一点五、V3：纯白、字号与可直接体验的演示
 
 V3 在 V2 基础上做十项改造（全部为增量，未重写路由、数据模型与训练闭环）：
@@ -50,7 +63,7 @@ V3 在 V2 基础上做十项改造（全部为增量，未重写路由、数据�
 6. **导航改名**：「练习」→「今日」，路由仍 `/practice`，移动 TabBar 同步。
 7. **删「第 49 周」**：今日页小标签只留 `星期 · 月/日`，`isoWeek` 一并删除。
 8. **头像上传**：`User.avatarUrl`（data URL，≤120KB），客户端 320×320 居中裁切 + 0.82→0.5 渐进压缩；支持预览、保存、移除、刷新保持。
-9. **主题面板单列全宽**：440px、每行 48px 缩略图 + 名称/说明/勾选，滚轮循环换主题（280ms 节流）、↑↓ 键选择、Esc 关闭并回焦，选择后面板保持打开。
+9. **主题面板一屏全见**：464px 宽、40px 行高、10 个主题无需内部滚动；滚轮 260ms 节流一次一档，↑↓ 键选择，Esc 关闭并回焦；移动端底部 sheet，选择后面板保持打开。
 10. **交互反馈**：按钮 `loading`/`aria-busy`、表单提交态、骨架屏（练习/知识库/排行/词表）、`error.tsx`、`not-found.tsx`、hover 抬升与 press 下沉、`prefers-reduced-motion` 降级。
 
 详见 [V3_CHANGELOG.md](docs/V3_CHANGELOG.md)、[UI_V3.md](docs/UI_V3.md)、[DOCKER.md](docs/DOCKER.md)。
@@ -72,13 +85,13 @@ V2 在不重写功能的前提下完成五件事（默认主题在 V3 已改为�
 | 模块 | 路由 | 关键体验 |
 |---|---|---|
 | 练习首页 | `/practice` | 今日概念、15 分钟三段说明、周进度、连续打卡、近 7 天表达指标 |
-| 训练入口 | `/training` | 24 篇深度精讲 + 104 张速览卡、分类筛选、待复习、随机话题入口 |
+| 训练入口 | `/training` | 60 篇深度精讲 + 300 张速览卡、分类筛选、待复习、随机话题入口 |
 | 概念训练 | `/training/[conceptId]` | 15 分钟精讲 → 笔记自动保存 → 3–5 分钟复述（录音/文字）→ 生成报告 |
 | 随机话题 | `/training/topic` | 30 秒准备 + 3 分钟陈述、四格表达脚手架、边讲边点亮、AI 观察 |
 | 模拟面试 | `/simulation` | 8 个场景、3 轮追问、压力面打断、SSE 流式回复、实时评分、面试复盘 |
 | 英语词汇 | `/english/vocabulary` | 20 词/组、三档自评 + SM-2、记忆保持、易错词、当堂小测 |
 | 英语跟读 | `/english/shadowing` | 12 句、音素诊断、中式表达修正、重音波形、跟读评分 |
-| 知识库 | `/knowledge` | 128 概念、分类/排序、概念图谱、RAG 问答（带引用）、笔记导入、自建概念 |
+| 知识库 | `/knowledge` | 360 概念、分类/排序、概念图谱、RAG 问答（带引用）、笔记导入、自建概念 |
 | 排行榜 | `/leaderboard` | 全量/好友/同水平、TOP8 + 我的附近、连续打卡、周对比、AI 观察 |
 | 个人资料 | `/profile` | 基本信息、学习设置、徽章、导出学习记录 |
 | 复盘报告 | `/sessions/[id]` | 概念/话题/面试三套报告：分数、四维、问题清单、逐句改写、下次只改一件事 |
@@ -101,7 +114,7 @@ pnpm build          # prisma generate + next build
 pnpm start          # 生产启动（需先 build）
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # next lint
-pnpm test           # Vitest 单元测试（19 项）
+pnpm test           # Vitest 单元测试（28 项）
 pnpm test:e2e       # Playwright 端到端（5 条，使用本机 Chrome）
 pnpm db:seed        # 官方内容 + Demo 账号
 pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
@@ -120,7 +133,7 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-> **本机限制如实记录**：本机为 Windows 家庭环境、当前账户非管理员且 WSL2 未启用，`winget install Docker.DockerDesktop` 因无法弹 UAC 以 `4294967291` 失败，`wsl --install` 与 `dism` 均被拒（`Error: 740`）。因此 Docker 镜像**未在本机实跑**，已用等价的容器路径验证（独立数据目录 + `prisma db push` + entrypoint 脚本 + `next start` 生产模式）。完整证据、复现命令与管理员侧步骤见 [DOCKER.md](docs/DOCKER.md)。
+V4 已在 Docker Engine 29.10.1 上真实 `build` / `up` / `restart`：镜像 `lunheng:v4`（ID `a64d83cc098e`）healthy，容器内自动 `db push` + 空库播种 360 概念，登录页 HTTP 200，重启后数据保留。完整构建日志、镜像 ID、健康检查与失败修复见 [DOCKER.md](docs/DOCKER.md)。
 
 ## 五、测试与验收
 
@@ -137,7 +150,7 @@ app/                 App Router 页面与 API
 components/          UI 基元、导航、Logo、Avatar
 features/            按领域组织的交互与 server actions
 lib/                 db / auth / evaluation / rag / simulation / queries / srs
-prisma/              schema + seed + seed-data（128 概念等）
+prisma/              schema + seed + seed-data（360 概念等）
 tests/               单元 + E2E
 docs/                设计、架构、AI、API、测试、演示、决策、内容来源、竞赛映射
 public/fonts/        自托管 Noto Serif SC / Noto Sans SC
@@ -160,6 +173,11 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [V2_DECISIONS.md](docs/V2_DECISIONS.md) — 主题/数据/空态的关键取舍
 - [V3_CHANGELOG.md](docs/V3_CHANGELOG.md) — V3 十项改造、里程碑、验证数据与剩余风险
 - [UI_V3.md](docs/UI_V3.md) — V3 设计规范：纯白 token、字号、玻璃、布局、面板交互
+- [V4_AUDIT.md](docs/V4_AUDIT.md) — V4 审计、六类问题根因与验收结果
+- [V4_CHANGELOG.md](docs/V4_CHANGELOG.md) — V4 M0–M6 改动与提交
+- [VOICE.md](docs/VOICE.md) — 录音状态机、转写降级与 ASR 接口
+- [THEME.md](docs/THEME.md) — 10 主题、token、面板与自定义底图
+- [CONCEPTS.md](docs/CONCEPTS.md) — 360 概念库结构与校验
 - [DOCKER.md](docs/DOCKER.md) — 镜像结构、真实构建/启动记录、健康检查与复现命令
 - [DATA.md](docs/DATA.md) — 官方内容、演示赛季与重置方式
 

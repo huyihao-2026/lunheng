@@ -10,8 +10,9 @@
 | Docker CLI | `C:\Program Files\Docker\Docker\resources\bin\docker.exe` |
 | Compose 项目名 | `lunheng` |
 | 镜像 | `lunheng:v4` |
-| 镜像 ID | `dab5e9fa3067` |
-| 镜像大小 | 1.83 GB |
+| 镜像 ID | `a64d83cc098e`（完整 manifest `sha256:a64d83cc098e...8fc84b1b0`） |
+| 体积 | 1.83 GB |
+| 容器构建 ID | `v4rLaIzKsdQJGosRln52L` |
 | 容器 | `lunheng`，`healthy`，`0.0.0.0:3000->3000/tcp` |
 | 数据卷 | `lunheng_lunheng-data` → `/app/data` |
 
@@ -26,9 +27,9 @@ docker compose build --progress plain
 实测日志（`shots/v4-acceptance/docker-build.log`）：
 
 ```text
-#16 49.71  ✓ Compiled successfully in 16.2s
+#16 58.50  ✓ Compiled successfully in 18.2s
 #31 naming to docker.io/library/lunheng:v4 done
-#31 DONE 48.7s
+#31 DONE 51.2s
  Image lunheng:v4 Built
 ```
 
@@ -52,8 +53,8 @@ docker compose logs --tail 40
 实测：
 
 ```text
-NAME      IMAGE        STATUS                   PORTS
-lunheng   lunheng:v4   Up 8 seconds (healthy)   0.0.0.0:3000->3000/tcp
+NAME      IMAGE        STATUS                    PORTS
+lunheng   lunheng:v4   Up 12 seconds (healthy)   0.0.0.0:3000->3000/tcp
 ```
 
 容器首次启动会自动：
@@ -80,7 +81,7 @@ lunheng   lunheng:v4   Up 8 seconds (healthy)   0.0.0.0:3000->3000/tcp
 
 ## 页面验证
 
-- `GET http://localhost:3000/login` → **200**（23,259 bytes）。
+- `GET http://localhost:3000/login` → **200**（24,519 bytes）。
 - 演示账号登录 → `/practice`，练习首页正常，无 console error。
 - `/knowledge` 显示 **360 个概念**，无 console error。
 - 截图：`shots/v4-acceptance/v4-docker-login.png`、`v4-docker-practice.png`、`v4-docker-knowledge.png`。
@@ -101,7 +102,7 @@ lunheng   lunheng:v4   Up 10 seconds (healthy)
 login after restart: 200
 ```
 
-`docker compose down` 保留命名卷；只有 `docker compose down -v` 才删除数据。本次为验证首次播种，使用过 `down -v` 清空旧 V3 数据。
+`docker compose down` 保留命名卷；只有 `docker compose down -v` 才删除数据。本次为验证首次播种，使用过 `down -v` 清空旧 V3 数据。M6 最终重建镜像后再次 `up -d`，复用同一命名卷，容器仍 healthy，计数保持 360/1/120。
 
 ## 本机非 Docker 启动
 

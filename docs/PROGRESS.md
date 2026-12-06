@@ -1,99 +1,83 @@
 # 论衡 · 进度与验收状态
 
-> 更新时间：2026-12-05（Asia/Shanghai）
-> 状态：V1 完成；V2（纯白玻璃 / 10 主题 / CET4-6 / 真实空态 / 演示赛季隔离）完成；Docker 已于 2026-12-06 真实构建并启动，容器 healthy。
+> 更新时间：2026-12-06（Asia/Shanghai）
+> 状态：V4 完成；V1–V3 保留为历史阶段。
 
 ## 1. 里程碑
 
-| 里程碑 | 内容 | 状态 | 证据 |
+| 阶段 | 内容 | 状态 | 证据 |
 |---|---|---|---|
-| M0 | 工程、设计系统、导航、认证、Prisma、Demo seed、AI provider | ✅ | `pnpm build`；`/login`；seed 计数 |
-| M1 | 练习首页、精讲、笔记、复述、评测、报告 | ✅ | `/practice`、`/training/procedural-justice`、`/sessions/s_demo_report` |
-| M2 | 训练入口、随机话题、模拟面试、SSE、三种报告 | ✅ | `/training`、`/training/topic`、`/simulation`、`/sessions/[id]` |
-| M3 | 知识库、RAG、引用、笔记导入、自建概念 | ✅ | `/knowledge`、`/knowledge/import`、`/knowledge/new` |
-| M4 | 英语词汇、SM-2、跟读、音素/中式修正 | ✅ | `/english/vocabulary`、`/english/shadowing` |
-| M5 | 排行榜、资料、徽章、导出、onboarding | ✅ | `/leaderboard`、`/profile`、`/onboarding` |
-| M6 | 测试、Docker、文档、响应式、最终验收 | ✅ | 19 单测 + 5 E2E + 18/18 build + 响应式；Docker `lunheng:v3` 容器 healthy、`/login` 200、Demo 直进 `/practice` |
-| V2 M1 | 纯白变量层、10 主题、顶栏切换、时间/随机、上传 | ✅ | `shots/v2/theme-*`；`theme-mode-shot.mjs` |
-| V2 M2 | 模拟/知识库单列、壳层玻璃、移动端 | ✅ | `shots/v2/final/{simulation,knowledge}-{1440,390}.png` |
-| V2 M3 | CET4/CET6、组数/词数、onboarding/profile 自定义 | ✅ | `shots/onboarding-*`、`vocabulary-1440.png` |
-| V2 M4 | 440 演示隔离、未上榜、真实观察 | ✅ | `shots/v2/after/leaderboard-1440.png` |
-| V2 M5 | 新用户全站空态 | ✅ | `shots/v2/after/*` |
-| V2 M6 | V2 测试、文档、截图、Git | ✅ | 19 单测 + 5 E2E + 18/18 build；`docs/V2_AUDIT.md` §8 |
+| V1 M0 | 工程、设计系统、导航、认证、Prisma、Demo seed、AI provider | ✅ | `next build`、`/login`、seed 计数 |
+| V1 M1 | 练习首页、精讲、笔记、复述、评测、报告 | ✅ | `/practice`、`/training/procedural-justice`、`/sessions/s_demo_report` |
+| V1 M2 | 训练入口、随机话题、模拟面试、SSE、三种报告 | ✅ | `/training`、`/training/topic`、`/simulation`、`/sessions/[id]` |
+| V1 M3 | 知识库、RAG、引用、笔记导入、自建概念 | ✅ | `/knowledge`、`/knowledge/import`、`/knowledge/new` |
+| V1 M4 | 英语词汇、SM-2、跟读、音素、中式修正 | ✅ | `/english/vocabulary`、`/english/shadowing` |
+| V1 M5 | 排行、资料、徽章、导出、onboarding | ✅ | `/leaderboard`、`/profile`、`/onboarding` |
+| V2 M1–M6 | 墨白玻璃、10 主题、CET4/6、演示赛季、真实空态 | ✅ | `docs/V2_AUDIT.md`、`shots/v2/` |
+| V3 M1–M6 | 纯白主题、字号体系、头像、主题面板、容器路径 | ✅ | `docs/V3_CHANGELOG.md`、`shots/v3/` |
+| V4 M0 | 审计 V3 基线、保留路由修复 | ✅ | `docs/V4_AUDIT.md`、`938cf9e` |
+| V4 M1 | 语音状态机、录音回放、ASR 兜底 | ✅ | `docs/VOICE.md`、`da65815` |
+| V4 M2 | 全站 16px、主题面板 10 项一屏 | ✅ | `docs/THEME.md`、`3f33f7a` |
+| V4 M3 | 隐藏 BUG、路由/标签矩阵 | ✅ | `d8792e2`、`shots/v4-acceptance/` |
+| V4 M4 | 概念库 360（60 deep + 300 brief） | ✅ | `docs/CONCEPTS.md`、`ad22d9d` |
+| V4 M5 | Docker 真实 build/up/restart | ✅ | `docs/DOCKER.md`、`7c9ed45` |
+| V4 M6 | 最终 QA、文档、Git | 🟡 文档/提交收尾中 | 本文件 |
 
 ## 2. 关键数字
 
-- 概念 128；深度 24；速览 104；话题 30；场景 8；词 120（CET4 60 / CET6 60）；演示用户 440（仅 demo 会话可见）。
-- Demo 演示账号01：Lv.7、812 分、第 128 名、连续 12 天、7/24 徽章、11 条已完成训练 + 模拟记录。
-- 报告样例：82 / B+；四维 86/88/74/80；停顿 14；就是×17；236 字/分；与上次 +6。
-- 话题报告：81 / B；84/71/90/80。
-- 模拟报告：71 / C+；雷达五项；逐轮追问；同场景再面。
-- 构建：18/18 静态页面；V2 BUILD_ID `Fu0xKC5MKMijYnsv0A3_s`。
-- 测试：Vitest 19 passed；Playwright 5 passed（smoke 2 + V2 3）。
-
-## 3. 已验收清单
-
-- [x] 零 Key 注册 → onboarding → 练习 → 精讲 → 复述（文字）→ 报告。
-- [x] 报告「存入知识库」→ 知识库可见 → 提问命中引用。
-- [x] 话题 30 秒准备 / 3 分钟 / 报告；不计连续。
-- [x] 模拟 SSE 追问 / 实时评分 / 结束 → 面试报告。
-- [x] 英语词汇 SM-2 / 小测；跟读文字输入 → 评分。
-- [x] 知识库导入笔记、切块、自建概念。
-- [x] 排行全部/好友/同水平；资料修改；导出 JSON。
-- [x] 未登录拦截；报告 404；导出 Markdown。
-- [x] 生产 build + start；字体自托管，不访问 Google。
-- [x] 1440/1024/768/390 截图；1024 导航不竖排。
-- [x] V2：默认纯白、10 主题、跟随时间/随机、上传 IndexedDB 回读、移动面板。
-- [x] V2：新用户练习「今天还没开始/暂无趋势」、排行「未上榜」、知识库 0/空图谱、英语 CET4 第1组 0、跟读「待录音」。
-- [x] V2：CET4/CET6 60/60 词书；组数自动、每组词数 5–50；onboarding/profile 自定义分钟与 HH:mm。
-- [x] V2：模拟/知识库单列，1440 与 390 无横向滚动。
-- [x] V2：demo 440 演示赛季 banner；普通用户永不显示演示榜。
-
-## 4. 截图索引（`shots/`）
-
-| 页面 | 文件 |
+| 项 | 值 |
 |---|---|
-| 落地页 | `landing.png`、`landing-prod.png` |
-| 登录 | `login.png` |
-| 练习 | `practice.png`、`practice-2.png`、`resp-practice-{390,768,1024}.png` |
-| 训练入口 | `training-index.png` |
-| 精讲 | `training-read.png` |
-| 复述 | `training-record.png` |
-| 概念报告 | `report.png`、`report-new.png` |
-| 话题 | `topic-preview.png`、`topic-report.png` |
-| 模拟 | `simulation-setup.png`、`simulation-room.png`、`simulation-room-2.png`、`simulation-report.png` |
-| 英语 | `english-vocabulary.png`、`english-shadowing.png`、`english-shadowing-score.png` |
-| 知识库 | `knowledge.png`、`knowledge-detail.png`、`knowledge-ask.png`、`knowledge-import.png`、`knowledge-new.png`、`knowledge-note-detail.png`、`knowledge-note-ask.png`、`knowledge-custom.png` |
-| 排行 | `leaderboard.png`、`resp-leaderboard-390.png` |
-| 资料 | `profile.png` |
-| onboarding | `onboarding-1/2/3.png` |
-| V2 主题矩阵 | `shots/v2/theme-{mono,warm,cool,bamboo,mist,cinnabar,forest,mountain,blossom,clear}.png`、`theme-panel.png`、`theme-mobile.png`、`theme-upload.png` |
-| V2 新用户空态 | `shots/v2/after/{practice,english,leaderboard,knowledge,profile,training,simulation}-{1440,390}.png` |
-| V2 demo 全页 | `shots/v2/final/{practice,vocabulary,shadowing,concept,training,topic,simulation,knowledge,leaderboard,profile,report}-{1440,390}.png` |
-| V2 审计基线 | `shots/v2/before/*.png` |
+| 概念 | 360（7 类 52/52/52/52/52/50/50） |
+| 深度精讲 / 速览 | 60 / 300 |
+| 话题 / 面试场景 | 30 / 8 |
+| 英语词 | 120（CET4 60 / CET6 60） |
+| Demo 训练记录 | 12 条（11 条已完成的训练/英语 + 报告） |
+| Demo 排行 | 第 128 名，812 分，连续 12 天 |
+| 演示赛季 | 440 位，仅 demo 会话可见 |
+| 页面 | 19/19 静态/动态路由 |
+| 单元测试 | 28 |
+| E2E | 5 |
+| 构建 | `TrQD4Lyb26z7kUW1Yu8cM` |
+| Docker | `lunheng:v4`，`a64d83cc098e`，healthy |
+
+## 3. V4 验收证据
+
+- 字号：661 处 16px；12px 仅品牌标签；`text-[13px]/14px` 为 0。
+- 主题：桌面 464×640、10 行全可见、无内部滚动；移动 390×676 sheet；滚轮一次一个。
+- 语音：fake mic 4s、63KB、blob 回放、停止后转文字、提交报告；`/api/asr` 401/未配置降级。
+- 路由矩阵：18 页 200/307，console/pageerror/404 = 0；标签矩阵通过。
+- 新用户：排行未上榜、知识库 0/空图谱、英语 CET4 第 1 组 0、练习「今天还没开始」。
+- Docker：build 51.2s、healthy 12s、seed 360、登录 200、restart 数据保留。
+
+## 4. 截图索引
+
+| 内容 | 路径 |
+|---|---|
+| V4 11 页 1440 | `shots/v4-acceptance/{practice,training,topic,concept,simulation,vocabulary,shadowing,knowledge,leaderboard,profile,report}-1440.png` |
+| V4 11 页 390 | `...-390.png` |
+| V4 主题面板 | `theme-panel-1440.png`、`theme-panel-390.png`、`theme-panel-wheel.png` |
+| V4 语音 | `voice-recording-1440.png`、`voice-recorded-1440.png` |
+| V4 Docker | `v4-docker-login.png`、`v4-docker-practice.png`、`v4-docker-knowledge.png` |
+| V2 主题矩阵 | `shots/v2/theme-*` |
+| V2 改版前 | `shots/v2/before/*` |
 
 ## 5. 已知问题与边界
 
 | 问题 | 影响 | 处理 |
 |---|---|---|
-| `pnpm` 包装命令 exit 1（ignored builds） | 输出仍成功，易误判 | README/TEST_PLAN 说明；以内部命令输出为准 |
-| Docker 未本机实跑 | 不能声称容器已验证 | Dockerfile 按普通 build 编写；文档明确待复验 |
-| 真实麦克风未自动化 | E2E 用文字输入 | 录音链路需真机 Chrome 手工验证 |
-| 跟读评分为文本/时长近似 | 不是声学评分 | UI 与文档明示 |
-| RAG mock embedding 语义弱 | 长笔记召回依赖关键词 | 有 Key 可替换 embedding |
-| 排行分数为 seed 设定 | 不是实时加权计算 | 文案/文档标注演示数据 |
-| 练习首页「今日只练」CTA 在当天已完成时仍可再练 | 产品允许重练，但与「只练一次」略冲突 | 可改为「再练一次」；当前不阻塞 |
-| 报告页较长，1600×1000 需滚动 | 视觉验收接受 | 关键信息首屏；细节下滚 |
-| 浅色底图顶部小字对比一般 | mist/cinnabar/blossom 极亮区域 | 已加 380px scrim；正文与顶栏对比达标 |
-| 主题上传依赖 IndexedDB | 浏览器禁用时仅当前会话有效 | UI 明确提示「浏览器未允许本地保存」 |
-| 440 演示学员仍是 seed | 不是实时排行数据 | 仅在 demo 会话显示，普通用户看不到 |
+| pnpm 包装命令 exit 1（ignored builds） | 输出仍成功，易误判 | README/TEST_PLAN 说明，以内部命令输出为准 |
+| 真实麦克风未覆盖所有浏览器 | Web Speech 可用性差异 | 录音一定保留 + 文字一定可输入；fake mic 自动化 |
+| Whisper/真实模型无 Key | 未跑真实转写/模型 | 401、未配置、mock 路径已测；文档明示 |
+| 360 概念 AI 辅助撰写 | 学术表述需复核 | 结构/来源/重复校验；抽检建议 |
+| Docker 镜像 1.83GB | 体积偏大 | 优先离线可运行；后续可多阶段瘦身 |
+| 排行分数为 seed 设定 | 非实时加权 | 文案/文档标注演示数据；普通用户看不到 440 |
+| 主题上传只存本机 | 换设备不同步 | UI 说明「只存本机」 |
+| 报告页较长 | 1600×1000 需滚动 | 关键信息首屏，细节下滚 |
 
 ## 6. 下一步（若有更多时间）
 
-1. Docker 实跑 + 截图；`docker compose exec app pnpm db:seed`。
-2. 真机麦克风/移动端安全区验证；push-to-talk。
-3. 真实模型链路：接入一个 Key 跑 Judge/Interviewer，记录 `AiCallLog`。
-4. 排行榜改为实时「连续×质量」加权，seed 只保留演示基线。
-5. 知识库 embedding 升级为真实向量；保留 0.55/0.45 混合。
-6. 报告页拆分组件、减少首屏高度；深色模式（当前明确不做）。
-7. V2.1：让排行榜从真实训练实时计算加权分；把 440 人改成可选「演示赛季」独立种子。
+1. 真实 Whisper/模型接入，记录 `AiCallLog`。
+2. 真机移动端安全区与 push-to-talk。
+3. 排行从真实训练实时计算；演示赛季独立种子。
+4. 多阶段 Docker 镜像瘦身。
+5. 概念库人工学术复核与引用补全。

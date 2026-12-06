@@ -25,7 +25,7 @@ test("演示账号可进入练习、报告、模拟、知识库与排行", async
   await expect(page.getByText("产品岗 · 压力面").first()).toBeVisible();
 
   await page.goto("/knowledge");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("128 个概念");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("360 个概念");
   await expect(page.getByText("程序正义").first()).toBeVisible();
 
   await page.goto("/leaderboard");

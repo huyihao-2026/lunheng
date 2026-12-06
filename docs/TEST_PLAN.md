@@ -1,29 +1,33 @@
-﻿# 论衡 · 测试计划与结果
+# 论衡 · 测试计划与结果（V4）
 
-> 原则：确定性优先。凡是能被单测锁住的（评测、切块、SM-2、跟读），不依赖浏览器；页面级用 Playwright 冒烟 + 截图人工比对。
+> 原则：确定性优先。凡是能被单测锁住的（评测、切块、SM-2、跟读、录音状态机），不依赖浏览器；页面级用 Playwright 冒烟 + 截图人工比对。
 
 ## 1. 范围
 
 | 层级 | 工具 | 覆盖 |
 |---|---|---|
-| 单元 | Vitest | 评测指标/评分/改写、RAG 切块、SM-2、跟读评分、Zod 校验 |
-| 端到端 | Playwright（本机 Chrome） | 登录、六个一级页面、报告、模拟、知识库、未登录拦截 |
-| 视觉 | 截图 + 人工比对 | 1440/1600、1024、768、390；10 张参考图逐页 |
+| 单元 | Vitest | 评测指标/评分/改写、RAG 切块、SM-2、跟读评分、Zod 校验、录音状态机 |
+| 端到端 | Playwright（本机 Chrome） | 登录、六个一级页面、报告、模拟、知识库、新用户空态、主题、390 滚动 |
+| 视觉 | 截图 + 人工比对 | V4 11 页 × 1440/390、主题面板、语音录音态、Docker 页面 |
 | 构建 | `next build` | 类型、静态生成、路由、字体自托管 |
-| 数据 | `prisma db push` + seed | 128/24/30/8/100/440 计数与分类 |
+| 数据 | `prisma db push` + seed | 360/60/30/8/120、7 类 52×5+50×2、slug/title/source 校验 |
+| 容器 | Docker 29.10.1 | build、up、healthy、播种、登录 200、restart 持久化 |
 
 ## 2. 命令
 
 ```bash
 pnpm typecheck
+pnpm lint
 pnpm test
 pnpm test:e2e
 pnpm build
+pnpm db:seed
+pnpm db:seed:demo
 ```
 
 当前环境注：pnpm 包装命令可能以 exit 1 结束（`ERR_PNPM_IGNORED_BUILDS` 提示），但内部命令实际通过；以输出为准。
 
-## 3. 单元测试（19 项）
+## 3. 单元测试（28 项，5 文件）
 
 `tests/unit/evaluation.test.ts`（5）
 
@@ -56,7 +60,19 @@ pnpm build
 5. 注册邮箱/密码 Zod 规则。
 6. 登录错误密码拒绝。
 
-结果：**19 passed**。
+`tests/unit/voice.test.ts`（9）
+
+1. idle → requesting → recording → stopping → recorded。
+2. 权限拒绝 → error/permission + 可重试。
+3. 无设备 / 设备占用分类。
+4. 浏览器无实时转写 → unsupported，不阻塞录音。
+5. no-speech 不是 fatal。
+6. not-allowed / network 是 fatal，但录音继续。
+7. 停止会先 finalize 再 final。
+8. 重录保留新 blob、释放旧 URL。
+9. formatBytes 0 / 63KB / 2.5MB。
+
+结果：**28 passed**。
 
 ## 4. E2E（5 条）
 
@@ -67,7 +83,7 @@ pnpm build
    - 点击「开始这 15 分钟」→ `/training/[conceptId]`
    - 直接访问 `/sessions/s_demo_report`，断言 82/B+ 与「下次只改一件事」
    - `/simulation` → 断言场景卡 → 进入房间
-   - `/knowledge` → 断言 128 个概念 → `/leaderboard` → 断言第 128 名 → `/profile` → 断言演示账号01
+   - `/knowledge` → 断言 **360 个概念** → `/leaderboard` → 断言第 128 名 → `/profile` → 断言演示账号01
 2. **未登录拦截**
    - 访问 `/practice` → 重定向 `/login?next=/practice`
 
@@ -77,48 +93,58 @@ pnpm build
 4. **主题持久化**：选择竹影 → html `data-theme=bamboo`/`data-tone=dark` → 刷新后保持。
 5. **390 无横向滚动**：practice / vocabulary / knowledge / leaderboard 的 `scrollWidth <= clientWidth`。
 
-结果：**5 passed (11.5s)**，无 console error。
+结果：**5 passed (17.8s)**，无 console error。日志 `shots/v4-acceptance/e2e-m6.log`。
 
 ## 5. 画面与响应式
 
 | 宽度 | 检查 | 结果 |
 |---|---|---|
 | 1600×1000 | 10 张参考图逐页 | 通过；01/05 按文字修正（15 分钟、话题归训练） |
-| 1440×900 | 登录/练习/报告/模拟/知识库/排行/资料/onboarding | 通过 |
+| 1440×900 | 登录/练习/训练/精讲/话题/模拟/词汇/跟读/知识库/排行/资料/报告 | 通过 |
 | 1024×900 | 导航改底部 tab，内容单列 | 通过（修复中文导航竖排） |
 | 768×1000 | 卡片完整、底部 tab | 通过 |
 | 390×844 | 单列、标题/CTA 可读、知识库概念优先 | 通过 |
-| 1440×900（V2） | 10 套主题 + 练习/英语/阅读/话题/模拟/知识库/排行/资料/报告 | 通过，无横向滚动 |
-| 390×844（V2） | 新用户空态、主题底部 sheet、概念优先、底栏不遮挡 | 通过 |
+| V4 1440/390 | 11 页 ×2；`scrollWidth <= innerWidth`、无 <16px 正文、console 0 | 通过 |
+| 主题面板 | 桌面 464×640 十行一屏；移动 390×676 sheet | 通过 |
+| 语音 | fake mic 录音 4s、63KB、回放 blob、文字提交报告 | 通过 |
+| Docker | 登录 200、练习/知识库 360、console 0 | 通过 |
 
-截图在 `shots/v2/`：`final/` 为 12 页 1440/390，`theme-*` 为 10 主题，`before/` 为改版前审计，`after/` 为新用户空态。
+截图：
+- `shots/v4-acceptance/`：V4 11 页 1440/390、主题面板、语音、Docker。
+- `shots/v2/final/`：V2 12 页 1440/390、10 主题。
+- `shots/v2/before/`：V2 改版前审计。
 
 ## 6. 人工验收清单
 
 - [x] 零 Key 全流程：注册→onboarding→练习→精讲→复述（文字）→报告→存入知识库。
 - [x] 话题：30 秒准备→3 分钟→结束→报告；不计连续打卡。
 - [x] 模拟：开场→回答→SSE 追问→结束→面试报告（雷达/逐轮）。
-- [x] 英语：词汇三档→SM-2 回执；跟读文字输入→评分→下一句。
-- [x] 知识库：导入笔记→切块→提问→引用回跳；自建概念→详情。
-- [x] 排行：全部/好友/同水平；我的附近；周对比。
-- [x] 资料：改昵称/目标；导出 JSON；徽章。
-- [x] 报告导出 Markdown；404 兜底。
+- [x] 英语：CET4/CET6、组号/组大小、SM-2 回执；跟读默认第 1 句、未录音显示「待录音」。
+- [x] 知识库：360 概念、导入笔记→切块→提问→引用回跳；自建概念→详情。
+- [x] 排行：全部/好友/同水平；demo 演示赛季 banner；新用户未上榜。
+- [x] 资料：改昵称/目标级别/每日分钟/提醒/每组词数；导出 JSON；徽章。
+- [x] 报告导出 Markdown；404 兜底；`/settings` 307。
 - [x] 未登录访问受保护页跳登录。
-- [x] 生产 build + start；18/18 页面；字体不访问 Google。
+- [x] 生产 build + start；19/19 页面；字体不访问 Google。
+- [x] 语音：权限拒绝/不支持提示、录音计时/大小/回放、停止后转文字、ASR 401/未配置降级。
+- [x] Docker：build、up、healthy、播种、登录 200、restart 数据保留。
 
 ## 7. 已知缺口
 
-- 真实麦克风链路未在无头浏览器自动化；用手动文字输入覆盖业务闭环。录音代码路径需在有麦克风的 Chrome 手工验证。
+- 真实麦克风链路用 Chrome fake device 自动化；未在多种真机浏览器逐一验证 Web Speech 可用性。无 Web Speech 时按设计降级为「录音 + 手动文字」。
+- 真实 Whisper 调用未在 CI 覆盖（无 Key）；`/api/asr` 的 401、未配置、mock provider 路径已覆盖。
 - 真实模型调用未在 CI 覆盖（无 Key）；`provider.ts` 的 Zod 校验与回退逻辑靠代码审查。
-- Docker 构建未在本机执行（Windows 无 Docker Desktop）；Dockerfile 按普通 `next build` 编写，待有 Docker 环境复验。
-- 移动端只做截图验收，未做真机手势/安全区测试。
+- 移动端做截图验收，未做真机手势/安全区全矩阵测试。
 - RAG mock embedding 的语义泛化有限，长笔记召回依赖关键词。
+- Docker 镜像 1.83GB，未做多阶段瘦身。
 
 ## 8. 复验顺序
 
 ```bash
-pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:e2e
+docker compose build && docker compose up -d
 pnpm db:seed
+pnpm db:seed:demo
 ```
 
-若 `db:seed` 后截图，注意 demo 的今日场次/报告会回到种子状态（1 次报告、12 天连续、128 名）。
+若 `db:seed` 后截图，注意 demo 回到种子状态（11 次报告、12 天连续、128 名）。
