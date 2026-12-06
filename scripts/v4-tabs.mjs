@@ -47,7 +47,7 @@ await record("knowledge tabs + 分类 + 搜索", async () => {
   await page.waitForTimeout(300);
   await page.getByRole("link", { name: "最近复习" }).click();
   await page.waitForTimeout(300);
-  await page.getByRole("link", { name: "全部" }).click();
+  await page.getByRole("link", { name: "全部", exact: true }).first().click();
   await page.getByPlaceholder("搜索概念 / 原话").fill("程序");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(400);
