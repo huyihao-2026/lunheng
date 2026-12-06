@@ -10,9 +10,9 @@
 | Docker CLI | `C:\Program Files\Docker\Docker\resources\bin\docker.exe` |
 | Compose 项目名 | `lunheng` |
 | 镜像 | `lunheng:v4` |
-| 镜像 ID | `b4ed821a7d52`（完整 manifest `sha256:b4ed821a7d5216076de9e07ccdb3c391fe9fcdfea3d1651a8eb0d82706d6b736`） |
+| 镜像 ID | `e95d2fa607b7`（完整 manifest `sha256:e95d2fa607b7f8e255b0a6e5a901354142d9bb71c1eb4a1c6fc02b0e6265e44d`） |
 | 体积 | 1.83 GB |
-| 容器构建 ID | `-21Hg6SSBFK2SEqM3riUH` |
+| 容器构建 ID | `ifdwLyR4j0iLemYu-DQos` |
 | 容器 | `lunheng`，`healthy`，`0.0.0.0:3000->3000/tcp` |
 | 数据卷 | `lunheng_lunheng-data` → `/app/data` |
 
@@ -27,9 +27,9 @@ docker compose build --progress plain
 实测日志（`shots/v4-acceptance/docker-build.log`）：
 
 ```text
-#16 53.09  ✓ Compiled successfully in 18.0s
+#16 43.00  ✓ Compiled successfully in 20.3s
 #31 naming to docker.io/library/lunheng:v4 done
-#31 DONE 59.7s
+#31 DONE 49.2s
  Image lunheng:v4 Built
 ```
 

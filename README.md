@@ -133,7 +133,7 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-V4 已在 Docker Engine 29.10.1 上真实 `build` / `up` / `restart`：镜像 `lunheng:v4`（ID `b4ed821a7d52`）healthy，容器内自动 `db push` + 空库播种 360 概念，登录页 HTTP 200，重启后数据保留。完整构建日志、镜像 ID、健康检查与失败修复见 [DOCKER.md](docs/DOCKER.md)。
+V4 已在 Docker Engine 29.10.1 上真实 `build` / `up` / `restart`：镜像 `lunheng:v4`（ID `e95d2fa607b7`）healthy，容器内自动 `db push` + 空库播种 360 概念，登录页 HTTP 200，重启后数据保留。完整构建日志、镜像 ID、健康检查与失败修复见 [DOCKER.md](docs/DOCKER.md)。
 
 ## 五、测试与验收
 

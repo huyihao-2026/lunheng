@@ -37,8 +37,8 @@
 | 页面 | 19/19 静态/动态路由 |
 | 单元测试 | 28 |
 | E2E | 5 |
-| 构建 | `ReLBpJ-nlkqQF8NnOd_5a` |
-| Docker | `lunheng:v4`，`b4ed821a7d52`，healthy |
+| 构建 | `usjWcmS45yZmnTf-ZWEDz` |
+| Docker | `lunheng:v4`，`e95d2fa607b7`，healthy |
 
 ## 3. V4 验收证据
 
@@ -47,7 +47,7 @@
 - 语音：fake mic 4s、63KB、blob 回放、停止后转文字、提交报告；`/api/asr` 401/未配置降级。
 - 路由矩阵：18 页 200/307，console/pageerror/404 = 0；标签矩阵通过。
 - 新用户：排行未上榜、知识库 0/空图谱、英语 CET4 第 1 组 0、练习「今天还没开始」。
-- Docker：build 59.7s、healthy 12s、seed 360、登录 200、restart 数据保留。
+- Docker：build 49.2s、healthy 12s、seed 360、登录 200、restart 数据保留。
 
 ## 4. 截图索引
 

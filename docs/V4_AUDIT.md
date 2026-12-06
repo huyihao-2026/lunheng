@@ -111,7 +111,7 @@ scrollHeight 854 / clientHeight 530
 | 主题面板 | 464×640，10 行一屏、无内部滚动、40px 行高；移动 390×676 sheet；滚轮一次一个；10 主题截图 |
 | 隐藏 BUG | `/settings` 307、导出 200 attachment、面包屑「今日」、模拟标题去重、训练话题 tab 恢复、全路由/标签矩阵通过 |
 | 概念库 | 360 条、60 deep、7 类 52×5+50×2、slug/title/source 校验全绿；全站数字动态 |
-| Docker | `lunheng:v4` ID `b4ed821a7d52`，build 59.7s、healthy 12s、seed 360、登录 200、restart 数据保留 |
+| Docker | `lunheng:v4` ID `e95d2fa607b7`，build 49.2s、healthy 12s、seed 360、登录 200、restart 数据保留 |
 
 ## 5. 验证命令与结果
 
@@ -120,9 +120,9 @@ pnpm typecheck      ✓
 next lint           ✓ No ESLint warnings or errors
 pnpm test           ✓ 5 files / 28 tests
 pnpm test:e2e       ✓ 5 passed (17.8s)
-pnpm build          ✓ 19/19, BUILD_ID ReLBpJ-nlkqQF8NnOd_5a
+pnpm build          ✓ 19/19, BUILD_ID usjWcmS45yZmnTf-ZWEDz
 scripts/check-concepts.ts  ✓ 360/60/52...
-docker compose build ✓ lunheng:v4（容器内 BUILD_ID -21Hg6SSBFK2SEqM3riUH）
+docker compose build ✓ lunheng:v4（容器内 BUILD_ID ifdwLyR4j0iLemYu-DQos）
 docker compose up -d ✓ healthy
 ```
 

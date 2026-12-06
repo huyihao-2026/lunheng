@@ -62,7 +62,7 @@ export default async function LeaderboardPage({
       {data.isDemoSeason ? (
         <div className="flex items-start gap-2 rounded-inner border border-accent/25 bg-accent/10 px-4 py-2.5 text-[16px] leading-5 text-accent-deep">
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          演示赛季 · 以下 440 位为演示学员，仅用于功能展示，不构成真实排名。
+          演示赛季 · 以下 {data.total} 位为演示学员，仅用于功能展示，不构成真实排名。
         </div>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-5">
@@ -75,7 +75,8 @@ export default async function LeaderboardPage({
             <p className="max-w-[440px] pb-1 text-[16px] leading-5 text-muted">
               {ranked ? (
                 <>
-                  本周 {data.me.weeklyScore} 分 · 超过 {data.percentile}% 的学习者
+                  本周 {data.me.weeklyScore} 分
+                  {data.total > 1 ? ` · 超过 ${data.percentile}% 的学习者` : ""}
                   {data.gapToPrevious && data.gapToPrevious > 0 ? ` · 距上一位还差 ${data.gapToPrevious} 分` : " · 已在本组第一"}
                 </>
               ) : (
@@ -190,7 +191,7 @@ export default async function LeaderboardPage({
                 />
               ))}
             </div>
-            <div className="mt-3 flex items-center justify-between text-[16px] text-muted">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[16px] text-muted">
               <span>
                 近 21 天 · 完成 {data.monthDone} 天 · 中断 {21 - data.monthDone} 天
               </span>

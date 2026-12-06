@@ -57,7 +57,7 @@
 ## M5 · Docker 真实构建与运行
 
 - 修复 `docker compose` 项目名、entrypoint、Prisma openssl、bootstrap 空库播种。
-- `lunheng:v4` 镜像 ID `b4ed821a7d52`，1.83GB；build 59.7s（Next 18.0s），容器 healthy 12s。
+- `lunheng:v4` 镜像 ID `e95d2fa607b7`，1.83GB；build 49.2s（Next 20.3s），容器 healthy 12s。
 - 容器内 `db push` + seed：360 概念/60 deep/30 话题/8 场景/120 词/1 demo。
 - 登录 200、demo 练习、知识库 360、重启数据保留；启动脚本 `scripts/start-local.ps1` 支持 3002。
 - 完整日志与失败修复见 [DOCKER.md](DOCKER.md)。
@@ -67,7 +67,7 @@
 ## M6 · 最终 QA
 
 - `pnpm typecheck` / `next lint` / `pnpm test`（28）/ `pnpm test:e2e`（5）/ `next build`（19/19）。
-- 最终 BUILD_ID `ReLBpJ-nlkqQF8NnOd_5a`；Docker 容器内 BUILD_ID `-21Hg6SSBFK2SEqM3riUH`。
+- 最终 BUILD_ID `usjWcmS45yZmnTf-ZWEDz`；Docker 容器内 BUILD_ID `ifdwLyR4j0iLemYu-DQos`。
 - 11 页 ×1440/390 截图：`shots/v4-acceptance/`，无 console error、无横向溢出。
 - 文档：V4_AUDIT、V4_CHANGELOG、VOICE、THEME、CONCEPTS、DOCKER、README、TEST_PLAN。
 
