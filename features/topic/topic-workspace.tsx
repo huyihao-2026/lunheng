@@ -76,7 +76,7 @@ export function TopicWorkspace({
   }, [stage, statementStart]);
 
   const transcript = recorder.transcript;
-  const spoken = recorder.status === "recording" || recorder.status === "stopped";
+  const spoken = recorder.status === "recording" || recorder.status === "recorded";
   const durationSec = spoken
     ? Math.max(1, Math.round(recorder.elapsed))
     : Math.min(180, Math.max(25, Math.round(transcript.replace(/\s/g, "").length / 3.3)));

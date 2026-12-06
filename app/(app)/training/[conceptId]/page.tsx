@@ -67,6 +67,10 @@ export default async function ConceptTrainingPage({
         initialNote={session.notes[0]?.contentMd ?? ""}
         initialStudySec={session.studySec}
         demoMode={process.env.AI_MOCK !== "0"}
+        serverAsrEnabled={
+          process.env.ASR_PROVIDER === "mock" ||
+          (process.env.ASR_PROVIDER === "whisper" && Boolean(process.env.WHISPER_API_KEY))
+        }
       />
     );
   }

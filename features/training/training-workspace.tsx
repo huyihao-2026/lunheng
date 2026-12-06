@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Clock3, Loader2, Mic, Pause, Sparkles, Square, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, Clock3, Loader2, Mic, Pause, RefreshCw, RotateCcw, Sparkles, Square, TriangleAlert } from "lucide-react";
 import type { ConceptContent, SourceRef } from "@/prisma/seed-data/types";
 import type { PauseInput } from "@/lib/evaluation/types";
 import { saveTrainingNote, submitTrainingSession } from "./actions";
 import { useRecorder } from "./use-recorder";
 import { cn } from "@/lib/utils";
+import { formatBytes } from "@/lib/voice/voice-utils";
 
 type ConceptProp = {
   id: string;
@@ -29,9 +30,10 @@ type Props = {
   initialNote: string;
   initialStudySec: number;
   demoMode: boolean;
+  serverAsrEnabled: boolean;
 };
 
-const WAVE = [12, 22, 16, 30, 10, 26, 34, 14, 22, 38, 18, 28, 12, 32, 24, 16, 36, 20, 26, 10, 30, 14, 22, 34, 18, 24, 12, 28, 32, 16, 20, 36, 14, 26, 10, 30, 22, 18, 34, 12];
+
 
 function fmt(sec: number) {
   const m = Math.floor(sec / 60);
@@ -39,7 +41,7 @@ function fmt(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode }: Props) {
+export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, serverAsrEnabled }: Props) {
   const content = concept.content;
   const [step, setStep] = useState<"read" | "record">("read");
   const [note, setNote] = useState(initialNote);
@@ -50,7 +52,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   const [textTranscript, setTextTranscript] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, startSubmit] = useTransition();
-  const recorder = useRecorder();
+  const recorder = useRecorder({ serverAsrEnabled });
 
   const noteRef = useRef(note);
   const activeRef = useRef(activeSec);
@@ -305,7 +307,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 <div className="label-caps">RETELL / 复述</div>
                 <h2 className="mt-1 heading-serif text-[20px]">合上笔记，说给一个没听过的人</h2>
               </div>
-              <div className="flex rounded-pill border border-line bg-white/50 p-1 text-[13.5px]">
+              <div className="flex rounded-pill border border-line bg-white/50 p-1 text-[16px]">
                 <button
                   onClick={() => recorder.setInputMode("voice")}
                   className={cn("rounded-pill px-3 py-1.5", recorder.inputMode === "voice" ? "bg-white text-ink shadow-soft" : "text-muted")}
@@ -313,7 +315,10 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                   麦克风
                 </button>
                 <button
-                  onClick={() => recorder.setInputMode("text")}
+                  onClick={() => {
+                    if (recorder.status === "recording" || recorder.status === "requesting") recorder.stop();
+                    recorder.setInputMode("text");
+                  }}
                   className={cn("rounded-pill px-3 py-1.5", recorder.inputMode === "text" ? "bg-white text-ink shadow-soft" : "text-muted")}
                 >
                   文字输入
@@ -321,66 +326,119 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
               </div>
             </div>
 
-            <div className="grid gap-6 p-6 md:grid-cols-[240px_minmax(0,1fr)] md:p-8">
+            <div className="grid gap-6 p-6 md:grid-cols-[260px_minmax(0,1fr)] md:p-8">
               <div className="min-w-0">
                 {recorder.inputMode === "voice" ? (
                   <>
                     <div className="flex flex-col items-center py-2">
                       <button
                         onClick={() => (recorder.status === "recording" ? recorder.stop() : void recorder.start())}
-                        disabled={submitting}
+                        disabled={submitting || recorder.status === "requesting" || recorder.status === "stopping"}
                         aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
                         className={cn(
                           "relative flex h-24 w-24 items-center justify-center rounded-full border transition-all",
                           recorder.status === "recording"
                             ? "border-danger/30 bg-danger/10 text-danger"
                             : "border-accent/25 bg-accent/10 text-accent-deep hover:bg-accent/15",
+                          (recorder.status === "requesting" || recorder.status === "stopping") && "opacity-60",
                         )}
                       >
                         {recorder.status === "recording" ? <Square className="h-7 w-7 fill-current" /> : <Mic className="h-8 w-8" />}
                         {recorder.status === "recording" ? <span className="absolute inset-0 animate-ping rounded-full border border-danger/25" /> : null}
                       </button>
-                      <div className="mt-4 text-[15px] font-medium text-ink">
+                      <div className="mt-4 text-center text-[16px] font-medium text-ink" aria-live="polite">
                         {recorder.status === "recording"
-                          ? "正在听你说…"
-                          : recorder.status === "stopped"
-                            ? "已停止，可以提交或重录"
-                            : recorder.status === "requesting"
-                              ? "正在请求麦克风…"
-                              : "点一下，开始说"}
+                          ? recorder.captureWarning
+                            ? "还剩 30 秒，准备收尾"
+                            : "正在听你说…"
+                          : recorder.status === "requesting"
+                            ? "正在请求麦克风…"
+                            : recorder.status === "stopping"
+                              ? "正在整理录音…"
+                              : recorder.status === "recorded"
+                                ? "录音已捕获，可以试听或重新录"
+                                : recorder.status === "error"
+                                  ? "录音没有开始"
+                                  : "点一下，开始说"}
                       </div>
-                      <div className="num mt-1 text-[28px] tracking-tight text-ink">{fmt(recorder.elapsed)}</div>
-                      <p className="mt-1 text-center text-[13px] leading-5 text-muted">录音只用于本次实时转写，不上传、不落盘。</p>
+                      <div className="num mt-1 text-[32px] tracking-tight text-ink">{fmt(recorder.elapsed)}</div>
+                      <p className="mt-1 text-center text-[15px] leading-6 text-muted">
+                        {recorder.status === "recorded"
+                          ? `${formatBytes(recorder.audioBytes)} · 只在本次页面内存中`
+                          : "录音只用于本次转写，不上传第三方、不落盘。"}
+                      </p>
                     </div>
 
-                    <div className="mt-5 flex h-12 items-end justify-center gap-[3px]" aria-hidden>
-                      {WAVE.map((h, i) => (
-                        <span
-                          key={i}
-                          className={cn(
-                            "w-[4px] rounded-pill",
-                            recorder.status === "recording" ? "animate-pulse-soft bg-accent/80" : "bg-accent/25",
-                          )}
-                          style={{ height: `${h}px`, animationDelay: `${(i % 10) * 90}ms` }}
-                        />
-                      ))}
+                    <div className="mt-5 flex h-14 items-end justify-center gap-[4px]" aria-label="实时音量">
+                      {Array.from({ length: 16 }).map((_, i) => {
+                        const active = recorder.status === "recording";
+                        const shaped = Math.max(0, Math.sin((i / 15) * Math.PI));
+                        const height = active ? 5 + Math.round(recorder.volume * 44 * (0.5 + shaped * 0.7)) : 4;
+                        return (
+                          <span
+                            key={i}
+                            className={cn("w-[5px] rounded-pill transition-[height] duration-100", active ? "bg-accent/80" : "bg-line")}
+                            style={{ height: `${Math.min(52, height)}px` }}
+                          />
+                        );
+                      })}
                     </div>
+
+                    {recorder.audioUrl ? (
+                      <div className="mt-4 rounded-inner border border-line bg-white/45 p-3">
+                        <div className="mb-2 flex items-center justify-between text-[14px] text-muted">
+                          <span>本次录音</span>
+                          <span className="num">{formatBytes(recorder.audioBytes)}</span>
+                        </div>
+                        <audio src={recorder.audioUrl} controls className="h-9 w-full" aria-label="试听本次录音" />
+                      </div>
+                    ) : null}
                   </>
                 ) : (
                   <div className="rounded-inner border border-line bg-white/40 p-4">
                     <div className="label-caps mb-2">TEXT / 直接把想说的话打出来</div>
-                    <p className="text-[13px] leading-5 text-muted">适合没有麦克风或不想录音的场合。时长按字数估算，评测标准完全一致。</p>
+                    <p className="text-[15px] leading-6 text-muted">适合没有麦克风或不想录音的场合。时长按字数估算，评测标准完全一致。</p>
                   </div>
                 )}
               </div>
 
               <div className="min-w-0">
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <label htmlFor="transcript" className="text-[13px] font-medium text-ink-soft">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="transcript" className="text-[16px] font-medium text-ink-soft">
                       {recorder.inputMode === "voice" ? "实时转写（可修改）" : "你的复述"}
                     </label>
-                    <span className="num text-[13px] text-muted">{liveTranscript.replace(/\s/g, "").length} 字</span>
+                    <div className="flex items-center gap-2">
+                      {recorder.inputMode === "voice" ? (
+                        <span
+                          className={cn(
+                            "rounded-pill px-2 py-1 text-[13px]",
+                            recorder.transcriptState === "listening" && "bg-sage/10 text-sage",
+                            recorder.transcriptState === "finalizing" && "bg-accent/10 text-accent-deep",
+                            recorder.transcriptState === "done" && "bg-sage/10 text-sage",
+                            (recorder.transcriptState === "error" || recorder.transcriptState === "unsupported") && "bg-accent/10 text-accent-deep",
+                            (recorder.transcriptState === "idle" || recorder.transcriptState === "connecting") && "bg-white/50 text-muted",
+                          )}
+                        >
+                          {recorder.transcriptState === "connecting"
+                            ? "正在连接转写…"
+                            : recorder.transcriptState === "listening"
+                              ? "正在听写"
+                              : recorder.transcriptState === "finalizing"
+                                ? "正在整理文字…"
+                                : recorder.transcriptState === "done"
+                                  ? recorder.asrProvider
+                                    ? "服务端已转写"
+                                    : "转写完成"
+                                  : recorder.transcriptState === "unsupported"
+                                    ? "停止后自动转写"
+                                    : recorder.transcriptState === "error"
+                                      ? "转写待重试"
+                                      : "等待开始"}
+                        </span>
+                      ) : null}
+                      <span className="num text-[14px] text-muted">{liveTranscript.replace(/\s/g, "").length} 字</span>
+                    </div>
                   </div>
                   <textarea
                     id="transcript"
@@ -392,39 +450,57 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                         ? "说话时文字会出现在这里；识别不准可以手动改。"
                         : "例如：程序正义关心的不是结果好不好，而是结果怎么来的……"
                     }
-                    className="textarea-base min-h-[170px] bg-white/55 text-[15px] leading-7"
+                    className="textarea-base min-h-[170px] bg-white/55 text-[16px] leading-7"
                   />
                 </div>
 
+                {recorder.transcriptMessage ? (
+                  <div className="mt-3 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[15px] leading-6 text-accent-deep">
+                    <div className="flex gap-2">
+                      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{recorder.transcriptMessage}</span>
+                    </div>
+                    {recorder.retryable ? (
+                      <button onClick={recorder.retryTranscription} className="mt-2 inline-flex items-center gap-1.5 font-medium underline underline-offset-4">
+                        <RefreshCw className="h-3.5 w-3.5" /> 重试转写
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 {recorder.error ? (
-                  <div className="mt-3 flex gap-2 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[13px] leading-5 text-accent-deep">
-                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <div role="alert" className="mt-3 flex gap-2 rounded-inner border border-danger/25 bg-danger/[0.06] p-3 text-[15px] leading-6 text-danger">
+                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     {recorder.error}
                   </div>
                 ) : null}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-inner border border-line bg-white/35 px-4 py-3">
-                  <div className="flex items-center gap-4 text-[13px] text-muted">
+                  <div className="flex items-center gap-4 text-[15px] text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <Pause className="h-3.5 w-3.5 text-accent" /> 停顿 {recorder.inputMode === "voice" ? recorder.pauses.length : "自动估算"} 次
+                      <Pause className="h-4 w-4 text-accent" /> 停顿 {recorder.inputMode === "voice" ? recorder.pauses.length : "自动估算"} 次
                     </span>
                     <span>·</span>
-                    <span>录音与转写均不上传第三方</span>
+                    <span>{recorder.inputMode === "voice" ? "录音与转写不会写入数据库" : "文字直接进入评测"}</span>
                   </div>
-                  {recorder.status === "stopped" ? (
-                    <button onClick={recorder.reset} className="text-[13px] text-accent-deep underline-offset-4 hover:underline">
-                      重新录
+                  {recorder.status === "recorded" || recorder.status === "error" ? (
+                    <button onClick={recorder.reset} className="inline-flex items-center gap-1.5 text-[15px] text-accent-deep underline-offset-4 hover:underline">
+                      <RotateCcw className="h-4 w-4" /> 重新录
                     </button>
                   ) : null}
                 </div>
 
-                {submitError ? <p className="mt-3 text-[13.5px] text-danger">{submitError}</p> : null}
+                {submitError ? <p className="mt-3 text-[15px] text-danger">{submitError}</p> : null}
 
-                <button onClick={submit} disabled={submitting || liveTranscript.trim().length < 10} className="btn-primary mt-5 w-full">
+                <button
+                  onClick={submit}
+                  disabled={submitting || liveTranscript.trim().length < 10 || recorder.status === "recording" || recorder.status === "requesting"}
+                  className="btn-primary mt-5 w-full"
+                >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                  {submitting ? "Judge 正在生成复盘…" : "提交，生成复盘"}
+                  {submitting ? "Judge 正在生成复盘…" : recorder.status === "recording" ? "请先停止录音" : "提交，生成复盘"}
                 </button>
-                <p className="mt-2 text-center text-[13px] text-muted">提交后会给出四维评分、问题清单和逐句改写。</p>
+                <p className="mt-2 text-center text-[14px] text-muted">提交后会给出四维评分、问题清单和逐句改写。</p>
               </div>
             </div>
           </div>
