@@ -23,7 +23,7 @@ export function AuthShell({
         <div className="glass-strong rounded-card p-6 sm:p-9">
           <div className="flex items-center justify-between gap-3">
             <Logo />
-            <Link href="/" className="rounded-pill px-2 py-1 text-[14px] text-muted transition hover:text-ink">
+            <Link href="/" className="rounded-pill px-2 py-1 text-[16px] text-muted transition hover:text-ink">
               回到首页
             </Link>
           </div>
@@ -32,18 +32,18 @@ export function AuthShell({
           <h1 className="mt-3 font-serif text-[32px] font-semibold leading-[1.25] tracking-[0.01em] text-ink sm:text-[36px]">
             {title}
           </h1>
-          <p className="mt-3 text-[15px] leading-7 text-muted">{subtitle}</p>
+          <p className="mt-3 text-[16px] leading-7 text-muted">{subtitle}</p>
 
           <div className="mt-7">{children}</div>
 
           <section aria-label="演示账号" className="mt-7 rounded-inner border border-line bg-surface/60 p-4">
-            <p className="text-[14px] font-medium text-ink-soft">没有账号？直接体验演示账号</p>
-            <p className="mt-1 text-[13.5px] leading-6 text-muted">演示账号01 已准备完整训练数据，可浏览全部页面。</p>
-            <DemoLoginButton className="mt-3 h-11 w-full px-5 text-[14px]" />
+            <p className="text-[16px] font-medium text-ink-soft">没有账号？直接体验演示账号</p>
+            <p className="mt-1 text-[16px] leading-6 text-muted">演示账号01 已准备完整训练数据，可浏览全部页面。</p>
+            <DemoLoginButton className="mt-3 h-11 w-full px-5 text-[16px]" />
           </section>
         </div>
 
-        <p className="mt-5 text-center text-[13px] leading-6 text-muted-2">
+        <p className="mt-5 text-center text-[16px] leading-6 text-muted-2">
           登录即表示同意仅将数据用于本机演示 · 录音默认不落盘
         </p>
       </main>

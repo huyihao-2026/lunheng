@@ -132,7 +132,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
 
   return (
     <div className="pb-16">
-      <div className="mb-5 flex items-center gap-2 text-xs text-muted">
+      <div className="mb-5 flex items-center gap-2 text-[16px] text-muted">
         <Link href="/practice" className="link-quiet">
           练习
         </Link>
@@ -146,18 +146,18 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
             <h1 className="heading-serif text-[34px] leading-none md:text-[40px]">{concept.title}</h1>
-            <span className="font-label text-[13.5px] uppercase tracking-[0.18em] text-muted">{concept.titleEn}</span>
+            <span className="font-label text-[16px] uppercase tracking-[0.18em] text-muted">{concept.titleEn}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 rounded-pill border border-line bg-white/55 p-1">
             <StepPill active={step === "read"} onClick={() => setStep("read")} label="01 精讲" />
             <StepPill active={step === "record"} onClick={() => void goRecord()} label="02 复述" />
-            <span className="inline-flex h-8 items-center rounded-pill px-3 text-[13.5px] text-muted-2">03 复盘</span>
+            <span className="inline-flex h-8 items-center rounded-pill px-3 text-[16px] text-muted-2">03 复盘</span>
           </div>
-          <div className="pill h-9 gap-2 px-4 font-mono text-[13.5px] tabular-nums text-ink-soft">
+          <div className="pill h-9 gap-2 px-4 font-mono text-[16px] tabular-nums text-ink-soft">
             <Clock3 className="h-3.5 w-3.5 text-accent" />
-            {fmt(remaining)} <span className="font-sans text-[13px] text-muted">剩余</span>
+            {fmt(remaining)} <span className="font-sans text-[16px] text-muted">剩余</span>
           </div>
         </div>
       </div>
@@ -167,42 +167,42 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
           <article className="card overflow-hidden">
             <div className="p-7 pb-5 md:p-9 md:pb-6">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-pill bg-accent/12 px-3 py-1 text-[13px] font-medium text-accent-deep">{concept.domain}</span>
+                <span className="rounded-pill bg-accent/12 px-3 py-1 text-[16px] font-medium text-accent-deep">{concept.domain}</span>
                 {concept.sources[0] ? (
-                  <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[13px] text-ink-soft">
+                  <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[16px] text-ink-soft">
                     {concept.sources[0].author ? `${concept.sources[0].author} · ` : ""}
                     {concept.sources[0].title}
                   </span>
                 ) : null}
-                <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[13px] text-ink-soft">
+                <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[16px] text-ink-soft">
                   精讲 15 分钟
                 </span>
-                {demoMode ? <span className="ml-auto text-[13px] uppercase tracking-[0.16em] text-muted">演示模式 · 本地内容</span> : null}
+                {demoMode ? <span className="ml-auto text-[16px] uppercase tracking-[0.16em] text-muted">演示模式 · 本地内容</span> : null}
               </div>
 
               <p className="mt-6 text-pretty font-serif text-[19px] leading-[1.9] text-ink md:text-[20px]">
                 {content.definition}
               </p>
-              <p className="mt-3 max-w-3xl text-[15px] leading-7 text-ink-soft">{content.why}</p>
+              <p className="mt-3 max-w-3xl text-[16px] leading-7 text-ink-soft">{content.why}</p>
             </div>
 
             <div className="space-y-6 px-7 pb-6 md:px-9">
               {content.sections.map((section, i) => (
                 <section key={`${section.heading}-${i}`} className="grid gap-2 md:grid-cols-[110px_minmax(0,1fr)] md:gap-5">
-                  <h2 className="heading-serif text-[15px] leading-7 text-ink">
-                    <span className="num mr-2 text-[13px] text-accent">{String(i + 1).padStart(2, "0")}</span>
+                  <h2 className="heading-serif text-[16px] leading-7 text-ink">
+                    <span className="num mr-2 text-[16px] text-accent">{String(i + 1).padStart(2, "0")}</span>
                     {section.heading}
                   </h2>
                   <div className="space-y-3">
                     {section.body.map((p, idx) => (
-                      <p key={idx} className="text-[15px] leading-[1.95] text-ink-soft">
+                      <p key={idx} className="text-[16px] leading-[1.95] text-ink-soft">
                         {p}
                       </p>
                     ))}
                     {section.list?.length ? (
                       <ul className="space-y-1.5">
                         {section.list.map((item) => (
-                          <li key={item} className="flex gap-2 text-[15px] leading-6 text-ink-soft">
+                          <li key={item} className="flex gap-2 text-[16px] leading-6 text-ink-soft">
                             <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-sage" />
                             {item}
                           </li>
@@ -211,8 +211,8 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                     ) : null}
                     {section.quote ? (
                       <blockquote className="rounded-inner border-l-2 border-accent/60 bg-accent/[0.07] px-5 py-4">
-                        <p className="font-serif text-[15px] leading-7 text-ink">「{section.quote.text}」</p>
-                        <footer className="mt-2 text-[13px] text-muted">— {section.quote.from}</footer>
+                        <p className="font-serif text-[16px] leading-7 text-ink">「{section.quote.text}」</p>
+                        <footer className="mt-2 text-[16px] text-muted">— {section.quote.from}</footer>
                       </blockquote>
                     ) : null}
                   </div>
@@ -224,32 +224,32 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-inner border border-line bg-white/45 p-4">
                   <div className="label-caps mb-1.5">一个例子</div>
-                  <p className="text-[15px] leading-6 text-ink-soft">{content.oneExample}</p>
+                  <p className="text-[16px] leading-6 text-ink-soft">{content.oneExample}</p>
                 </div>
                 <div className="rounded-inner border border-line bg-white/45 p-4">
                   <div className="label-caps mb-1.5">一个反例</div>
-                  <p className="text-[15px] leading-6 text-ink-soft">{content.oneCounter}</p>
+                  <p className="text-[16px] leading-6 text-ink-soft">{content.oneCounter}</p>
                 </div>
               </div>
               <div className="mt-3 flex gap-3 rounded-inner border border-accent/20 bg-accent/[0.06] p-4">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent-deep" />
                 <div>
-                  <div className="text-[13px] font-medium text-accent-deep">常见误解</div>
-                  <p className="mt-1 text-[14px] leading-6 text-ink-soft">{content.misconception}</p>
+                  <div className="text-[16px] font-medium text-accent-deep">常见误解</div>
+                  <p className="mt-1 text-[16px] leading-6 text-ink-soft">{content.misconception}</p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-7 py-4 md:px-9">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] text-muted">相关概念</span>
+                <span className="text-[16px] text-muted">相关概念</span>
                 {content.related.slice(0, 4).map((r) => (
-                  <span key={r} className="pill px-2.5 py-1 text-[13px]">
+                  <span key={r} className="pill px-2.5 py-1 text-[16px]">
                     {r}
                   </span>
                 ))}
               </div>
-              <div className="flex items-center gap-2 text-[13px] text-muted">
+              <div className="flex items-center gap-2 text-[16px] text-muted">
                 阅读进度
                 <span className="h-1 w-20 overflow-hidden rounded-pill bg-line">
                   <span className="block h-full rounded-pill bg-accent" style={{ width: `${Math.min(100, Math.round((activeSec / 300) * 100))}%` }} />
@@ -263,7 +263,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
             <div className="card p-5">
               <div className="flex items-center justify-between">
                 <div className="label-caps">NOTES / 用自己的话记</div>
-                <span className="flex items-center gap-1 text-[13px] text-muted">
+                <span className="flex items-center gap-1 text-[16px] text-muted">
                   {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3 text-sage" />}
                   {saving ? "保存中" : savedAt ? `已保存 ${savedAt}` : "自动保存"}
                 </span>
@@ -275,15 +275,15 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 placeholder="别抄原文。用「它解决什么问题、一个例子、有什么代价」三句话写。"
                 className="textarea-base mt-3 min-h-[142px] bg-white/45"
               />
-              <p className="mt-2 text-[13px] leading-5 text-muted">笔记在「复述」环节会被隐藏，请先记住结构。</p>
+              <p className="mt-2 text-[16px] leading-5 text-muted">笔记在「复述」环节会被隐藏，请先记住结构。</p>
             </div>
 
             <div className="card p-5">
               <div className="label-caps">PROMPTS / 复述时请回答</div>
               <ol className="mt-3 space-y-2.5">
                 {content.prompts.slice(0, 3).map((q, i) => (
-                  <li key={q} className="flex gap-3 border-b border-line pb-2.5 text-[14px] leading-6 text-ink-soft last:border-none last:pb-0">
-                    <span className="num text-[13px] text-muted">Q{i + 1}</span>
+                  <li key={q} className="flex gap-3 border-b border-line pb-2.5 text-[16px] leading-6 text-ink-soft last:border-none last:pb-0">
+                    <span className="num text-[16px] text-muted">Q{i + 1}</span>
                     {q}
                   </li>
                 ))}
@@ -292,7 +292,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
 
             <div className="card bg-gradient-to-br from-accent/[0.14] to-white/40 p-5">
               <h2 className="heading-serif text-[18px]">准备好了，就开始说</h2>
-              <p className="mt-1.5 text-[13px] leading-5 text-muted">笔记将隐藏，计时 3–5 分钟；说不满 3 分钟也算一次完整训练。</p>
+              <p className="mt-1.5 text-[16px] leading-5 text-muted">笔记将隐藏，计时 3–5 分钟；说不满 3 分钟也算一次完整训练。</p>
               <button onClick={() => void goRecord()} className="btn-primary mt-4 w-full">
                 <Mic className="h-4 w-4" /> 我已理解，开始复述
               </button>
@@ -362,7 +362,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                                   : "点一下，开始说"}
                       </div>
                       <div className="num mt-1 text-[32px] tracking-tight text-ink">{fmt(recorder.elapsed)}</div>
-                      <p className="mt-1 text-center text-[15px] leading-6 text-muted">
+                      <p className="mt-1 text-center text-[16px] leading-6 text-muted">
                         {recorder.status === "recorded"
                           ? `${formatBytes(recorder.audioBytes)} · 只在本次页面内存中`
                           : "录音只用于本次转写，不上传第三方、不落盘。"}
@@ -386,7 +386,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
 
                     {recorder.audioUrl ? (
                       <div className="mt-4 rounded-inner border border-line bg-white/45 p-3">
-                        <div className="mb-2 flex items-center justify-between text-[14px] text-muted">
+                        <div className="mb-2 flex items-center justify-between text-[16px] text-muted">
                           <span>本次录音</span>
                           <span className="num">{formatBytes(recorder.audioBytes)}</span>
                         </div>
@@ -397,7 +397,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 ) : (
                   <div className="rounded-inner border border-line bg-white/40 p-4">
                     <div className="label-caps mb-2">TEXT / 直接把想说的话打出来</div>
-                    <p className="text-[15px] leading-6 text-muted">适合没有麦克风或不想录音的场合。时长按字数估算，评测标准完全一致。</p>
+                    <p className="text-[16px] leading-6 text-muted">适合没有麦克风或不想录音的场合。时长按字数估算，评测标准完全一致。</p>
                   </div>
                 )}
               </div>
@@ -412,7 +412,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                       {recorder.inputMode === "voice" ? (
                         <span
                           className={cn(
-                            "rounded-pill px-2 py-1 text-[13px]",
+                            "rounded-pill px-2 py-1 text-[16px]",
                             recorder.transcriptState === "listening" && "bg-sage/10 text-sage",
                             recorder.transcriptState === "finalizing" && "bg-accent/10 text-accent-deep",
                             recorder.transcriptState === "done" && "bg-sage/10 text-sage",
@@ -437,7 +437,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                                       : "等待开始"}
                         </span>
                       ) : null}
-                      <span className="num text-[14px] text-muted">{liveTranscript.replace(/\s/g, "").length} 字</span>
+                      <span className="num text-[16px] text-muted">{liveTranscript.replace(/\s/g, "").length} 字</span>
                     </div>
                   </div>
                   <textarea
@@ -455,7 +455,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 </div>
 
                 {recorder.transcriptMessage ? (
-                  <div className="mt-3 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[15px] leading-6 text-accent-deep">
+                  <div className="mt-3 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[16px] leading-6 text-accent-deep">
                     <div className="flex gap-2">
                       <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                       <span>{recorder.transcriptMessage}</span>
@@ -469,14 +469,14 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 ) : null}
 
                 {recorder.error ? (
-                  <div role="alert" className="mt-3 flex gap-2 rounded-inner border border-danger/25 bg-danger/[0.06] p-3 text-[15px] leading-6 text-danger">
+                  <div role="alert" className="mt-3 flex gap-2 rounded-inner border border-danger/25 bg-danger/[0.06] p-3 text-[16px] leading-6 text-danger">
                     <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     {recorder.error}
                   </div>
                 ) : null}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-inner border border-line bg-white/35 px-4 py-3">
-                  <div className="flex items-center gap-4 text-[15px] text-muted">
+                  <div className="flex items-center gap-4 text-[16px] text-muted">
                     <span className="inline-flex items-center gap-1.5">
                       <Pause className="h-4 w-4 text-accent" /> 停顿 {recorder.inputMode === "voice" ? recorder.pauses.length : "自动估算"} 次
                     </span>
@@ -484,13 +484,13 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                     <span>{recorder.inputMode === "voice" ? "录音与转写不会写入数据库" : "文字直接进入评测"}</span>
                   </div>
                   {recorder.status === "recorded" || recorder.status === "error" ? (
-                    <button onClick={recorder.reset} className="inline-flex items-center gap-1.5 text-[15px] text-accent-deep underline-offset-4 hover:underline">
+                    <button onClick={recorder.reset} className="inline-flex items-center gap-1.5 text-[16px] text-accent-deep underline-offset-4 hover:underline">
                       <RotateCcw className="h-4 w-4" /> 重新录
                     </button>
                   ) : null}
                 </div>
 
-                {submitError ? <p className="mt-3 text-[15px] text-danger">{submitError}</p> : null}
+                {submitError ? <p className="mt-3 text-[16px] text-danger">{submitError}</p> : null}
 
                 <button
                   onClick={submit}
@@ -500,7 +500,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                   {submitting ? "Judge 正在生成复盘…" : recorder.status === "recording" ? "请先停止录音" : "提交，生成复盘"}
                 </button>
-                <p className="mt-2 text-center text-[14px] text-muted">提交后会给出四维评分、问题清单和逐句改写。</p>
+                <p className="mt-2 text-center text-[16px] text-muted">提交后会给出四维评分、问题清单和逐句改写。</p>
               </div>
             </div>
           </div>
@@ -510,8 +510,8 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
               <div className="label-caps">PROMPTS / 卡住时看这里</div>
               <ol className="mt-3 space-y-3">
                 {content.prompts.slice(0, 3).map((q, i) => (
-                  <li key={q} className="flex gap-3 text-[14px] leading-6 text-ink-soft">
-                    <span className="num text-[13px] text-accent">{String.fromCharCode(65 + i)}</span>
+                  <li key={q} className="flex gap-3 text-[16px] leading-6 text-ink-soft">
+                    <span className="num text-[16px] text-accent">{String.fromCharCode(65 + i)}</span>
                     {q}
                   </li>
                 ))}
@@ -519,18 +519,18 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
             </div>
             <div className="card p-5">
               <div className="label-caps">JUDGE / 复盘会看什么</div>
-              <ul className="mt-3 space-y-2.5 text-[13.5px] leading-5 text-ink-soft">
+              <ul className="mt-3 space-y-2.5 text-[16px] leading-5 text-ink-soft">
                 <li className="flex gap-2"><span className="mt-2 h-1 w-1 rounded-full bg-accent" />停顿是否落在该停的地方，而不是句中。</li>
                 <li className="flex gap-2"><span className="mt-2 h-1 w-1 rounded-full bg-accent" />有没有用「就是」「然后」填满思考。</li>
                 <li className="flex gap-2"><span className="mt-2 h-1 w-1 rounded-full bg-accent" />结构与例子，是否让陌生人也能复述。</li>
               </ul>
             </div>
             <div className="card bg-white/35 p-5">
-              <div className="flex items-center gap-2 text-[13px] text-muted">
+              <div className="flex items-center gap-2 text-[16px] text-muted">
                 <Sparkles className="h-3.5 w-3.5 text-accent" />
                 {demoMode ? "演示模式：确定性 mock 评测，可复现" : "真实模型评测"}
               </div>
-              <p className="mt-2 text-[13px] leading-5 text-muted">
+              <p className="mt-2 text-[16px] leading-5 text-muted">
                 同一个转写文本会得到同样的分数，方便对照训练前后的变化。
               </p>
             </div>
@@ -549,7 +549,7 @@ function StepPill({ active, onClick, label }: { active: boolean; onClick: () => 
     <button
       onClick={onClick}
       className={cn(
-        "inline-flex h-8 items-center rounded-pill px-3 text-[13.5px] transition",
+        "inline-flex h-8 items-center rounded-pill px-3 text-[16px] transition",
         active ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
       )}
     >

@@ -12,7 +12,7 @@ export function Logo({ compact = false, className }: { compact?: boolean; classN
       {!compact ? (
         <span className="flex flex-col leading-none">
           <span className="font-serif text-[21px] font-semibold tracking-[0.14em] text-ink">论衡</span>
-          <span className="mt-1 font-label text-[11px] uppercase tracking-[0.28em] text-muted">
+          <span className="label-caps mt-1 font-label text-[12px] uppercase tracking-[0.28em] text-muted">
             Logic &amp; Speech
           </span>
         </span>

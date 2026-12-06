@@ -70,7 +70,7 @@ export function ConceptGraph() {
           程序正义
         </text>
       </svg>
-      <p className="mt-1 text-center text-[13px] text-muted-2">节点大小表示关联强度 · 虚线为概念间引用</p>
+      <p className="mt-1 text-center text-[16px] text-muted-2">节点大小表示关联强度 · 虚线为概念间引用</p>
     </div>
   );
 }

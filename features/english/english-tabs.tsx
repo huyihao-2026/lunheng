@@ -7,7 +7,7 @@ export function EnglishTabs({ active }: { active: "vocabulary" | "shadowing" }) 
       <Link
         href="/english/vocabulary"
         className={cn(
-          "rounded-pill px-4 py-2 text-[13px] transition",
+          "rounded-pill px-4 py-2 text-[16px] transition",
           active === "vocabulary" ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
         )}
       >
@@ -16,7 +16,7 @@ export function EnglishTabs({ active }: { active: "vocabulary" | "shadowing" }) 
       <Link
         href="/english/shadowing"
         className={cn(
-          "rounded-pill px-4 py-2 text-[13px] transition",
+          "rounded-pill px-4 py-2 text-[16px] transition",
           active === "shadowing" ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
         )}
       >

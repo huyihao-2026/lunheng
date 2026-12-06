@@ -53,7 +53,7 @@ export function OnboardingFlow({ name }: { name: string }) {
           <br />
           再开始练。
         </h1>
-        <p className="mt-5 max-w-[430px] text-[15px] leading-7 text-muted">
+        <p className="mt-5 max-w-[430px] text-[16px] leading-7 text-muted">
           {name}，论衡不替你写答案。它给你一个概念、一段安静的时间、一次复述，然后逐句告诉你哪里虚、哪里绕。
         </p>
         <div className="mt-10 space-y-4">
@@ -67,8 +67,8 @@ export function OnboardingFlow({ name }: { name: string }) {
                 <item.icon className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-[14px] text-ink">{item.title}</p>
-                <p className="mt-0.5 text-[13px] text-muted">{item.desc}</p>
+                <p className="text-[16px] text-ink">{item.title}</p>
+                <p className="mt-0.5 text-[16px] text-muted">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -81,12 +81,12 @@ export function OnboardingFlow({ name }: { name: string }) {
         ))}
         <div className="flex items-center justify-between border-b border-line px-7 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-[13px] font-medium text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-[16px] font-medium text-white">
               {step + 1}
             </span>
             <div>
               <p className="label-caps">SETUP / 三步开始</p>
-              <p className="mt-0.5 text-[13px] text-muted">
+              <p className="mt-0.5 text-[16px] text-muted">
                 {step === 0 ? "你想先解决什么？" : step === 1 ? "每天留多少时间？" : "什么时候提醒你？"}
               </p>
             </div>
@@ -100,7 +100,7 @@ export function OnboardingFlow({ name }: { name: string }) {
 
         <div className="px-7 py-6">
           <div className={step === 0 ? "" : "hidden"}>
-            <p className="text-[13.5px] text-muted">可以多选，之后随时能改。</p>
+            <p className="text-[16px] text-muted">可以多选，之后随时能改。</p>
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
               {GOAL_OPTIONS.map((goal) => {
                 const selected = goals.includes(goal.id);
@@ -118,7 +118,7 @@ export function OnboardingFlow({ name }: { name: string }) {
                     )}
                   >
                     <span className="flex items-center justify-between">
-                      <span className="text-[14px] text-ink">{goal.label}</span>
+                      <span className="text-[16px] text-ink">{goal.label}</span>
                       <span
                         className={cn(
                           "flex h-5 w-5 items-center justify-center rounded-full border",
@@ -128,7 +128,7 @@ export function OnboardingFlow({ name }: { name: string }) {
                         <Check className="h-3 w-3" />
                       </span>
                     </span>
-                    <span className="mt-1.5 block text-[13px] leading-5 text-muted">{goal.desc}</span>
+                    <span className="mt-1.5 block text-[16px] leading-5 text-muted">{goal.desc}</span>
                   </button>
                 );
               })}
@@ -136,7 +136,7 @@ export function OnboardingFlow({ name }: { name: string }) {
           </div>
 
           <div className={step === 1 ? "" : "hidden"}>
-            <p className="text-[13.5px] text-muted">时间越短，越要一次只练一个概念。</p>
+            <p className="text-[16px] text-muted">时间越短，越要一次只练一个概念。</p>
             <div className="mt-4">
               <p className="label-caps">DAILY / 每日目标</p>
               <input type="hidden" name="dailyMinutes" value={minutes} />
@@ -152,11 +152,11 @@ export function OnboardingFlow({ name }: { name: string }) {
                     )}
                   >
                     <span className="num text-[18px] text-ink">{m}</span>
-                    <span className="ml-1 text-[13px] text-muted">分钟</span>
+                    <span className="ml-1 text-[16px] text-muted">分钟</span>
                   </button>
                 ))}
               </div>
-              <label className="mt-2 flex items-center gap-2 text-[13px] text-muted">
+              <label className="mt-2 flex items-center gap-2 text-[16px] text-muted">
                 自定义
                 <input
                   type="number"
@@ -164,7 +164,7 @@ export function OnboardingFlow({ name }: { name: string }) {
                   max={120}
                   value={minutes}
                   onChange={(e) => setMinutes(Math.max(5, Math.min(120, Number(e.target.value) || 5)))}
-                  className="h-8 w-20 rounded-pill border border-line bg-white/35 px-3 text-center text-[13px] text-ink outline-none focus:border-accent/50"
+                  className="h-8 w-20 rounded-pill border border-line bg-white/35 px-3 text-center text-[16px] text-ink outline-none focus:border-accent/50"
                 />
                 分钟 / 天
               </label>
@@ -174,7 +174,7 @@ export function OnboardingFlow({ name }: { name: string }) {
               <p className="label-caps">ENGLISH / 目标级别</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {TARGETS.map((t) => (
-                  <label key={t.id} className={cn("cursor-pointer rounded-pill border px-3.5 py-1.5 text-[13px]", level === t.id ? "border-sage/50 bg-sage/15 text-sage" : "border-line bg-white/30 text-muted")}>
+                  <label key={t.id} className={cn("cursor-pointer rounded-pill border px-3.5 py-1.5 text-[16px]", level === t.id ? "border-sage/50 bg-sage/15 text-sage" : "border-line bg-white/30 text-muted")}>
                     <input type="radio" name="level" value={t.id} checked={level === t.id} onChange={() => setLevel(t.id)} className="sr-only" />
                     {t.label}
                   </label>
@@ -190,12 +190,12 @@ export function OnboardingFlow({ name }: { name: string }) {
                     key={size}
                     type="button"
                     onClick={() => setGroupSize(size)}
-                    className={cn("rounded-pill border px-3 py-1.5 text-[13px]", groupSize === size ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}
+                    className={cn("rounded-pill border px-3 py-1.5 text-[16px]", groupSize === size ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}
                   >
                     {size}
                   </button>
                 ))}
-                <label className="flex items-center gap-1.5 text-[13px] text-muted">
+                <label className="flex items-center gap-1.5 text-[16px] text-muted">
                   自定义
                   <input
                     type="number"
@@ -204,7 +204,7 @@ export function OnboardingFlow({ name }: { name: string }) {
                     name="wordGroupSize"
                     value={groupSize}
                     onChange={(e) => setGroupSize(Math.max(5, Math.min(50, Number(e.target.value) || 5)))}
-                    className="h-8 w-16 rounded-pill border border-line bg-white/35 px-2 text-center text-[13px] text-ink outline-none focus:border-accent/50"
+                    className="h-8 w-16 rounded-pill border border-line bg-white/35 px-2 text-center text-[16px] text-ink outline-none focus:border-accent/50"
                   />
                 </label>
               </div>
@@ -214,7 +214,7 @@ export function OnboardingFlow({ name }: { name: string }) {
               <p className="label-caps">DIFFICULTY / 概念难度</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {DIFFICULTIES.map((d) => (
-                  <label key={d} className={cn("cursor-pointer rounded-pill border px-3.5 py-1.5 text-[13px]", difficulty === d ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}>
+                  <label key={d} className={cn("cursor-pointer rounded-pill border px-3.5 py-1.5 text-[16px]", difficulty === d ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}>
                     <input type="radio" name="difficulty" value={d} checked={difficulty === d} onChange={() => setDifficulty(d)} className="sr-only" />
                     {d}
                   </label>
@@ -224,7 +224,7 @@ export function OnboardingFlow({ name }: { name: string }) {
           </div>
 
           <div className={step === 2 ? "" : "hidden"}>
-            <p className="text-[13.5px] text-muted">提醒只是提醒，不会替你练。</p>
+            <p className="text-[16px] text-muted">提醒只是提醒，不会替你练。</p>
             <div className="mt-4">
               <p className="label-caps">REMINDER / 每天几点</p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -233,27 +233,27 @@ export function OnboardingFlow({ name }: { name: string }) {
                     key={t}
                     type="button"
                     onClick={() => setReminder(t)}
-                    className={cn("rounded-pill border px-3 py-1.5 text-[13px]", reminder === t ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}
+                    className={cn("rounded-pill border px-3 py-1.5 text-[16px]", reminder === t ? "border-accent/50 bg-accent/10 text-accent-deep" : "border-line bg-white/30 text-muted")}
                   >
                     {t}
                   </button>
                 ))}
               </div>
-              <label className="mt-3 flex items-center gap-2 text-[13px] text-muted">
+              <label className="mt-3 flex items-center gap-2 text-[16px] text-muted">
                 自定义时间
                 <input
                   type="time"
                   name="reminder"
                   value={reminder}
                   onChange={(e) => setReminder(e.target.value)}
-                  className="h-9 rounded-pill border border-line bg-white/35 px-3 text-[13px] text-ink outline-none focus:border-accent/50"
+                  className="h-9 rounded-pill border border-line bg-white/35 px-3 text-[16px] text-ink outline-none focus:border-accent/50"
                 />
               </label>
             </div>
 
             <div className="mt-6 rounded-inner border border-line bg-paper/50 p-4">
               <p className="label-caps">YOUR FIRST WEEK / 你的第一周</p>
-              <ul className="mt-3 space-y-2 text-[13px] text-ink-soft">
+              <ul className="mt-3 space-y-2 text-[16px] text-ink-soft">
                 <li className="flex items-center gap-2"><Target className="h-3.5 w-3.5 text-accent" /> 先围绕「{summaryGoal}」练 3 个概念</li>
                 <li className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5 text-accent" /> 每天 {minutes} 分钟，精讲 + 复述 + 复盘</li>
                 <li className="flex items-center gap-2"><GraduationCap className="h-3.5 w-3.5 text-accent" /> 英语从 {level} 开始，每组 {groupSize} 词，难度「{difficulty}」</li>
@@ -262,7 +262,7 @@ export function OnboardingFlow({ name }: { name: string }) {
           </div>
 
           {localError || state?.error ? (
-            <p className="mt-4 text-[13px] text-danger">{localError || state?.error}</p>
+            <p className="mt-4 text-[16px] text-danger">{localError || state?.error}</p>
           ) : null}
         </div>
 
@@ -271,16 +271,16 @@ export function OnboardingFlow({ name }: { name: string }) {
             type="button"
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             disabled={step === 0}
-            className="inline-flex items-center gap-1.5 text-[13px] text-muted transition hover:text-ink disabled:opacity-30"
+            className="inline-flex items-center gap-1.5 text-[16px] text-muted transition hover:text-ink disabled:opacity-30"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> 上一步
           </button>
           {step < 2 ? (
-            <button key="next" type="button" onClick={next} className="btn-primary h-10 px-5 text-[13.5px]">
+            <button key="next" type="button" onClick={next} className="btn-primary h-10 px-5 text-[16px]">
               继续 <ArrowRight className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <button key="submit" type="submit" disabled={pending} className="btn-primary h-10 px-5 text-[13.5px] disabled:opacity-60">
+            <button key="submit" type="submit" disabled={pending} className="btn-primary h-10 px-5 text-[16px] disabled:opacity-60">
               {pending ? "正在准备…" : "开始今天的 15 分钟"} <ArrowRight className="h-3.5 w-3.5" />
             </button>
           )}

@@ -16,7 +16,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       </span>
       <p className="label-caps mt-5 text-muted">ERROR / 出了点问题</p>
       <h1 className="mt-3 font-serif text-[32px] leading-tight text-ink">这一页没能加载出来。</h1>
-      <p className="mt-3 text-[15px] leading-7 text-muted">
+      <p className="mt-3 text-[16px] leading-7 text-muted">
         可能是网络抖动或数据读取失败。再试一次；如果仍然不行，先回今日练习，训练记录不会丢。
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -27,7 +27,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
           回到今日
         </Link>
       </div>
-      {error.digest ? <p className="mt-4 text-[13px] text-muted-2">错误编号 {error.digest}</p> : null}
+      {error.digest ? <p className="mt-4 text-[16px] text-muted-2">错误编号 {error.digest}</p> : null}
     </div>
   );
 }

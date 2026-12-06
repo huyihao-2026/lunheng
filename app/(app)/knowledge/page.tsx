@@ -49,10 +49,10 @@ export default async function KnowledgePage({
             <h1 className="font-serif text-[38px] font-semibold leading-tight text-ink md:text-[44px]">
               {data.total} 个概念
             </h1>
-            <span className="text-[13px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>
-            <span className="hidden text-[13px] text-muted-2 md:inline">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
+            <span className="text-[16px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>
+            <span className="hidden text-[16px] text-muted-2 md:inline">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
           </div>
-          <p className="mt-2 text-[15px] text-muted">不是收藏夹。每个概念都要经过「读 → 说 → 复盘」，才算你的。</p>
+          <p className="mt-2 text-[16px] text-muted">不是收藏夹。每个概念都要经过「读 → 说 → 复盘」，才算你的。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <form action="/knowledge" className="flex h-10 items-center gap-2 rounded-pill border border-line bg-white/55 px-3.5 focus-within:border-accent/40">
@@ -61,15 +61,15 @@ export default async function KnowledgePage({
               name="q"
               defaultValue={data.query}
               placeholder="搜索概念 / 原话"
-              className="w-[180px] bg-transparent text-[13.5px] text-ink outline-none placeholder:text-muted-2"
+              className="w-[180px] bg-transparent text-[16px] text-ink outline-none placeholder:text-muted-2"
             />
             {data.domain ? <input type="hidden" name="domain" value={data.domain} /> : null}
             {data.sort !== "all" ? <input type="hidden" name="sort" value={data.sort} /> : null}
           </form>
-          <Link href="/knowledge/import" className="btn-secondary h-10 px-4 text-[13px]">
+          <Link href="/knowledge/import" className="btn-secondary h-10 px-4 text-[16px]">
             <Upload className="h-3.5 w-3.5" /> 导入资料
           </Link>
-          <Link href="/knowledge/new" className="btn-primary h-10 px-4 text-[13px]">
+          <Link href="/knowledge/new" className="btn-primary h-10 px-4 text-[16px]">
             <Plus className="h-3.5 w-3.5" /> 新建概念
           </Link>
         </div>
@@ -80,26 +80,26 @@ export default async function KnowledgePage({
           <section className="card px-4 py-5">
             <div className="flex items-center justify-between px-2">
               <span className="label-caps">COLLECTION / 分类</span>
-              <span className="text-[13px] text-muted-2">{orderedCategories.length}</span>
+              <span className="text-[16px] text-muted-2">{orderedCategories.length}</span>
             </div>
             <nav className="mt-3 space-y-0.5">
               <Link
                 href={hrefWith({ domain: "" })}
-                className={`flex items-center justify-between rounded-xl px-3 py-2 text-[13px] transition ${
+                className={`flex items-center justify-between rounded-xl px-3 py-2 text-[16px] transition ${
                   !data.domain ? "bg-accent/[0.09] font-medium text-ink" : "text-muted hover:bg-white/45 hover:text-ink"
                 }`}
               >
-                <span>全部概念</span><span className="num text-[13px]">{data.total}</span>
+                <span>全部概念</span><span className="num text-[16px]">{data.total}</span>
               </Link>
               {orderedCategories.map(([domain, count]) => (
                 <Link
                   key={domain}
                   href={hrefWith({ domain })}
-                  className={`flex items-center justify-between rounded-xl px-3 py-2 text-[13px] transition ${
+                  className={`flex items-center justify-between rounded-xl px-3 py-2 text-[16px] transition ${
                     data.domain === domain ? "bg-accent/[0.09] font-medium text-ink" : "text-muted hover:bg-white/45 hover:text-ink"
                   }`}
                 >
-                  <span>{domain}</span><span className="num text-[13px]">{count}</span>
+                  <span>{domain}</span><span className="num text-[16px]">{count}</span>
                 </Link>
               ))}
             </nav>
@@ -108,17 +108,17 @@ export default async function KnowledgePage({
           <section className="card px-4 py-5">
             <div className="flex items-center justify-between px-2">
               <span className="label-caps">RECENT / 最近添加</span>
-              <span className="text-[13px] text-muted-2">{data.recentConcepts.length} 个</span>
+              <span className="text-[16px] text-muted-2">{data.recentConcepts.length} 个</span>
             </div>
             <div className="mt-3 space-y-2.5 px-2">
               {data.recentConcepts.map((concept) => (
-                <Link key={concept.id} href={`/knowledge/${concept.slug}`} className="block text-[13px] leading-5 text-ink-soft transition hover:text-ink">
+                <Link key={concept.id} href={`/knowledge/${concept.slug}`} className="block text-[16px] leading-5 text-ink-soft transition hover:text-ink">
                   <span className="line-clamp-1">· {concept.title}</span>
-                  <span className="ml-2 text-[13px] text-muted-2">{concept.domain} · 自建</span>
+                  <span className="ml-2 text-[16px] text-muted-2">{concept.domain} · 自建</span>
                 </Link>
               ))}
               {data.recentConcepts.length === 0 ? (
-                <p className="py-1 text-[13px] leading-5 text-muted">还没有自建概念。导入一段自己的笔记，或新建一张概念卡。</p>
+                <p className="py-1 text-[16px] leading-5 text-muted">还没有自建概念。导入一段自己的笔记，或新建一张概念卡。</p>
               ) : null}
             </div>
           </section>
@@ -127,7 +127,7 @@ export default async function KnowledgePage({
             <div className="label-caps">TAGS / 常用标签</div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {TAGS.map((tag) => (
-                <span key={tag} className="pill bg-white/45 px-2.5 py-1 text-[13px] text-muted">{tag}</span>
+                <span key={tag} className="pill bg-white/45 px-2.5 py-1 text-[16px] text-muted">{tag}</span>
               ))}
             </div>
           </section>
@@ -146,7 +146,7 @@ export default async function KnowledgePage({
                 <Link
                   key={key}
                   href={hrefWith({ sort: key })}
-                  className={`pill px-3 py-1.5 text-[13px] transition ${
+                  className={`pill px-3 py-1.5 text-[16px] transition ${
                     data.sort === key ? "bg-ink text-paper" : "bg-white/40 text-muted hover:text-ink"
                   }`}
                 >
@@ -154,7 +154,7 @@ export default async function KnowledgePage({
                 </Link>
               ))}
             </div>
-            <span className="text-[13px] text-muted-2">
+            <span className="text-[16px] text-muted-2">
               共 {data.concepts.length} 个 · 已内化 {data.practiced}
             </span>
           </div>
@@ -162,7 +162,7 @@ export default async function KnowledgePage({
           {!data.concepts.length ? (
             <div className="card px-6 py-16 text-center">
               <p className="font-serif text-xl text-ink">没有找到这个概念</p>
-              <p className="mt-2 text-[13.5px] text-muted">换一个关键词，或者到「新建概念」把你自己的一条加进来。</p>
+              <p className="mt-2 text-[16px] text-muted">换一个关键词，或者到「新建概念」把你自己的一条加进来。</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -179,7 +179,7 @@ export default async function KnowledgePage({
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-1.5">
                       <Badge tone="default">{domains[0]}</Badge>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-[16px] text-muted">
                         <span className="num text-ink">{mastery}%</span> 掌握
                       </span>
                     </div>
@@ -191,11 +191,11 @@ export default async function KnowledgePage({
                         </h2>
                         {!concept.reviewed ? <Badge tone="accent">自建</Badge> : null}
                       </div>
-                      <p className="mt-1 line-clamp-2 text-[15px] leading-6 text-muted">{concept.oneLiner}</p>
+                      <p className="mt-1 line-clamp-2 text-[16px] leading-6 text-muted">{concept.oneLiner}</p>
                     </div>
 
                     <div className="flex min-w-0 items-end justify-between gap-3 overflow-hidden md:flex-col md:items-end md:gap-2">
-                      <div className="min-w-0 flex-1 text-[13px] text-muted-2 md:w-full md:flex-none md:text-right">
+                      <div className="min-w-0 flex-1 text-[16px] text-muted-2 md:w-full md:flex-none md:text-right">
                         <span className="block truncate">
                           {source ? (source.startsWith("《") ? source : `《${source}》`) : concept.reviewed ? "人工编校" : "自建 · 未编校"}
                         </span>
@@ -217,19 +217,19 @@ export default async function KnowledgePage({
           <section className="card mt-5 px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="label-caps">RECENT / 最近学习</span>
-              <Link href="/sessions" className="flex items-center gap-1 text-[13px] text-muted transition hover:text-ink">
+              <Link href="/sessions" className="flex items-center gap-1 text-[16px] text-muted transition hover:text-ink">
                 本周 {data.recent.length} 次 · 平均掌握 {data.avgMastery}% <ArrowUpRight className="h-3 w-3" />
               </Link>
             </div>
             <div className="mt-2 divide-y divide-line/70">
               {data.recent.slice(0, 3).map((session) => (
-                <Link key={session.id} href={`/sessions/${session.id}`} className="grid grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-[13px] transition hover:text-ink">
-                  <span className="num text-[13px] text-muted">{formatRelativeCN(session.startedAt)}</span>
+                <Link key={session.id} href={`/sessions/${session.id}`} className="grid grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-[16px] transition hover:text-ink">
+                  <span className="num text-[16px] text-muted">{formatRelativeCN(session.startedAt)}</span>
                   <span className="truncate text-ink-soft">{session.concept?.title ?? session.topic?.title ?? session.title ?? "训练记录"}</span>
-                  <span className="num text-[13px] text-accent-deep">{session.overall ?? "—"}</span>
+                  <span className="num text-[16px] text-accent-deep">{session.overall ?? "—"}</span>
                 </Link>
               ))}
-              {!data.recent.length ? <p className="py-4 text-[13px] text-muted">还没有完成的训练。</p> : null}
+              {!data.recent.length ? <p className="py-4 text-[16px] text-muted">还没有完成的训练。</p> : null}
             </div>
           </section>
 
@@ -238,9 +238,9 @@ export default async function KnowledgePage({
               <div>
                 <div className="flex items-center gap-2">
                   <SparklesIcon />
-                  <span className="font-serif text-[15px] font-semibold text-ink">不确定某个概念？先问你的资料</span>
+                  <span className="font-serif text-[16px] font-semibold text-ink">不确定某个概念？先问你的资料</span>
                 </div>
-                <p className="mt-1 text-[13px] text-muted">Librarian 只检索你的笔记与 128 张概念卡，回答带引用；空库不会编。</p>
+                <p className="mt-1 text-[16px] text-muted">Librarian 只检索你的笔记与 128 张概念卡，回答带引用；空库不会编。</p>
               </div>
             </div>
             <div className="mt-3"><KnowledgeAsk /></div>
@@ -251,7 +251,7 @@ export default async function KnowledgePage({
           <section className="card px-5 py-4">
             <div className="flex items-center justify-between">
               <span className="label-caps">GRAPH / 概念图谱</span>
-              <span className="flex items-center gap-1 text-[13px] text-muted">
+              <span className="flex items-center gap-1 text-[16px] text-muted">
                 <GitBranch className="h-3 w-3" /> {data.practiced > 0 ? "按掌握度" : "尚未生成"}
               </span>
             </div>
@@ -260,8 +260,8 @@ export default async function KnowledgePage({
             ) : (
               <div className="flex min-h-[220px] flex-col items-center justify-center rounded-inner border border-dashed border-line/80 px-5 text-center">
                 <GitBranch className="h-6 w-6 text-muted-2" strokeWidth={1.4} />
-                <p className="mt-3 font-serif text-[15px] text-ink">图谱从你的练习里长出来</p>
-                <p className="mt-1.5 max-w-[200px] text-[13px] leading-5 text-muted">
+                <p className="mt-3 font-serif text-[16px] text-ink">图谱从你的练习里长出来</p>
+                <p className="mt-1.5 max-w-[200px] text-[16px] leading-5 text-muted">
                   练完第一张概念卡后，这里会以你掌握最好的概念为中心，连起相关概念。
                 </p>
               </div>
@@ -271,20 +271,20 @@ export default async function KnowledgePage({
           <section className="card px-5 py-5">
             <div className="flex items-center justify-between">
               <span className="label-caps">REVIEW / 待复习</span>
-              <span className="num text-[13px] text-accent-deep">{data.due.length} 个到期</span>
+              <span className="num text-[16px] text-accent-deep">{data.due.length} 个到期</span>
             </div>
             <div className="mt-3 space-y-2">
               {data.due.slice(0, 4).map((item) => (
-                <Link key={item.id} href={`/knowledge/${item.concept.slug}`} className="flex items-center justify-between rounded-xl px-1 py-1.5 text-[13px] transition hover:bg-white/50">
+                <Link key={item.id} href={`/knowledge/${item.concept.slug}`} className="flex items-center justify-between rounded-xl px-1 py-1.5 text-[16px] transition hover:bg-white/50">
                   <span className="flex items-center gap-2 text-ink-soft">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                     {item.concept.title}
                   </span>
-                  <span className="text-[13px] text-muted">{item.mastery}%</span>
+                  <span className="text-[16px] text-muted">{item.mastery}%</span>
                 </Link>
               ))}
             </div>
-            <Link href="/practice" className="btn-primary mt-4 h-10 w-full justify-center text-[13px]">
+            <Link href="/practice" className="btn-primary mt-4 h-10 w-full justify-center text-[16px]">
               <Clock3 className="h-3.5 w-3.5" /> 去今日练习
             </Link>
           </section>
@@ -296,7 +296,7 @@ export default async function KnowledgePage({
 
 function SparklesIcon() {
   return (
-    <span className="grid h-7 w-7 place-items-center rounded-full bg-accent/10 text-[15px] text-accent-deep">
+    <span className="grid h-7 w-7 place-items-center rounded-full bg-accent/10 text-[16px] text-accent-deep">
       ✦
     </span>
   );

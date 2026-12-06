@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 function Submit({ label, pendingLabel, className }: { label: string; pendingLabel: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={cn("btn-primary h-12 px-7 text-[15px]", className)}>
+    <button type="submit" disabled={pending} aria-busy={pending} className={cn("btn-primary h-12 px-7 text-[16px]", className)}>
       {pending ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

@@ -80,7 +80,7 @@ export function ScoreRing({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="num text-[28px] font-semibold leading-none text-ink">{label ?? v}</span>
-        {sub ? <span className="mt-1 text-[13px] uppercase tracking-[0.16em] text-muted">{sub}</span> : null}
+        {sub ? <span className="mt-1 text-[16px] uppercase tracking-[0.16em] text-muted">{sub}</span> : null}
       </div>
     </div>
   );

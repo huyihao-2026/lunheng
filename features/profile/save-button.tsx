@@ -31,7 +31,7 @@ export function ProfileSaveButton({
       form={formId}
       disabled={pending}
       aria-busy={pending}
-      className={cn("btn-primary px-5 py-2.5 text-[14px] disabled:opacity-70", className)}
+      className={cn("btn-primary px-5 py-2.5 text-[16px] disabled:opacity-70", className)}
     >
       {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
       {pending ? "保存中…" : "保存修改"}

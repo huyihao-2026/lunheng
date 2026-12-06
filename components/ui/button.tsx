@@ -6,7 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva("btn", {
+const buttonVariants = cva("btn text-[16px]", {
   variants: {
     variant: {
       primary:
@@ -21,9 +21,9 @@ const buttonVariants = cva("btn", {
       link: "h-auto p-0 text-accent-deep underline-offset-4 hover:underline",
     },
     size: {
-      sm: "h-9 px-4 text-[15px]",
+      sm: "h-9 px-4 text-[16px]",
       md: "",
-      lg: "h-12 px-7 text-[15px]",
+      lg: "h-12 px-7 text-[16px]",
     },
   },
   defaultVariants: { variant: "primary", size: "md" },

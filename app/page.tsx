@@ -36,9 +36,9 @@ const steps = [
 
 const modes = [
   { icon: Target, title: "每日练习", body: "一个概念，15 分钟闭环。", href: "/register" },
-  { icon: BookOpen, title: "概念精讲", body: "24 张 1200–2200 字深度卡片。", href: "/register" },
+  { icon: BookOpen, title: "概念精讲", body: "60 张 1200–2200 字深度卡片。", href: "/register" },
   { icon: MonitorPlay, title: "面试模拟", body: "8 个真实场景，追问到你答实。", href: "/register" },
-  { icon: Languages, title: "英语表达", body: "100 词 + 跟读音素纠错。", href: "/register" },
+  { icon: Languages, title: "英语表达", body: "120 词 + 跟读音素纠错。", href: "/register" },
 ];
 
 const heroSteps = [
@@ -52,16 +52,16 @@ export default function LandingPage() {
     <div className="relative min-h-dvh overflow-hidden">
       <header className="mx-auto flex w-full max-w-[1240px] items-center justify-between px-5 py-6 md:px-8">
         <Logo />
-        <nav className="hidden items-center gap-8 text-[15px] text-muted md:flex">
+        <nav className="hidden items-center gap-8 text-[16px] text-muted md:flex">
           <a href="#how" className="transition hover:text-ink">怎么练</a>
           <a href="#modes" className="transition hover:text-ink">四种练法</a>
           <a href="#manifesto" className="transition hover:text-ink">为什么是论衡</a>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/login" className="hidden h-10 items-center rounded-pill px-4 text-[15px] text-ink-soft transition hover:bg-surface/70 sm:flex">
+          <Link href="/login" className="hidden h-10 items-center rounded-pill px-4 text-[16px] text-ink-soft transition hover:bg-surface/70 sm:flex">
             登录
           </Link>
-          <Link href="/register" className="btn-primary h-10 px-5 text-[15px]">
+          <Link href="/register" className="btn-primary h-10 px-5 text-[16px]">
             免费开始 <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
@@ -80,12 +80,12 @@ export default function LandingPage() {
               读一个严谨概念，合上笔记，用自己的话讲 3–5 分钟。论衡用 AI 逐句指出停顿、口头禅和逻辑漏洞，再给你一版更清楚的表达。
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link href="/register" className="btn-primary h-12 px-7 text-[15px]">
+              <Link href="/register" className="btn-primary h-12 px-7 text-[16px]">
                 开始今天的 15 分钟 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
-              <DemoLoginButton className="btn-secondary h-12 px-6 text-[15px]" />
+              <DemoLoginButton className="btn-secondary h-12 px-6 text-[16px]" />
             </div>
-            <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] text-muted">
+            <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[16px] text-muted">
               <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-sage" aria-hidden /> 无需信用卡</span>
               <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-sage" aria-hidden /> 录音默认不落盘</span>
               <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-sage" aria-hidden /> 零密钥也能完整演示</span>
@@ -107,16 +107,16 @@ export default function LandingPage() {
                         <div className="min-w-0">
                           <div className="flex items-baseline gap-2">
                             <h2 className="font-serif text-h3 font-semibold text-ink">{step.title}</h2>
-                            <span className="num text-[13px] text-muted">{step.time}</span>
+                            <span className="num text-[16px] text-muted">{step.time}</span>
                           </div>
-                          <p className="mt-1 text-[15px] leading-7 text-muted">{step.body}</p>
+                          <p className="mt-1 text-[16px] leading-7 text-muted">{step.body}</p>
                         </div>
                       </div>
                     </li>
                   );
                 })}
               </ol>
-              <p className="mt-6 rounded-inner border border-dashed border-line-strong px-4 py-3 text-[14px] leading-6 text-ink-soft">
+              <p className="mt-6 rounded-inner border border-dashed border-line-strong px-4 py-3 text-[16px] leading-6 text-ink-soft">
                 一次训练只改一件事。下一次，你会收到更具体的一句话。
               </p>
             </Card>
@@ -126,14 +126,14 @@ export default function LandingPage() {
         <section className="border-y border-line/70 bg-surface/40">
           <div className="mx-auto grid w-full max-w-[1240px] grid-cols-2 gap-y-8 px-5 py-9 md:grid-cols-4 md:px-8">
             {[
-              ["128", "个概念，分 7 类"],
-              ["24", "张深度精讲卡"],
+              ["360", "个概念，分 7 类"],
+              ["60", "张深度精讲卡"],
               ["8", "个面试场景"],
-              ["100", "个英语高频词"],
+              ["120", "个英语高频词"],
             ].map(([n, label]) => (
               <div key={label} className="text-center">
                 <p className="num text-[34px] font-medium leading-none text-ink">{n}</p>
-                <p className="mt-2 text-[14px] text-muted">{label}</p>
+                <p className="mt-2 text-[16px] text-muted">{label}</p>
               </div>
             ))}
           </div>
@@ -154,11 +154,11 @@ export default function LandingPage() {
           <div className="mt-11 grid gap-4 md:grid-cols-3">
             {steps.map((s) => (
               <Card key={s.n} className="group p-7 transition-transform duration-300 hover:-translate-y-1">
-                <span className="num text-[14px] text-accent">{s.n}</span>
+                <span className="num text-[16px] text-accent">{s.n}</span>
                 <h3 className="mt-8 font-serif text-[22px] font-semibold text-ink">{s.title}</h3>
-                <p className="mt-3 text-[15px] leading-7 text-muted">{s.body}</p>
+                <p className="mt-3 text-[16px] leading-7 text-muted">{s.body}</p>
                 <span className="mt-7 block h-px w-full bg-line" />
-                <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] text-muted">
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[16px] text-muted">
                   <Sparkles className="h-4 w-4 text-accent" aria-hidden /> 确定性指标 + AI 结构化评审
                 </span>
               </Card>
@@ -177,8 +177,8 @@ export default function LandingPage() {
                       <Icon className="h-5 w-5 text-accent-deep" strokeWidth={1.6} aria-hidden />
                     </span>
                     <h3 className="mt-6 font-serif text-[19px] font-semibold">{m.title}</h3>
-                    <p className="mt-2 text-[15px] leading-7 text-muted">{m.body}</p>
-                    <span className="mt-5 flex items-center gap-1 text-[14px] text-accent-deep">
+                    <p className="mt-2 text-[16px] leading-7 text-muted">{m.body}</p>
+                    <span className="mt-5 flex items-center gap-1 text-[16px] text-accent-deep">
                       进去看看 <ArrowRight className="h-4 w-4" aria-hidden />
                     </span>
                   </Card>
@@ -196,10 +196,10 @@ export default function LandingPage() {
             </blockquote>
             <div className="mt-8 flex items-center gap-3">
               <span className="h-px w-10 bg-accent/50" />
-              <p className="text-[14px] text-muted">论衡设计手记 · 关于「复述」</p>
+              <p className="text-[16px] text-muted">论衡设计手记 · 关于「复述」</p>
             </div>
             <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-7">
-              <div className="flex items-center gap-2 text-[14px] text-muted">
+              <div className="flex items-center gap-2 text-[16px] text-muted">
                 <BarChart3 className="h-4 w-4" aria-hidden /> 六维评估：结构、论证、用词、流畅、逻辑、稳定
               </div>
               <Link href="/register" className="btn-primary h-11 px-6">
@@ -211,7 +211,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-line/70 bg-surface/40">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col justify-between gap-4 px-5 py-8 text-[14px] text-muted md:flex-row md:items-center md:px-8">
+        <div className="mx-auto flex w-full max-w-[1240px] flex-col justify-between gap-4 px-5 py-8 text-[16px] text-muted md:flex-row md:items-center md:px-8">
           <div className="flex items-center gap-3">
             <Logo compact />
             <span>论衡 Lunheng · 逻辑与表达训练场</span>

@@ -20,7 +20,7 @@ function SubmitButton({ label }: { label: string }) {
 
 function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) return null;
-  return <p className="mt-1.5 text-[13.5px] text-danger">{messages[0]}</p>;
+  return <p className="mt-1.5 text-[16px] text-danger">{messages[0]}</p>;
 }
 
 function PasswordInput({ name, placeholder }: { name: string; placeholder: string }) {
@@ -54,12 +54,12 @@ export function LoginForm() {
   return (
     <form action={formAction} className="space-y-4">
       {state?.error ? (
-        <div role="alert" className="rounded-inner border border-danger/20 bg-danger/8 px-4 py-3 text-[15px] text-danger">
+        <div role="alert" className="rounded-inner border border-danger/20 bg-danger/8 px-4 py-3 text-[16px] text-danger">
           {state.error}
         </div>
       ) : null}
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-[14px] text-muted">
+        <label htmlFor="email" className="mb-1.5 block text-[16px] text-muted">
           邮箱
         </label>
         <div className="relative">
@@ -78,16 +78,16 @@ export function LoginForm() {
       </div>
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label htmlFor="password" className="block text-[14px] text-muted">
+          <label htmlFor="password" className="block text-[16px] text-muted">
             密码
           </label>
-          <span className="text-[13px] text-muted-2">演示账号可一键进入</span>
+          <span className="text-[16px] text-muted-2">演示账号可一键进入</span>
         </div>
         <PasswordInput name="password" placeholder="至少 6 位" />
         <FieldError messages={state?.fieldErrors?.password} />
       </div>
       <SubmitButton label="登录" />
-      <p className="pt-1 text-center text-[14px] text-muted">
+      <p className="pt-1 text-center text-[16px] text-muted">
         还没有账号？{" "}
         <Link href="/register" className="text-accent-deep underline-offset-4 hover:underline">
           免费开始
@@ -102,12 +102,12 @@ export function RegisterForm() {
   return (
     <form action={formAction} className="space-y-4">
       {state?.error ? (
-        <div role="alert" className="rounded-inner border border-danger/20 bg-danger/8 px-4 py-3 text-[15px] text-danger">
+        <div role="alert" className="rounded-inner border border-danger/20 bg-danger/8 px-4 py-3 text-[16px] text-danger">
           {state.error}
         </div>
       ) : null}
       <div>
-        <label htmlFor="name" className="mb-1.5 block text-[14px] text-muted">
+        <label htmlFor="name" className="mb-1.5 block text-[16px] text-muted">
           怎么称呼你
         </label>
         <div className="relative">
@@ -124,7 +124,7 @@ export function RegisterForm() {
         <FieldError messages={state?.fieldErrors?.name} />
       </div>
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-[14px] text-muted">
+        <label htmlFor="email" className="mb-1.5 block text-[16px] text-muted">
           邮箱
         </label>
         <div className="relative">
@@ -142,14 +142,14 @@ export function RegisterForm() {
         <FieldError messages={state?.fieldErrors?.email} />
       </div>
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-[14px] text-muted">
+        <label htmlFor="password" className="mb-1.5 block text-[16px] text-muted">
           设置密码
         </label>
         <PasswordInput name="password" placeholder="至少 8 位" />
         <FieldError messages={state?.fieldErrors?.password} />
       </div>
       <SubmitButton label="创建账号" />
-      <p className="pt-1 text-center text-[14px] text-muted">
+      <p className="pt-1 text-center text-[16px] text-muted">
         已有账号？{" "}
         <Link href="/login" className="text-accent-deep underline-offset-4 hover:underline">
           直接登录

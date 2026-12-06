@@ -109,7 +109,7 @@ export function AvatarUpload({
           className="group relative block rounded-[26px] outline-none transition focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
         >
           <Avatar name={name} src={value} size={92} className="rounded-[26px]" />
-          <span className="absolute inset-0 grid place-items-center rounded-[26px] bg-ink/45 text-[12px] text-white opacity-0 transition group-hover:opacity-100">
+          <span className="absolute inset-0 grid place-items-center rounded-[26px] bg-ink/45 text-[16px] text-white opacity-0 transition group-hover:opacity-100">
             更换
           </span>
           {busy ? (
@@ -139,7 +139,7 @@ export function AvatarUpload({
       />
       <input type="hidden" name="avatarUrl" value={value ?? ""} form={formId} />
 
-      <p className={cn("mt-2.5 text-[12px] leading-5", error ? "text-danger" : "text-muted-2")} aria-live="polite">
+      <p className={cn("mt-2.5 text-[16px] leading-5", error ? "text-danger" : "text-muted-2")} aria-live="polite">
         {error ??
           (busy
             ? "正在压缩…"
@@ -154,7 +154,7 @@ export function AvatarUpload({
         <button
           type="button"
           onClick={remove}
-          className="mt-1 inline-flex items-center gap-1 text-[12px] text-muted transition hover:text-danger"
+          className="mt-1 inline-flex items-center gap-1 text-[16px] text-muted transition hover:text-danger"
         >
           <Trash2 className="h-3 w-3" /> 移除头像
         </button>
