@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { evaluateTranscript } from "@/lib/evaluation/evaluate";
-import { enhanceEvaluation } from "@/lib/ai/agents";
+import { enhanceEvaluation } from "@/lib/ai/judge";
 import type { PauseInput } from "@/lib/evaluation/types";
 import { dateKeyShanghai } from "@/lib/utils";
 
@@ -100,7 +100,7 @@ export async function submitTrainingSession(input: {
     durationSec: parsed.data.durationSec,
     pauses: parsed.data.pauses,
   });
-  const evaluation = await enhanceEvaluation(baseEvaluation, parsed.data.transcript);
+  const evaluation = await enhanceEvaluation(baseEvaluation, parsed.data.transcript, user.id);
   const now = new Date();
   const durationSec = parsed.data.durationSec > 0 ? Math.round(parsed.data.durationSec) : evaluation.metrics.durationSec;
   const studySec = Math.min(7200, Math.max(session.studySec, parsed.data.studySec));
@@ -150,11 +150,12 @@ export async function submitTrainingSession(input: {
           tags: evaluation.tags,
           structure: evaluation.structure,
           inputMode: parsed.data.inputMode,
+          aiProvider: evaluation.aiProvider,
         }),
         traceJson: JSON.stringify([
           ...trace,
           { type: "submit", at: now.toISOString(), inputMode: parsed.data.inputMode, durationSec },
-          { type: "evaluate", at: now.toISOString(), engine: evaluation.model },
+          { type: "evaluate", at: now.toISOString(), engine: evaluation.model, provider: evaluation.aiProvider },
         ]),
         overall: evaluation.overall,
         grade: evaluation.grade,

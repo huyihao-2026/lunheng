@@ -14,7 +14,7 @@ type SessionMetrics = {
 
 export type PracticeHomeData = Awaited<ReturnType<typeof getPracticeHome>>;
 
-export async function getPracticeHome(userId: string) {
+export async function getPracticeHome(userId: string, preferredSlug?: string) {
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
 
@@ -65,7 +65,8 @@ export async function getPracticeHome(userId: string) {
   );
 
   const dueNow = due.filter((d) => !d.nextReviewAt || d.nextReviewAt <= now);
-  const candidate = dueNow[0] ?? due[0];
+  const preferred = preferredSlug ? due.find((d) => d.concept.slug === preferredSlug) : undefined;
+  const candidate = preferred ?? dueNow[0] ?? due[0];
   const todayTraining =
     todayFull && dateKeyShanghai(todayFull.startedAt) === todayKey ? todayFull : null;
   const todayConcept = todayTraining?.concept || candidate?.concept || fallback;
@@ -119,6 +120,16 @@ export async function getPracticeHome(userId: string) {
         .reverse()
         .map((s) => ({ id: s.id, score: s.overall ?? 0, date: s.startedAt.toISOString() })),
     },
-    totalConcepts: await prisma.conceptProgress.count({ where: { userId } }),
+    totalConcepts: await prisma.concept.count({ where: { reviewed: true } }),
+    curatorCandidates: due.slice(0, 10).map((item) => ({
+      slug: item.concept.slug,
+      title: item.concept.title,
+      domain: item.concept.domain,
+      mastery: item.mastery,
+      reason:
+        !item.nextReviewAt || item.nextReviewAt <= now
+          ? "已到复习时间"
+          : `掌握度 ${item.mastery}% · 最近练得少`,
+    })),
   };
 }

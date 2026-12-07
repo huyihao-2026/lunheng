@@ -4,9 +4,9 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import {
   liveScoresFromAnswers,
-  nextInterviewerReply,
   scenarioFromRow,
 } from "@/lib/simulation/engine";
+import { nextInterviewerReplyAI } from "@/lib/ai/interviewer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -84,7 +84,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     },
   });
 
-  const reply = nextInterviewerReply(scenario, answers, parsed.data.answer);
+  const reply = await nextInterviewerReplyAI(scenario, answers, parsed.data.answer, user.id);
   const scores = liveScoresFromAnswers(answers);
   const encoder = new TextEncoder();
   const nextSeq = session.turns.length + 1;
@@ -92,7 +92,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        controller.enqueue(encoder.encode(sse({ type: "start", round: reply.round, isFollowUp: reply.isFollowUp })));
+        controller.enqueue(encoder.encode(sse({ type: "start", round: reply.round, isFollowUp: reply.isFollowUp, provider: reply.provider })));
         await sleep(180);
         const chunks = reply.text.match(/.{1,6}/gs) ?? [reply.text];
         for (const chunk of chunks) {
@@ -126,7 +126,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
                   return [];
                 }
               })(),
-              { type: "turn", at: new Date().toISOString(), round: reply.round, engine: "deterministic-mock" },
+              { type: "turn", at: new Date().toISOString(), round: reply.round, engine: reply.provider === "openai" ? "deepseek" : "deterministic-mock", provider: reply.provider },
             ]),
           },
         });
@@ -145,6 +145,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
               hint: reply.hint,
               round: reply.round,
               isFollowUp: reply.isFollowUp,
+              provider: reply.provider,
             }),
           ),
         );
