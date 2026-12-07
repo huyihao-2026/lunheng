@@ -1,7 +1,7 @@
 # Docker 构建与运行记录
 
 > 环境：Windows + Docker Desktop / Docker Engine 29.10.1（Linux 容器）  
-> 当前版本：`lunheng:v6`
+> 当前版本：`lunheng:v7`（最终本地验收；外部 Coolify 部署未执行）
 
 ## 1. 镜像结构
 
@@ -71,6 +71,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Port 3002
 | V4 | `lunheng:v4` | build 49.2s、healthy、360 播种、restart 数据保留 |
 | V5 | `lunheng:v5` | build 44.9s、healthy、login 200 |
 | V6 | `lunheng:v6` | build 44.9s、healthy、login 200、E2E 12/12 |
+| V7 | `lunheng:v7` | `sha256:45ccc89560aa…`、容器 BUILD_ID `FJkPy8…`、healthy、login 200、容器内 DeepSeek/7 Agent 可用 |
 
 ## 7. 已知边界
 

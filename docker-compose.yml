@@ -5,16 +5,21 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v6
+    image: lunheng:v7
     container_name: lunheng
     init: true
     ports:
       - "3000:3000"
     env_file:
-      - .env
+      - path: .env
+        required: false
+      # 本机密钥只写 .env.local；不要提交，也不要打进镜像。
+      # 服务器上没有这个文件时跳过，由 Coolify Secret / 环境变量提供 AI_API_KEY。
+      - path: .env.local
+        required: false
     environment:
       DATABASE_URL: "file:/app/data/app.db"
-      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-http://localhost:3000}"
       NODE_ENV: "production"
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
