@@ -38,6 +38,20 @@ pnpm dev
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
+## 一点一、V7：7 个 Agent 接上 DeepSeek，部署链路待外部输入
+
+V7 把原有 Agent 骨架接成真实调用，同时保证没有 Key 也能完整演示：
+
+1. **真实 7 Agent**：Curator（今日选题）、Coach（精讲提示）、Interviewer（模拟追问）、Judge（复盘改写）、Tutor（跟读修正）、Librarian（资料问答）、Guardian（输出安全检查）均走 `runAgent`；模型统一 Zod 校验，Guardian 在返回前介入。
+2. **失败不白屏**：无 Key、超时、无效 JSON、Guardian 拒绝都会回退到原规则结果，UI 标记「AI / 规则回退 / 规则」，不伪造模型调用。
+3. **真实验收**：DeepSeek smoke 5/5；`practice` 显示 AI 选题与理由，Coach/Tutor/Librarian/Interviewer/Judge 均有 AI 标记；设置页显示「DeepSeek 已连接」。
+4. **可验证**：Vitest 38 项、Playwright 12 项、`next build` 19/19；Docker `lunheng:v7` healthy，登录 200，容器内 AI 调用正常。
+5. **部署边界**：本地 Docker 已跑通；GitHub 新仓库、香港 VPS 与 Coolify 自动部署仍需用户提供 `gh` 登录、服务器与域名，未执行前不写“已上线”。
+
+> 密钥只从服务端 `.env.local` / Coolify Secret 读取；不进入客户端 bundle、Git、截图或镜像历史。扫描结果见 [V7_SECURITY.md](docs/V7_SECURITY.md)。
+
+详见 [V7_AUDIT.md](docs/V7_AUDIT.md)、[V7_CHANGELOG.md](docs/V7_CHANGELOG.md)、[V7_SECURITY.md](docs/V7_SECURITY.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
+
 ## 一点二、V6：保存不转圈、设置不白屏、手机首屏能开始
 
 V6 只修真实故障与手机首屏，不改语音、Agent、RAG 与训练评测：
@@ -137,8 +151,8 @@ pnpm build          # prisma generate + next build
 pnpm start          # 生产启动（需先 build）
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # next lint
-pnpm test           # Vitest 单元测试（28 项）
-pnpm test:e2e       # Playwright 端到端（5 条，使用本机 Chrome）
+pnpm test           # Vitest 单元测试（38 项）
+pnpm test:e2e       # Playwright 端到端（12 条，生产模式）
 pnpm db:seed        # 官方内容 + Demo 账号
 pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
 pnpm db:reset       # prisma migrate reset（会清库）
@@ -156,13 +170,13 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-V4 已在 Docker Engine 29.10.1 上真实 `build` / `up` / `restart`：镜像 `lunheng:v4`（ID `e95d2fa607b7`）healthy，容器内自动 `db push` + 空库播种 360 概念，登录页 HTTP 200，重启后数据保留。完整构建日志、镜像 ID、健康检查与失败修复见 [DOCKER.md](docs/DOCKER.md)。
+V7 已在 Docker Engine 29.10.1 上真实 `build` / `up`：镜像 `lunheng:v7`（ID `45ccc89560aa`）healthy，容器内 `prisma db push` + 空库播种 360 概念，登录页 HTTP 200，容器内 DeepSeek 与 7 Agent 真实调用正常。完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
 ## 五、测试与验收
 
 - 单元测试：`tests/unit/*.test.ts`，覆盖确定性评测、RAG 切块、SM-2、跟读评分、表单校验。
-- E2E：`tests/e2e/*.spec.ts`，演示账号登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料、未登录拦截，以及 V2 新用户空态、主题持久化、390 无横向滚动。
-- 当前结果：`19 passed` / `5 passed`。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
+- E2E：`tests/e2e/*.spec.ts`，演示账号登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料、未登录拦截，以及新用户空态、主题持久化、390/360 无横向滚动、资料/设置保存与错误页。
+- 当前结果：`38 passed` / `12 passed`。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
 
 ## 六、目录
 
@@ -204,6 +218,10 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [V6_AUDIT.md](docs/V6_AUDIT.md) — V6 保存/白屏/手机首屏审计与最终矩阵
 - [V6_CHANGELOG.md](docs/V6_CHANGELOG.md) — V6 M0–M6 改动、验证与 Docker 结果
 - [UI_V6.md](docs/UI_V6.md) — V6 手机字号、壳层、固定操作条与首屏顺序
+- [V7_AUDIT.md](docs/V7_AUDIT.md) — V7 Agent/密钥/部署审计与真实调用结果
+- [V7_CHANGELOG.md](docs/V7_CHANGELOG.md) — V7 M0–M6 改动与 Docker v7
+- [V7_SECURITY.md](docs/V7_SECURITY.md) — 密钥存放、扫描结果与轮换流程
+- [DEPLOYMENT.md](docs/DEPLOYMENT.md) — 本机 Docker、GitHub、VPS、Coolify、HTTPS 与回滚
 - [VOICE.md](docs/VOICE.md) — 录音状态机、转写降级与 ASR 接口
 - [THEME.md](docs/THEME.md) — 10 主题、token、面板与自定义底图
 - [CONCEPTS.md](docs/CONCEPTS.md) — 360 概念库结构与校验

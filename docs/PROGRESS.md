@@ -1,7 +1,7 @@
 # 论衡 · 进度与验收状态
 
-> 更新时间：2026-12-07（Asia/Shanghai）  
-> 当前：V6 完成；V1–V5 保留为历史阶段。
+> 更新时间：2026-12-08（Asia/Shanghai）  
+> 当前：V7 本地 Agent/Docker 完成；公网部署等待 GitHub/VPS/Coolify 输入。V1–V6 保留为历史阶段。
 
 ## 1. 里程碑
 
@@ -19,6 +19,10 @@
 | V6 M4 | 今日/话题/词汇/设置/知识库手机首屏 | ✅ | `shots/v6-acceptance/` |
 | V6 M5 | 12 条 E2E、Docker v6、30 次手机审计 | ✅ | `shots/v6-acceptance/audit-v6.json`、`e2e-docker.log` |
 | V6 M6 | 文档、README、截图、Git | ✅ | `docs/V6_CHANGELOG.md` |
+| V7 M0–M4 | 7 Agent 真实接入、Guardian、UI 标识、失败回退、38 单测 | ✅ | `docs/V7_AUDIT.md`、`shots/v7-acceptance/` |
+| V7 M5 | Docker v7 build/up、容器内真实 AI | ✅（本地） | `docs/DEPLOYMENT.md` |
+| V7 M6 | 文档、安全扫描、Git（本地完成） | ✅ | `docs/V7_CHANGELOG.md`、`V7_SECURITY.md` |
+| V7 外部部署 | GitHub 新仓库、VPS、Coolify、HTTPS、自动部署 | ⏸ 待输入 | 无 gh/remote、无 VPS/域名 |
 
 ## 2. 关键数字
 
@@ -27,9 +31,11 @@
 - 用户：官方 Demo 1 个；`db:seed:demo` 额外 440 位演示学员
 - 桌面：11 页 ×1440×900
 - 手机：10 页 ×390/360/430，30/30 无横溢、console 0
-- 构建：19/19，`6rFFfOwLIRKG7PPIKqwC4`
-- 测试：Vitest 28，Playwright 12
-- Docker：`lunheng:v6`，镜像 `sha256:cf369418…`，容器 healthy，`/login` 200
+- 构建：19/19，`eL78Vy1fjOeMnGZziBd3v`
+- 测试：Vitest 38，Playwright 12
+- Agent：7 个真实入口，DeepSeek `deepseek-flash`；Guardian 全程审查；失败 `mock-fallback`
+- Docker：`lunheng:v7`，镜像 `sha256:45ccc89560aa…`，容器 BUILD_ID `FJkPy8cedf_bebt90TPoT200`，healthy，`/login` 200
+- 外部部署：未执行（无 gh/remote、VPS、域名、Coolify）
 
 ## 3. 手机最终高度（390）
 

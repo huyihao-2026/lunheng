@@ -27,7 +27,7 @@ pnpm db:seed:demo
 
 当前环境注：pnpm 包装命令可能以 exit 1 结束（`ERR_PNPM_IGNORED_BUILDS` 提示），但内部命令实际通过；以输出为准。
 
-## 3. 单元测试（28 项，5 文件）
+## 3. 单元测试（38 项，6 文件）
 
 `tests/unit/evaluation.test.ts`（5）
 
@@ -72,7 +72,20 @@ pnpm db:seed:demo
 8. 重录保留新 blob、释放旧 URL。
 9. formatBytes 0 / 63KB / 2.5MB。
 
-结果：**28 passed**。
+`tests/unit/agents.test.ts`（10）
+
+1. 7 Agent 配置完整、model/provider 正确。
+2. 7 个 system prompt 非空且含关键边界。
+3. Curator/Coach/Interviewer/Judge/Tutor/Librarian/Guardian 输出 Zod 通过/拒绝。
+4. 无 Key → `mock`，不请求网络。
+5. 模型成功 → `openai`。
+6. Guardian 批准 → 保留结果。
+7. Guardian 拒绝 → `mock-fallback`。
+8. 非 JSON / Zod 失败 → `mock-fallback`。
+9. `providerLabel` / `providerNotice` 文案。
+10. Key 不出现在返回值/日志。
+
+结果：**38 passed**。
 
 ## 4. E2E（12 条）
 

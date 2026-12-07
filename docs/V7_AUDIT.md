@@ -9,14 +9,14 @@
 
 | 项 | 实测 |
 |---|---|
-| Docker | `lunheng`，镜像 `lunheng:v6`，`Up 30 minutes (healthy)`，`0.0.0.0:3000->3000` |
-| 镜像 ID | `sha256:cf36941833679325bedb5338ad9720b8d0d03de49276813857eb5bf3f4df0110` |
-| 本机构建 | `.next/BUILD_ID = 6rFFfOwLIRKG7PPIKqwC4` |
+| Docker | `lunheng`，镜像 `lunheng:v7`，healthy，`0.0.0.0:3000->3000` |
+| 镜像 ID | `sha256:45ccc89560aa3fc1a0b72b21c2bd502521b37b543e3d14213762f40d9454fdf4` |
+| 本机构建 | `.next/BUILD_ID = eL78Vy1fjOeMnGZziBd3v`（Docker 内 `FJkPy8cedf_bebt90TPoT200`） |
 | 登录页 | `http://localhost:3000/login` → HTTP 200 |
 | Git remote | 无（`git remote -v` 为空） |
 | GitHub CLI | 未安装（`Get-Command gh` 无结果） |
 | 公网部署 | 无；没有 VPS IP、域名、Coolify 实例 |
-| V7 提示词 | `DeepSeek_Harness_V7_Agent_Deploy_提示词.md`，未跟踪 |
+| V7 提示词 | `DeepSeek_Harness_V7_Agent_Deploy_提示词.md`，623 行，已读取并跟踪 |
 
 ## 2. 密钥现状
 
@@ -85,3 +85,70 @@ README / AI_DESIGN 中“7 Agent”目前是**骨架与规则 mock**，不是 7 
 3. 香港/新加坡 VPS 公网 IP、SSH 用户、域名；是否已安装 Coolify。
 
 没有第 2、3 项时，我会先完成本地 Agent 与 Docker，不写“已部署”。
+
+---
+
+## 8. V7 实施结果（2026-12-08）
+
+### 8.1 密钥
+
+- Key 由用户写入根目录 `.env.local` 的 `AI_API_KEY`，长度 35，`AI_MOCK=0`。
+- `.env.local` 被 `.gitignore` 命中；Agent 只读服务端环境变量，不进入客户端 bundle。
+- 本文、截图、Git 历史、Docker history 均不含 Key 值；扫描结果见 `docs/V7_SECURITY.md`。
+
+### 8.2 7 Agent
+
+| Agent | 入口 | 真实调用 | 回退 |
+|---|---|---|---|
+| Curator | `/practice` 今日概念 | ✅ `provider=openai`，reason 可见 | 候选首个 |
+| Coach | `/training/[conceptId]` | ✅ Coach 卡 | 静态提示 |
+| Interviewer | 模拟 SSE | ✅ AI 追问 | `nextInterviewerReply` |
+| Judge | 训练提交 | ✅ AI 复盘，分数不变 | 确定性 Evaluation |
+| Tutor | 跟读评分 | ✅ 3 条修正 | 规则音素/中式修正 |
+| Librarian | `/api/knowledge/ask` | ✅ AI 综合 + 引用 | 抽取式 |
+| Guardian | 每次模型输出前 | ✅ 日志 `safe=true` | 回退规则 |
+
+`runAgent` 统一处理：无 Key → `mock`；真实失败 → `mock-fallback`；输出 Zod；Guardian 拒绝 → 回退；日志只记录 agent/provider/model/latency/version/error。
+
+### 8.3 验证
+
+- `tsc --noEmit`、`next lint`、`vitest run` 38/38、`next build` 19/19。
+- 生产 E2E 12/12（`playwright.prod.config.ts`，35.3s）。
+- 真实 UI 截图：`shots/v7-acceptance/`（practice/coach/tutor/librarian/judge/settings 1440，simulation room，Docker 页面）。
+- 真实 DeepSeek smoke 5/5；Guardian 日志可查。
+
+### 8.4 构建与 Docker
+
+- 本机 BUILD_ID：`eL78Vy1fjOeMnGZziBd3v`（19/19）。
+- Docker 镜像 `lunheng:v7`：`sha256:45ccc89560aa3fc1a0b72b21c2bd502521b37b543e3d14213762f40d9454fdf4`。
+- 容器内 BUILD_ID：`FJkPy8cedf_bebt90TPoT200`，healthy，`/login` 200。
+- 容器内真实 AI：practice 显示 AI 选题，settings 显示 DeepSeek 已连接，console 0。
+- `docker compose restart` 后 12s healthy、`/login` 200；settings 仍「DeepSeek 已连接」，`/api/knowledge/ask` 返回 `provider=openai`、`mode=ai`，SQLite 卷数据保留。
+
+### 8.5 尚未完成 / 外部阻塞
+
+- GitHub：已确认账号 `HUYIHAO-2026`；本机无 `gh`、无 remote，未创建仓库、未 push。
+- 部署：无 VPS IP/SSH、域名、Coolify 实例；未配置 HTTPS、未产生 deployment 日志。
+- 因此 V7 的“公网 HTTPS + push 自动部署”未完成，本文不写“已上线”。
+
+## 9. M0–M6 执行对照
+
+| 阶段 | 结果 |
+|---|---|
+| M0 | 审计完成；Key 协议建立；Docker v6 基线 |
+| M1 | runAgent/Guardian/Zod/缓存/密钥边界 |
+| M2 | Judge/Interviewer/Librarian 真实接入 |
+| M3 | Curator/Coach/Tutor 接入 |
+| M4 | UI 标识、真实 smoke、回归测试 |
+| M5 | 本地 Docker v7 build/up；GitHub/VPS/Coolify 因外部输入缺失未执行 |
+| M6 | 文档、截图、安全扫描、Git（本地完成；外部部署待输入） |
+
+## 10. 结论
+
+- 本地：7 Agent 均有真实入口，真实 DeepSeek 调用通过；无 Key/失败时回退规则并有 UI 标识。
+- 本地：`tsc`、`lint`、Vitest 38、Playwright 12、`next build` 19/19 全部通过。
+- 本地：Docker v7 healthy，容器内 AI 真实可用。
+- 本地：V7 共 7 条提交（M0 审计 + M1–M6），工作树干净。
+- 外部：GitHub 仓库、VPS、域名、Coolify 未配置，**未部署、未上线**。补齐输入后按 `DEPLOYMENT.md` 执行；在此之前不写“自动部署成功”。
+
+
