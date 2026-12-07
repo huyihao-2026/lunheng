@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
+import { safeParseJson } from "@/lib/utils";
 
 const AVATAR_PREFIX = /^data:image\/(jpeg|png|webp);base64,/;
 const MAX_AVATAR_BYTES = 120 * 1024;
@@ -53,19 +54,27 @@ export async function updateProfileAction(formData: FormData) {
   if (avatar === "invalid") {
     redirect("/profile?error=avatar");
   }
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      name: parsed.data.name,
-      gender: parsed.data.gender || null,
-      grade: parsed.data.grade || null,
-      city: parsed.data.city || null,
-      school: parsed.data.school || null,
-      major: parsed.data.major || null,
-      bio: parsed.data.bio || null,
-      avatarUrl: avatar,
-    },
-  });
+  const updated = await prisma.user
+    .update({
+      where: { id: user.id },
+      data: {
+        name: parsed.data.name,
+        gender: parsed.data.gender || null,
+        grade: parsed.data.grade || null,
+        city: parsed.data.city || null,
+        school: parsed.data.school || null,
+        major: parsed.data.major || null,
+        bio: parsed.data.bio || null,
+        avatarUrl: avatar,
+      },
+    })
+    .catch((error: unknown) => {
+      console.error("[profile] update failed", error);
+      return null;
+    });
+  if (!updated) {
+    redirect("/profile?error=save");
+  }
   revalidatePath("/profile");
   revalidatePath("/practice");
   redirect("/profile?saved=profile");
@@ -75,25 +84,34 @@ export async function updateSettingsAction(formData: FormData) {
   const user = await requireUser();
   const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    redirect("/settings?error=settings");
+    revalidatePath("/settings");
+    redirect("/settings?error=validation", RedirectType.replace);
   }
-  const raw = user.settingsJson ? (JSON.parse(user.settingsJson) as Record<string, unknown>) : {};
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      dailyMinutes: parsed.data.dailyMinutes,
-      englishTarget: parsed.data.englishTarget,
-      englishLevel: parsed.data.englishTarget,
-      wordGroupSize: parsed.data.wordGroupSize,
-      conceptDifficulty: parsed.data.conceptDifficulty,
-      publicLeaderboard: Boolean(parsed.data.publicLeaderboard),
-      settingsJson: JSON.stringify({
-        ...raw,
-        reminder: parsed.data.reminder,
-        autoReview: Boolean(parsed.data.autoReview),
-      }),
-    },
-  });
+  const raw = safeParseJson<Record<string, unknown>>(user.settingsJson, {});
+  const updated = await prisma.user
+    .update({
+      where: { id: user.id },
+      data: {
+        dailyMinutes: parsed.data.dailyMinutes,
+        englishTarget: parsed.data.englishTarget,
+        englishLevel: parsed.data.englishTarget,
+        wordGroupSize: parsed.data.wordGroupSize,
+        conceptDifficulty: parsed.data.conceptDifficulty,
+        publicLeaderboard: Boolean(parsed.data.publicLeaderboard),
+        settingsJson: JSON.stringify({
+          ...raw,
+          reminder: parsed.data.reminder,
+          autoReview: Boolean(parsed.data.autoReview),
+        }),
+      },
+    })
+    .catch((error: unknown) => {
+      console.error("[settings] update failed", error);
+      return null;
+    });
+  if (!updated) {
+    redirect("/settings?error=save");
+  }
   revalidatePath("/settings");
   revalidatePath("/profile");
   revalidatePath("/practice");

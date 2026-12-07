@@ -1,40 +1,21 @@
 "use client";
 
-import * as React from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { cn } from "@/lib/utils";
 
 /**
- * 顶部「保存修改」按钮：用原生 form 关联到 profile-form，
- * 提交期间禁用并显示 spinner，避免重复提交。
+ * 顶部「保存修改」按钮：必须渲染在 profile-form 内部，
+ * 由 useFormStatus 提供真实 pending 状态（V6 §2 A1）。
  */
-export function ProfileSaveButton({
-  formId = "profile-form",
-  className,
-}: {
-  formId?: string;
-  className?: string;
-}) {
-  const [pending, setPending] = React.useState(false);
-
-  React.useEffect(() => {
-    const form = document.getElementById(formId);
-    if (!(form instanceof HTMLFormElement)) return;
-    const onSubmit = () => setPending(true);
-    form.addEventListener("submit", onSubmit);
-    return () => form.removeEventListener("submit", onSubmit);
-  }, [formId]);
-
+export function ProfileSaveButton({ className }: { className?: string }) {
   return (
-    <button
-      type="submit"
-      form={formId}
-      disabled={pending}
-      aria-busy={pending}
-      className={cn("btn-primary px-5 py-2.5 text-[16px] disabled:opacity-70", className)}
+    <SubmitButton
+      pendingText="保存中…"
+      className={cn("btn-primary h-11 gap-2 px-5 text-[16px]", className)}
     >
-      {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-      {pending ? "保存中…" : "保存修改"}
-    </button>
+      <Check className="h-4 w-4" />
+      保存修改
+    </SubmitButton>
   );
 }

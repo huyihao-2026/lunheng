@@ -37,12 +37,12 @@ export default async function ProfilePage({
   const earnedCount = badges.length;
 
   return (
-    <div className="space-y-5">
+    <form id="profile-form" action={updateProfileAction} className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps">ACCOUNT / 个人资料</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <h1 className="font-serif text-[42px] leading-none tracking-[-0.03em] text-ink">{user.name}</h1>
+            <h1 className="font-serif text-[28px] leading-[1.15] tracking-[-0.03em] text-ink md:text-[42px]">{user.name}</h1>
             <p className="pb-1 text-[16px] text-muted">
               Lv.{user.level} {LEVEL_NAMES[user.level] ?? "表达学徒"} · 加入 {joinedDays} 天
             </p>
@@ -58,17 +58,6 @@ export default async function ProfilePage({
       </div>
 
       <ProfileToast saved={sp.saved} error={sp.error} />
-
-      {sp.saved ? (
-        <div className="rounded-pill border border-sage/25 bg-sage/10 px-4 py-2 text-[16px] text-sage" role="status">
-          资料已保存。
-        </div>
-      ) : null}
-      {sp.error ? (
-        <div className="rounded-pill border border-danger/25 bg-danger/10 px-4 py-2 text-[16px] text-danger" role="alert">
-          {sp.error === "avatar" ? "头像格式不支持或超过 120KB，请重新选择。" : "有字段不符合要求，请检查后再保存。"}
-        </div>
-      ) : null}
 
       <AccountTabs active="profile" />
 
@@ -139,7 +128,7 @@ export default async function ProfilePage({
         </div>
 
         <div className="space-y-5">
-          <form id="profile-form" action={updateProfileAction} className="card px-6 py-5">
+          <div className="card px-6 py-5">
             <div className="flex items-center justify-between">
               <span className="label-caps">BASIC / 基本信息</span>
               <span className="text-[16px] text-muted">仅自己可见的字段已标注</span>
@@ -177,10 +166,10 @@ export default async function ProfilePage({
               <input name="bio" defaultValue={user.bio ?? ""} maxLength={120} placeholder="一句话介绍你自己" className="input-base" />
             </label>
             <p className="mt-2 text-[16px] text-muted-2">公开 · 会出现在排行榜与好友页</p>
-          </form>
+          </div>
 
         </div>
       </div>
-    </div>
+    </form>
   );
 }
