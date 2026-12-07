@@ -31,6 +31,12 @@ type Props = {
   initialStudySec: number;
   demoMode: boolean;
   serverAsrEnabled: boolean;
+  coachTip?: {
+    brief: string;
+    example: string;
+    question: string;
+    provider: "mock" | "openai" | "mock-fallback";
+  };
 };
 
 
@@ -41,7 +47,7 @@ function fmt(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, serverAsrEnabled }: Props) {
+export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, serverAsrEnabled, coachTip }: Props) {
   const content = concept.content;
   const [step, setStep] = useState<"read" | "record">("read");
   const [note, setNote] = useState(initialNote);
@@ -279,6 +285,23 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
               />
               <p className="mt-2 text-[16px] leading-5 text-muted">笔记在「复述」环节会被隐藏，请先记住结构。</p>
             </div>
+
+            {coachTip ? (
+              <div className="card p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="label-caps">COACH / 今日提示</div>
+                  <span className="rounded-pill border border-line px-2 py-0.5 text-[12px] text-muted">
+                    {coachTip.provider === "openai" ? "AI" : coachTip.provider === "mock-fallback" ? "规则回退" : "规则"}
+                  </span>
+                </div>
+                <p className="mt-2 text-[16px] leading-6 text-ink-soft">{coachTip.brief}</p>
+                <details className="mt-2 text-[16px] leading-6 text-muted">
+                  <summary className="cursor-pointer select-none">例子与追问</summary>
+                  <p className="mt-2 text-ink-soft">{coachTip.example}</p>
+                  <p className="mt-1 text-ink-soft">{coachTip.question}</p>
+                </details>
+              </div>
+            ) : null}
 
             <div className="card p-5">
               <div className="label-caps">PROMPTS / 复述时请回答</div>

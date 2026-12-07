@@ -1,15 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 /**
- * 保存结果只提示一次，并用 replace 去掉 ?saved/?error，
- * 避免刷新后提示再次出现（V6 §2 A2）。
+ * 保存结果只提示一次，并清掉 ?saved/?error。
+ * 用 history.replaceState 而不是 router.replace：同一路由的 RSC 导航
+ * 在生产构建下可能把页面内容清空。这里不触发任何数据请求。
  */
 export function ProfileToast({ saved, error }: { saved?: string; error?: string }) {
-  const router = useRouter();
   const shownRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -22,10 +21,10 @@ export function ProfileToast({ saved, error }: { saved?: string; error?: string 
     else toast.error("有字段不符合要求，请检查后再保存。");
 
     const timer = window.setTimeout(() => {
-      router.replace("/profile", { scroll: false });
+      window.history.replaceState(null, "", "/profile");
     }, 2400);
     return () => window.clearTimeout(timer);
-  }, [saved, error, router]);
+  }, [saved, error]);
 
   return null;
 }

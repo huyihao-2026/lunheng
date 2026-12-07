@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { RedirectType, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -84,8 +84,9 @@ export async function updateSettingsAction(formData: FormData) {
   const user = await requireUser();
   const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    revalidatePath("/settings");
-    redirect("/settings?error=validation", RedirectType.replace);
+    // 不要在校验失败时 revalidatePath：同一路由的 RSC 缓存被失效后再 redirect，
+    // 生产构建下可能让页面只渲染 layout、内容为空。错误页只需要 query 参数。
+    redirect("/settings/invalid");
   }
   const raw = safeParseJson<Record<string, unknown>>(user.settingsJson, {});
   const updated = await prisma.user

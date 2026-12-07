@@ -59,6 +59,13 @@ export function ShadowingWorkspace({
   const startedAtRef = useRef(0);
   const [manual, setManual] = useState("");
   const [showText, setShowText] = useState(false);
+  const [tutor, setTutor] = useState<{
+    corrections: { phrase: string; issue: string; fix: string }[];
+    pronunciationTip: string;
+    rewrite: string;
+    provider: "mock" | "openai" | "mock-fallback";
+  } | null>(null);
+  const [tutorLoading, setTutorLoading] = useState(false);
 
   const phonemes = result?.phonemes ?? sentence.phonemes;
   const nextIndex = sentence.id >= total ? 1 : sentence.id + 1;
@@ -67,23 +74,47 @@ export function ShadowingWorkspace({
 
   function begin() {
     setResult(null);
+    setTutor(null);
     setShowText(false);
     startedAtRef.current = Date.now();
     void recorder.start();
+  }
+
+  async function loadTutor(next: ShadowResult, transcript: string) {
+    setTutorLoading(true);
+    try {
+      const response = await fetch("/api/english/tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sentenceId: sentence.id,
+          transcript,
+          scores: { accuracy: next.accuracy, stress: next.stress, fluency: next.fluency },
+        }),
+      });
+      if (!response.ok) return;
+      setTutor(await response.json());
+    } finally {
+      setTutorLoading(false);
+    }
   }
 
   function finish() {
     const duration = Math.max(1, (Date.now() - startedAtRef.current) / 1000);
     const transcript = recorder.transcript;
     recorder.stop();
-    setResult(scoreShadowing(sentence, transcript, duration));
+    const next = scoreShadowing(sentence, transcript, duration);
+    setResult(next);
+    void loadTutor(next, transcript);
   }
 
   function scoreManual() {
     const words = manual.trim().split(/\s+/).filter(Boolean).length;
     const duration = Math.max(2, words / 2.2);
     recorder.setTranscript(manual);
-    setResult(scoreShadowing(sentence, manual, duration));
+    const next = scoreShadowing(sentence, manual, duration);
+    setResult(next);
+    void loadTutor(next, manual);
   }
 
   const waveform = Array.from({ length: 34 }, (_, i) => {
@@ -237,6 +268,34 @@ export function ShadowingWorkspace({
               ))}
             </div>
           </section>
+
+          {result ? (
+            <section className="card px-5 py-4">
+              <div className="flex items-center justify-between">
+                <span className="label-caps">TUTOR / 这遍怎么改</span>
+                <span className="text-[12px] text-muted">
+                  {tutorLoading ? "分析中…" : tutor?.provider === "openai" ? "AI" : tutor?.provider === "mock-fallback" ? "规则回退" : "规则"}
+                </span>
+              </div>
+              {tutorLoading ? (
+                <p className="mt-3 text-[16px] text-muted">正在看你的转写与这三项分数…</p>
+              ) : tutor ? (
+                <div className="mt-3 space-y-2.5">
+                  <p className="text-[16px] leading-6 text-ink-soft">{tutor.pronunciationTip}</p>
+                  {tutor.corrections.slice(0, 3).map((item, index) => (
+                    <div key={`${item.phrase}-${index}`} className="rounded-inner border border-line px-3 py-2">
+                      <p className="text-[16px] text-muted line-through">{item.phrase}</p>
+                      <p className="mt-1 text-[16px] text-ink">{item.fix}</p>
+                      <p className="mt-1 text-[16px] leading-4 text-muted">{item.issue}</p>
+                    </div>
+                  ))}
+                  <p className="text-[16px] text-muted">更顺的一句：{tutor.rewrite}</p>
+                </div>
+              ) : (
+                <p className="mt-3 text-[16px] text-muted">录一遍或输入整句后，这里会给出最多三条修正。</p>
+              )}
+            </section>
+          ) : null}
 
           {sentence.fixes.length ? (
             <section className="card px-5 py-4">

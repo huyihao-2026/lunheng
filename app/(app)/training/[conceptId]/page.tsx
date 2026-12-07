@@ -7,6 +7,7 @@ import { safeParseJson } from "@/lib/utils";
 import type { ConceptContent, SourceRef } from "@/prisma/seed-data/types";
 import { startConceptSessionForm } from "@/features/practice/actions";
 import { TrainingWorkspace } from "@/features/training/training-workspace";
+import { coachTip } from "@/lib/ai/coach";
 
 export const dynamic = "force-dynamic";
 
@@ -48,8 +49,17 @@ export default async function ConceptTrainingPage({
     if (!session || session.conceptId !== concept.id) notFound();
     if (session.status === "completed") redirect(`/sessions/${session.id}`);
 
+    const tip = await coachTip(user.id, {
+      title: concept.title,
+      definition: content.definition || concept.oneLiner,
+      fallbackBrief: "先读一遍，合上笔记再讲；卡住时先给结论，再补理由。",
+      fallbackExample: content.example || content.oneExample || concept.oneLiner,
+      fallbackQuestion: content.prompts[0] ?? "它解决什么问题？举一个例子，再说代价。",
+    });
+
     return (
       <TrainingWorkspace
+        coachTip={tip}
         concept={{
           id: concept.id,
           slug: concept.slug,

@@ -1,20 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export function SettingsNotice({ saved, error }: { saved?: string; error?: string }) {
-  const router = useRouter();
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (!saved && !error) return;
+    if (!saved) return;
     const timer = window.setTimeout(() => {
-      router.replace("/settings", { scroll: false });
+      setVisible(false);
+      window.history.replaceState(null, "", "/settings");
     }, 3500);
     return () => window.clearTimeout(timer);
-  }, [saved, error, router]);
+  }, [saved]);
 
-  if (saved) {
+  if (saved && visible) {
     return (
       <div className="rounded-pill border border-sage/25 bg-sage/10 px-4 py-2 text-[16px] text-sage" role="status" aria-live="polite">
         学习设置已保存。

@@ -144,7 +144,7 @@ export default async function SessionReportPage({ params }: { params: Promise<{ 
                     {feedback.tags?.length ? feedback.tags.join(" · ") : highSeverity?.title ?? "结构清晰"}
                   </span>
                   <span className="rounded-pill border border-line bg-white/40 px-2.5 py-1 text-[16px] text-muted">
-                    {feedback.model === "deterministic-mock" ? "确定性评测" : "模型评测"}
+                    {feedback.aiProvider === "openai" ? "AI 复盘" : feedback.aiProvider === "mock-fallback" ? "规则回退" : "确定性评测"}
                   </span>
                 </div>
                 <p className="mt-3 max-w-2xl text-[16px] leading-7 text-ink-soft">{session.summary}</p>
@@ -212,7 +212,7 @@ export default async function SessionReportPage({ params }: { params: Promise<{ 
                 <div className="label-caps">REWRITE / AI 改进版</div>
                 <h2 className="mt-1 heading-serif text-[20px]">保留你的语气，只补结构与去填充词</h2>
               </div>
-              <span className="text-[16px] text-muted">模型：{feedback.model === "deterministic-mock" ? "规则改写（演示）" : feedback.model}</span>
+              <span className="text-[16px] text-muted">模型：{feedback.aiProvider === "openai" ? "DeepSeek 改写" : feedback.model === "deterministic-mock" ? "规则改写（演示）" : feedback.model}</span>
             </div>
             <RewriteTabs pairs={rewrites} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">

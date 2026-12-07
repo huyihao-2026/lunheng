@@ -10,6 +10,7 @@ type Answer = {
   answer: string;
   citations: Citation[];
   mode: "empty" | "extractive" | "ai";
+  provider?: "mock" | "openai" | "mock-fallback";
   retrieval?: { vectorWeight: number; keywordWeight: number; count: number };
 };
 
@@ -104,7 +105,7 @@ export function KnowledgeAsk({ compact = false }: { compact?: boolean }) {
             <Sparkles className="h-3.5 w-3.5 text-accent" />
             <span>基于你的 {result.citations.length} 条资料</span>
             <span>·</span>
-            <span>向量 0.55 / 关键词 0.45</span>
+            <span>{result.provider === "openai" ? "AI 综合" : result.provider === "mock-fallback" ? "规则回退" : "规则抽取"}</span>
           </div>
           <div className="mt-3 space-y-2.5 text-[16px] leading-6 text-ink-soft">
             {result.answer.split("\n\n").map((paragraph, i) => (
@@ -133,7 +134,9 @@ export function KnowledgeAsk({ compact = false }: { compact?: boolean }) {
             </div>
           ) : null}
           <p className="mt-3 text-[16px] leading-4 text-muted-2">
-            演示模式下为抽取式回答：只重组你资料里的原句，不生成新事实。配置 Key 后可切换为模型综述。
+            {result.provider === "openai"
+              ? "回答由模型综合你的资料生成，引用编号可回跳核对。"
+              : "当前为抽取式回答：只重组你资料里的原句，不生成新事实。"}
           </p>
         </div>
       ) : null}

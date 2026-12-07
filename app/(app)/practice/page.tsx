@@ -15,6 +15,7 @@ import { startConceptSessionForm } from "@/features/practice/actions";
 import { themeForDomain } from "@/lib/data/themes";
 import { safeParseJson } from "@/lib/utils";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { curateToday } from "@/lib/ai/curator";
 
 type Source = { title?: string; author?: string };
 
@@ -61,7 +62,12 @@ function Sparkline({ values }: { values: number[] }) {
 
 export default async function PracticePage() {
   const user = await requireUser();
-  const data = await getPracticeHome(user.id);
+  const base = await getPracticeHome(user.id);
+  const curated = await curateToday(user.id, base.curatorCandidates);
+  const data =
+    curated.slug && curated.slug !== base.todayConcept?.slug
+      ? await getPracticeHome(user.id, curated.slug)
+      : base;
   const now = new Date();
   const concept = data.todayConcept;
 
@@ -97,6 +103,12 @@ export default async function PracticePage() {
           <h1 className="mt-2.5 font-serif text-[26px] font-semibold leading-[1.3] tracking-[0.005em] text-ink md:text-[34px]">
             {greeting(now)}，{user.name}。<span className="text-muted">今天只练这 15 分钟。</span>
           </h1>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-[16px] leading-6 text-muted">
+            <span className="rounded-pill border border-line px-2 py-0.5 text-[12px]">
+              {curated.provider === "openai" ? "AI 选题" : curated.provider === "mock-fallback" ? "规则回退" : "规则选题"}
+            </span>
+            {curated.reason}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="pill bg-white/60 px-3.5 py-2">

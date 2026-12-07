@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { logoutAction } from "@/features/auth/actions";
 import { updateSettingsAction } from "@/features/profile/actions";
 import { requireUser } from "@/lib/session";
+import { isAiConfigured } from "@/lib/ai/provider";
 import { safeParseJson } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export default async function SettingsPage({
   const sp = await searchParams;
   const settings = safeParseJson<{ reminder?: string; autoReview?: boolean }>(user.settingsJson, {});
   const reminder = /^\d{2}:\d{2}$/.test(settings.reminder ?? "") ? settings.reminder : "21:00";
+  const aiReady = isAiConfigured();
 
   return (
     <div className="space-y-5 pb-40 md:pb-0">
@@ -32,6 +34,24 @@ export default async function SettingsPage({
       </div>
 
       <AccountTabs active="settings" />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-inner border border-line bg-white/35 px-4 py-3">
+        <div>
+          <p className="text-[16px] font-medium text-ink">AI 复盘与追问</p>
+          <p className="mt-0.5 text-[16px] text-muted">
+            {aiReady ? "已连接模型；失败时自动回退到规则结果。" : "当前使用规则模式，不发起模型请求。"}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-[16px]",
+            aiReady ? "bg-sage/15 text-sage" : "bg-line/60 text-muted",
+          )}
+        >
+          <span className={cn("h-1.5 w-1.5 rounded-full", aiReady ? "bg-sage" : "bg-muted-2")} />
+          {aiReady ? "DeepSeek 已连接" : "未连接"}
+        </span>
+      </div>
 
       <SettingsNotice saved={sp.saved} error={sp.error} />
 

@@ -51,6 +51,7 @@ export function SimulationRoom({
   const [followUpSec, setFollowUpSec] = useState(0);
   const [error, setError] = useState("");
   const [inputMode, setInputMode] = useState<"voice" | "text">("text");
+  const [aiProvider, setAiProvider] = useState<"mock" | "openai" | "mock-fallback">("mock");
   const recorder = useRecorder();
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const answerCount = messages.filter((m) => m.role === "user").length;
@@ -131,12 +132,14 @@ export function SimulationRoom({
             hint?: string;
             isFollowUp?: boolean;
             round?: number;
+            provider?: "mock" | "openai" | "mock-fallback";
           };
           try {
             payload = JSON.parse(line) as typeof payload;
           } catch {
             continue;
           }
+          if (payload.type === "start" && payload.provider) setAiProvider(payload.provider);
           if (payload.type === "delta" && payload.text) {
             assembled += payload.text;
             setStreamText(assembled);
@@ -151,6 +154,7 @@ export function SimulationRoom({
             if (payload.hint) setHint(payload.hint);
             if (typeof payload.round === "number") setRound(payload.round);
             if (payload.isFollowUp) setFollowUpSec(30);
+            if (payload.provider) setAiProvider(payload.provider);
           }
         }
       }
@@ -275,6 +279,9 @@ export function SimulationRoom({
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent-deep">{scenario.mode}面</span>
               <span>追问 {followUpCount} 次</span>
+              <span className="rounded-full bg-line/60 px-2 py-0.5 text-[12px] text-muted">
+                {aiProvider === "openai" ? "AI" : aiProvider === "mock-fallback" ? "规则回退" : "规则"}
+              </span>
             </div>
             <span className="flex items-center gap-1.5">
               <span className={cn("h-1.5 w-1.5 rounded-full", recorder.status === "recording" ? "animate-pulse bg-danger" : "bg-muted-2")} />

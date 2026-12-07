@@ -70,6 +70,7 @@ export async function getSessionReport(userId: string, sessionId: string) {
     tags?: string[];
     inputMode?: string;
     model?: string;
+    aiProvider?: "mock" | "openai" | "mock-fallback";
     simulation?: SimulationFeedback;
   }>(session.feedbackJson, {});
 
