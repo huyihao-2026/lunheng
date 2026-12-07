@@ -5,6 +5,8 @@ async function loginDemo(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByRole("button", { name: /直接体验演示账号/ }).click();
   await expect(page).toHaveURL(/\/practice/);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText("TODAY'S PRACTICE").first()).toBeVisible();
 }
 
 test("资料保存后提示自动消失并在刷新后不再出现", async ({ page }) => {
@@ -37,9 +39,9 @@ test("学习设置非法值不白屏并回到可编辑页面", async ({ page }) 
     await input.evaluate((el) => el.removeAttribute("max"));
     await input.fill("999");
     await page.getByRole("button", { name: /保存设置/ }).last().click();
-    await expect(page).toHaveURL(/\/settings\?error=validation/);
-    await expect(page.getByRole("heading", { name: "学习设置" })).toBeVisible();
-    await expect(page.getByText(/请检查每日目标/)).toBeVisible();
+    await expect(page).toHaveURL(/\/settings\/invalid/);
+    await expect(page.getByRole("heading", { name: "学习设置未保存" })).toBeVisible();
+    await expect(page.getByText(/每日目标时长需要是 5–120 分钟/)).toBeVisible();
 
     const untouched = await prisma.user.findUnique({ where: { email: "demo@lunheng.app" } });
     expect(untouched?.dailyMinutes).toBe(15);

@@ -1,4 +1,4 @@
-﻿import { chromium } from "@playwright/test";
+import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
@@ -28,7 +28,7 @@ const box = page.getByPlaceholder("输入你的回答，或点左侧麦克风说
 await box.fill("我在上一家公司负责过一个留存项目。我们发现新用户第二天留存只有 31%，于是把新手引导从五步砍到三步，两周后次日留存提升到 37%。这个改动主要影响首次体验，活动因素我们也做了对照。");
 await page.getByRole("button", { name: "提交回答" }).click();
 await page.waitForFunction(() => !document.body.innerText.includes("正在听"), null, { timeout: 5000 }).catch(() => {});
-await page.waitForTimeout(2600);
+await page.waitForTimeout(8000);
 await page.screenshot({ path: "shots/simulation-room-2.png", fullPage: false });
 console.log("answered", page.url());
 
