@@ -115,13 +115,13 @@ export default async function TrainingPage({
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {deep.slice(0, 8).map((c) => {
+              {deep.slice(0, 8).map((c, i) => {
                 const p = progressMap.get(c.id);
                 return (
                   <Link
                     key={c.id}
                     href={`/training/${c.slug}`}
-                    className="group rounded-inner border border-line bg-white/35 p-4 transition hover:-translate-y-0.5 hover:bg-white/60 hover:shadow-soft"
+                    className={`group rounded-inner border border-line bg-white/35 p-4 transition hover:-translate-y-0.5 hover:bg-white/60 hover:shadow-soft ${i >= 4 ? "hidden md:block" : ""}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[16px] text-accent-deep">{c.domain}</span>
@@ -144,7 +144,7 @@ export default async function TrainingPage({
             </div>
           </section>
 
-          <section className="card p-6">
+          <section className="card hidden p-6 md:block">
             <div className="flex items-end justify-between gap-3">
               <div className="label-caps">QUICK CARDS / 概念速览</div>
               <span className="text-[16px] text-muted">共 {brief.length} 张 · 350–600 字</span>

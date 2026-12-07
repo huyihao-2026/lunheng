@@ -46,11 +46,11 @@ export default async function SimulationSetupPage() {
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {scenarios.map(({ row, data }, index) => (
             <Card
               key={row.id}
-              className="grid gap-4 p-5 transition duration-150 hover:-translate-y-px hover:border-accent/25 hover:shadow-soft md:grid-cols-[56px_minmax(0,1fr)_250px] md:items-center md:gap-6 md:min-h-[172px] md:p-6"
+              className="grid gap-3 p-3.5 transition duration-150 hover:-translate-y-px hover:border-accent/25 hover:shadow-soft md:grid-cols-[56px_minmax(0,1fr)_250px] md:items-center md:gap-6 md:min-h-[172px] md:p-6"
             >
               <div className="flex items-center gap-2.5 md:flex-col md:items-start md:gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bg-deep/70 font-serif text-[16px] text-ink">
@@ -68,8 +68,8 @@ export default async function SimulationSetupPage() {
                     面试官 {row.role} · {row.orgStyle}
                   </span>
                 </div>
-                <p className="mt-2 line-clamp-2 text-[16px] leading-7 text-ink-soft">{row.persona}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <p className="mt-2 hidden line-clamp-2 text-[16px] leading-7 text-ink-soft md:block">{row.persona}</p>
+                <div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
                   {data.questions.slice(0, 3).map((q) => (
                     <span key={q.q} className="rounded-full bg-white/45 px-2.5 py-1 text-[16px] text-muted">
                       {q.q.length > 20 ? `${q.q.slice(0, 20)}…` : q.q}
@@ -144,7 +144,7 @@ export default async function SimulationSetupPage() {
             )}
           </Card>
 
-          <Card className="p-5">
+          <Card className="hidden p-5 md:block">
             <p className="label-caps text-muted">DEMO MODE / 演示模式</p>
             <div className="mt-3 space-y-2 text-[16px] leading-5 text-muted">
               <p className="flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-accent" /> 无 Key 时由确定性规则生成追问，可复现、可审计。</p>

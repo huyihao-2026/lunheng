@@ -168,8 +168,33 @@ export function VocabularyWorkspace({
 
   return (
     <>
+      <details className="card mb-4 p-4 xl:hidden">
+        <summary className="cursor-pointer list-none text-[16px] font-medium text-ink">
+          本组词表 · {learnedCount}/{words.length}
+        </summary>
+        <div className="mt-3 max-h-64 space-y-0.5 overflow-y-auto">
+          {words.map((word, i) => (
+            <button
+              key={word.id}
+              type="button"
+              onClick={() => {
+                setIndex(i);
+                (document.activeElement as HTMLElement | null)?.blur();
+              }}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-inner px-2 py-2 text-left",
+                i === index ? "bg-accent/10" : "",
+              )}
+            >
+              <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[statuses[word.id] ?? "new"])} />
+              <span className="min-w-0 flex-1 truncate font-serif text-[16px] text-ink">{word.lemma}</span>
+              <span className="shrink-0 text-[16px] text-muted">{STATUS_TEXT[statuses[word.id] ?? "new"]}</span>
+            </button>
+          ))}
+        </div>
+      </details>
       <div className="grid gap-5 xl:grid-cols-[248px_minmax(0,1fr)_292px]">
-        <aside className="order-2 space-y-4 xl:order-1">
+        <aside className="order-2 hidden space-y-4 xl:order-1 xl:block">
           <section className="card overflow-hidden">
             <header className="flex items-center justify-between border-b border-line px-5 py-4">
               <span className="label-caps">WORD LIST / 本组词表</span>
