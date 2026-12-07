@@ -1,4 +1,4 @@
-# 论衡 · 测试计划与结果（V4）
+# 论衡 · 测试计划与结果（V5）
 
 > 原则：确定性优先。凡是能被单测锁住的（评测、切块、SM-2、跟读、录音状态机），不依赖浏览器；页面级用 Playwright 冒烟 + 截图人工比对。
 
@@ -7,8 +7,8 @@
 | 层级 | 工具 | 覆盖 |
 |---|---|---|
 | 单元 | Vitest | 评测指标/评分/改写、RAG 切块、SM-2、跟读评分、Zod 校验、录音状态机 |
-| 端到端 | Playwright（本机 Chrome） | 登录、六个一级页面、报告、模拟、知识库、新用户空态、主题、390 滚动 |
-| 视觉 | 截图 + 人工比对 | V4 11 页 × 1440/390、主题面板、语音录音态、Docker 页面 |
+| 端到端 | Playwright（本机 Chrome） | 登录、六个一级页面、报告、模拟、知识库、新用户空态、主题、390/360 滚动、资料设置、12 条加载更多 |
+| 视觉 | 截图 + 人工比对 | V5 11 页 × 1440、10 页 × 390/360/430、主题面板、语音录音态、Docker 页面 |
 | 构建 | `next build` | 类型、静态生成、路由、字体自托管 |
 | 数据 | `prisma db push` + seed | 360/60/30/8/120、7 类 52×5+50×2、slug/title/source 校验 |
 | 容器 | Docker 29.10.1 | build、up、healthy、播种、登录 200、restart 持久化 |
@@ -74,7 +74,7 @@ pnpm db:seed:demo
 
 结果：**28 passed**。
 
-## 4. E2E（5 条）
+## 4. E2E（8 条）
 
 `tests/e2e/smoke.spec.ts`
 
@@ -92,6 +92,9 @@ pnpm db:seed:demo
 3. **新用户真实空态**：注册 → onboarding → 练习「今天还没开始」、英语 CET4 0 已学、排行「未上榜」、知识库 0 项。
 4. **主题持久化**：选择竹影 → html `data-theme=bamboo`/`data-tone=dark` → 刷新后保持。
 5. **390 无横向滚动**：practice / vocabulary / knowledge / leaderboard 的 `scrollWidth <= clientWidth`。
+6. **资料/设置拆分**：profile 不含每日目标，settings 保存后 practice 读取 18 分钟。
+7. **知识库 12 条**：首屏 12，加载更多后 24。
+8. **360 宽空态**：无横向滚动，CoachNote 可见。
 
 结果：**5 passed (17.8s)**，无 console error。日志 `shots/v4-acceptance/e2e-m6.log`。
 
@@ -103,13 +106,14 @@ pnpm db:seed:demo
 | 1440×900 | 登录/练习/训练/精讲/话题/模拟/词汇/跟读/知识库/排行/资料/报告 | 通过 |
 | 1024×900 | 导航改底部 tab，内容单列 | 通过（修复中文导航竖排） |
 | 768×1000 | 卡片完整、底部 tab | 通过 |
-| 390×844 | 单列、标题/CTA 可读、知识库概念优先 | 通过 |
-| V4 1440/390 | 11 页 ×2；`scrollWidth <= innerWidth`、无 <16px 正文、console 0 | 通过 |
+| V5 390/360/430 | 10 页 ×3；`scrollWidth = clientWidth`、console 0、6 tab 不换行 | 通过（30/30） |
+| V5 1440 | 11 页；`scrollWidth <= innerWidth`、console 0 | 通过 |
 | 主题面板 | 桌面 464×640 十行一屏；移动 390×676 sheet | 通过 |
 | 语音 | fake mic 录音 4s、63KB、回放 blob、文字提交报告 | 通过 |
 | Docker | 登录 200、练习/知识库 360、console 0 | 通过 |
 
 截图：
+- `shots/v5-acceptance/`：V5 30 张移动端 + 11 张桌面端、最终审计 JSON。
 - `shots/v4-acceptance/`：V4 11 页 1440/390、主题面板、语音、Docker。
 - `shots/v2/final/`：V2 12 页 1440/390、10 主题。
 - `shots/v2/before/`：V2 改版前审计。

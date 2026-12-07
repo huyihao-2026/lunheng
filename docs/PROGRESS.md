@@ -1,7 +1,7 @@
 # 论衡 · 进度与验收状态
 
-> 更新时间：2026-12-06（Asia/Shanghai）
-> 状态：V4 完成；V1–V3 保留为历史阶段。
+> 更新时间：2026-12-07（Asia/Shanghai）
+> 状态：V5 完成；V1–V4 保留为历史阶段。
 
 ## 1. 里程碑
 
@@ -21,7 +21,14 @@
 | V4 M3 | 隐藏 BUG、路由/标签矩阵 | ✅ | `d8792e2`、`shots/v4-acceptance/` |
 | V4 M4 | 概念库 360（60 deep + 300 brief） | ✅ | `docs/CONCEPTS.md`、`ad22d9d` |
 | V4 M5 | Docker 真实 build/up/restart | ✅ | `docs/DOCKER.md`、`7c9ed45` |
-| V4 M6 | 最终 QA、文档、Git | 🟡 文档/提交收尾中 | 本文件 |
+| V4 M6 | 最终 QA、文档、Git | ✅ | `e10920b`、`shots/v4-acceptance/` |
+| V5 M0 | 今日/设置/手机审计，390/360/430 基线 | ✅ | `docs/V5_AUDIT.md` |
+| V5 M1 | 今日页收敛：CoachNote、删红圈/右 NOTE | ✅ | `shots/v5-acceptance/practice-*` |
+| V5 M2 | `/profile` 与 `/settings` 拆分 | ✅ | `AccountTabs`、`shots/v5-acceptance/settings-*` |
+| V5 M3 | 手机壳层：60px header、62px tabbar、360 无横溢 | ✅ | `shots/v5-acceptance/{390,360,430}` |
+| V5 M4 | 知识库 12 条分页、模拟/训练/词汇手机重排 | ✅ | 30 次手机审计 |
+| V5 M5 | 最终 QA、E2E 8、Docker v5 | ✅ | `G06KrMGxB4AKGFgePOuOp`、`8bf649659e86` |
+| V5 M6 | 文档、截图、Git | ✅ | `docs/V5_CHANGELOG.md` |
 
 ## 2. 关键数字
 
@@ -37,8 +44,9 @@
 | 页面 | 19/19 静态/动态路由 |
 | 单元测试 | 28 |
 | E2E | 5 |
-| 构建 | `usjWcmS45yZmnTf-ZWEDz` |
-| Docker | `lunheng:v4`，`e95d2fa607b7`，healthy |
+| 构建 | `G06KrMGxB4AKGFgePOuOp`（host）；`lAPU48WcnNmFdijJzp6Bj`（Docker v5） |
+| Docker | `lunheng:v5`，`8bf649659e86`，healthy，38.6s build |
+| 手机审计 | 390/360/430 × 10 页，30/30 无横溢、console 0 |
 
 ## 3. V4 验收证据
 

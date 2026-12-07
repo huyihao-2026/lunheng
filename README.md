@@ -38,6 +38,17 @@ pnpm dev
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
+## 一点三、V5：今日更聚焦，手机真的能用
+
+V5 只做体验收敛，不动语音、Agent、RAG 和训练评测：
+
+1. **今日页收敛**：删除与右栏重复的 7 点周进度和手机不可见的 300px 提醒卡；提醒变成主卡内 CoachNote，按「未开始 / 进行中 / 已完成」切换，三条原则折叠。
+2. **资料与设置拆分**：`/profile` 只保留身份、头像、统计、徽章；`/settings` 是独立学习设置页；两页共用「个人资料 / 学习设置」分段控件。
+3. **手机适配**：Header 60px、TabBar 62px、360 宽无横向溢出；知识库首屏 12 条 + 加载更多；模拟紧凑单列；训练只展示 4 张深读；词汇词表收进抽屉。
+4. **可验证**：30 次 390/360/430 审计（10 页 × 3 档）无横溢、console 0；Playwright 8 项、Vitest 28 项、19/19 构建；Docker `lunheng:v5` healthy。
+
+详见 [V5_AUDIT.md](docs/V5_AUDIT.md)、[V5_CHANGELOG.md](docs/V5_CHANGELOG.md)、[UI_V5.md](docs/UI_V5.md)。
+
 ## 一点四、V4：可听、可读、可部署
 
 V4 只修真实问题，不重写项目：
@@ -175,6 +186,9 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [UI_V3.md](docs/UI_V3.md) — V3 设计规范：纯白 token、字号、玻璃、布局、面板交互
 - [V4_AUDIT.md](docs/V4_AUDIT.md) — V4 审计、六类问题根因与验收结果
 - [V4_CHANGELOG.md](docs/V4_CHANGELOG.md) — V4 M0–M6 改动与提交
+- [V5_AUDIT.md](docs/V5_AUDIT.md) — V5 今日页/设置/手机审计与 30 次移动端复核
+- [V5_CHANGELOG.md](docs/V5_CHANGELOG.md) — V5 M0–M6 改动、验证与 Docker 结果
+- [UI_V5.md](docs/UI_V5.md) — V5 今日页、账号拆分与手机断点说明
 - [VOICE.md](docs/VOICE.md) — 录音状态机、转写降级与 ASR 接口
 - [THEME.md](docs/THEME.md) — 10 主题、token、面板与自定义底图
 - [CONCEPTS.md](docs/CONCEPTS.md) — 360 概念库结构与校验

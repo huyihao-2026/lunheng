@@ -1,6 +1,33 @@
-# Docker 部署与实测（V4）
+# Docker 部署与实测（V4 / V5）
 
-> 本文只记录 2026-12-06 实际执行结果，不引用 V3 的结论。V4 镜像 `lunheng:v4` 已真实 build / up / restart，并通过登录与数据校验。
+> 本文只记录实际执行结果，不引用历史结论。V4 镜像 `lunheng:v4` 与 V5 镜像 `lunheng:v5` 均已真实 build / up / restart，并通过登录与数据校验。
+
+## V5（2026-12-07）
+
+| 项 | 值 |
+|---|---|
+| 镜像 | `lunheng:v5` |
+| 镜像 ID | `8bf649659e86`（完整 manifest `sha256:8bf649659e865234adb83d6d7d5874df4898ce786eb327b441375f77597808c8`） |
+| 构建 | `docker compose build --progress plain`，DONE 38.6s |
+| 容器 | `lunheng`，`healthy`，`0.0.0.0:3000->3000/tcp` |
+| 容器内 BUILD_ID | `lAPU48WcnNmFdijJzp6Bj` |
+| Host BUILD_ID | `G06KrMGxB4AKGFgePOuOp` |
+| 登录 | `GET /login` → 200 |
+| 数据 | 容器卷保留，`[bootstrap] users=2 concepts=360`，未重复播种 |
+
+```powershell
+$env:PATH = "C:\Program Files\Docker\Docker\resources\bin;C:\Program Files\Docker\Docker\resources;$env:PATH"
+docker compose build --progress plain
+docker compose up -d
+docker compose ps
+docker compose exec -T app cat .next/BUILD_ID
+```
+
+日志：`shots/v5-acceptance/docker-build.log`。
+
+---
+
+## V4（2026-12-06）
 
 ## 环境
 
