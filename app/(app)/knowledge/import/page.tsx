@@ -24,7 +24,7 @@ export default async function ImportNotePage() {
       <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="label-caps text-accent-deep">IMPORT / 导入资料</p>
-          <h1 className="mt-2 font-serif text-[34px] font-semibold text-ink md:text-[42px]">把读过的，变成能用的。</h1>
+          <h1 className="mt-2 font-serif text-[28px] font-semibold text-ink md:text-[42px]">把读过的，变成能用的。</h1>
           <p className="mt-2 max-w-[620px] text-[16px] leading-6 text-muted">
             导入后按 300–500 字切块、保留 70 字重叠，并生成本地向量。以后提问时，Librarian 会先检索这些分块，再给带引用的回答。
           </p>

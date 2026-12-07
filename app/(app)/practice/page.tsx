@@ -94,7 +94,7 @@ export default async function PracticePage() {
             {WEEKDAYS[now.getDay()]} · {String(now.getMonth() + 1).padStart(2, "0")}/
             {String(now.getDate()).padStart(2, "0")}
           </p>
-          <h1 className="mt-2.5 font-serif text-[30px] font-semibold leading-tight tracking-[0.005em] text-ink md:text-[34px]">
+          <h1 className="mt-2.5 font-serif text-[26px] font-semibold leading-[1.3] tracking-[0.005em] text-ink md:text-[34px]">
             {greeting(now)}，{user.name}。<span className="text-muted">今天只练这 15 分钟。</span>
           </h1>
         </div>
@@ -122,8 +122,8 @@ export default async function PracticePage() {
           <div className="relative mt-9 flex flex-1 flex-col gap-8">
             <div className="flex flex-col">
               <div className="max-w-[680px]">
-                <p className="font-serif text-[34px] font-semibold leading-[1.25] text-ink md:text-[40px]">什么是</p>
-                <h2 className="mt-1 font-serif text-[46px] font-semibold leading-[1.08] tracking-[0.01em] text-ink md:text-[62px]">
+                <p className="font-serif text-[20px] font-semibold leading-[1.25] text-ink md:text-[40px]">什么是</p>
+                <h2 className="mt-1 font-serif text-[34px] font-semibold leading-[1.08] tracking-[0.01em] text-ink md:text-[62px]">
                   「{concept.title}」
                 </h2>
               </div>
@@ -137,6 +137,21 @@ export default async function PracticePage() {
                   </span>
                 ) : null}
                 <span className="pill bg-white/45">15 分钟精讲</span>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <form action={startConceptSessionForm} className="w-full sm:w-auto">
+                  <input type="hidden" name="conceptId" value={concept.id} />
+                  <SubmitButton pendingText="正在准备…" className="btn-primary h-12 w-full px-6 text-[16px] sm:w-auto">
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
+                      <Play className="h-3 w-3 fill-current" />
+                    </span>
+                    开始这 15 分钟
+                  </SubmitButton>
+                </form>
+                <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 w-full px-6 text-[16px] sm:w-auto">
+                  <BookOpen className="h-4 w-4" /> 先看提纲
+                </Link>
               </div>
 
               <div className="mt-8 max-w-[680px] border-t border-line pt-6">
@@ -166,21 +181,6 @@ export default async function PracticePage() {
                     <li>复盘只改一件事，改完再练一遍。</li>
                   </ul>
                 </details>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <form action={startConceptSessionForm} className="w-full sm:w-auto">
-                  <input type="hidden" name="conceptId" value={concept.id} />
-                  <SubmitButton pendingText="正在准备…" className="btn-primary h-12 w-full px-6 text-[16px] sm:w-auto">
-                    <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
-                      <Play className="h-3 w-3 fill-current" />
-                    </span>
-                    开始这 15 分钟
-                  </SubmitButton>
-                </form>
-                <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 w-full px-6 text-[16px] sm:w-auto">
-                  <BookOpen className="h-4 w-4" /> 先看提纲
-                </Link>
               </div>
             </div>
           </div>

@@ -52,7 +52,7 @@ export default async function KnowledgePage({
         <div>
           <p className="label-caps text-accent-deep">KNOWLEDGE BASE / 知识库</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="font-serif text-[38px] font-semibold leading-tight text-ink md:text-[44px]">
+            <h1 className="font-serif text-[30px] font-semibold leading-tight text-ink md:text-[44px]">
               {data.total} 个概念
             </h1>
             <span className="text-[16px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>

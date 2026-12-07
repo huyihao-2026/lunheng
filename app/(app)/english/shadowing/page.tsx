@@ -30,7 +30,7 @@ export default async function ShadowingPage({
         <div>
           <p className="label-caps">ENGLISH · SHADOWING / 英语 · 跟读纠音</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <h1 className="font-serif text-[36px] leading-none tracking-[-0.02em] text-ink md:text-[42px]">
+            <h1 className="font-serif text-[28px] leading-none tracking-[-0.02em] text-ink md:text-[42px]">
               句{String(index).padStart(2, "0")} · {sentence.focus}
             </h1>
             <span className="num pb-1 text-[16px] text-muted">

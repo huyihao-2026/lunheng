@@ -28,7 +28,7 @@ export default async function VocabularyPage({
         <div>
           <p className="label-caps">ENGLISH · VOCABULARY / 英语 · 词汇</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
-            <h1 className="font-serif text-[40px] leading-none tracking-[-0.02em] text-ink">
+            <h1 className="font-serif text-[28px] leading-none tracking-[-0.02em] text-ink md:text-[40px]">
               第 {data.groupNo} 组 · {data.target === "CET4" ? "四级核心" : "六级进阶"}
             </h1>
             <span className="pb-1 text-[16px] text-muted">

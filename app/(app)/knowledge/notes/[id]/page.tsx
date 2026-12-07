@@ -36,7 +36,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
             ) : null}
             <span className="text-[16px] text-muted-2">{formatRelativeCN(note.updatedAt)}更新</span>
           </div>
-          <h1 className="mt-4 font-serif text-[30px] font-semibold leading-tight text-ink md:text-[38px]">{note.title}</h1>
+          <h1 className="mt-4 font-serif text-[26px] font-semibold leading-tight text-ink md:text-[38px]">{note.title}</h1>
           {note.summary ? <p className="mt-3 text-[16px] leading-6 text-muted">{note.summary}</p> : null}
           <div className="mt-6 space-y-4 border-t border-line pt-6">
             {note.contentMd.split(/\n{2,}/).map((para, i) => (

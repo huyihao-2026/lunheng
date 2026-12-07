@@ -77,7 +77,7 @@ export default async function SessionReportPage({ params }: { params: Promise<{ 
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="heading-serif text-[34px] leading-tight md:text-[40px]">{session.title ?? "表达复盘"}</h1>
+          <h1 className="heading-serif text-[28px] leading-tight md:text-[40px]">{session.title ?? "表达复盘"}</h1>
           <p className="num mt-2 text-[16px] text-muted">
             {fmtDate(session.startedAt)} · 时长 {fmtDuration(session.durationSec)} · 今日第 {todayCount} 次
             {session.topic ? ` · 随机话题 ${session.topic.code}` : ""}

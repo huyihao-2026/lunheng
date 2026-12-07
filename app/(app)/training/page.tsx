@@ -45,7 +45,7 @@ export default async function TrainingPage({
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="label-caps">TRAINING / 训练</div>
-          <h1 className="mt-2 heading-serif text-[34px] leading-tight md:text-[40px]">把概念，练成自己的话。</h1>
+          <h1 className="mt-2 heading-serif text-[28px] leading-tight md:text-[40px]">把概念，练成自己的话。</h1>
           <p className="mt-2 text-[16px] leading-6 text-muted">两种练法：把一个概念讲透，或者在三分钟里讲清一个立场。</p>
         </div>
         <TrainingTabs active="concept" />

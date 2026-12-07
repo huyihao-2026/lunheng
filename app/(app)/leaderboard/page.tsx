@@ -69,7 +69,7 @@ export default async function LeaderboardPage({
         <div>
           <p className="label-caps">LEADERBOARD / 排行榜</p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <h1 className="font-serif text-[46px] leading-none tracking-[-0.03em] text-ink">
+            <h1 className="font-serif text-[32px] leading-none tracking-[-0.03em] text-ink md:text-[46px]">
               {ranked ? `第 ${data.rank} 名` : "未上榜"}
             </h1>
             <p className="max-w-[440px] pb-1 text-[16px] leading-5 text-muted">

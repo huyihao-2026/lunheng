@@ -32,7 +32,7 @@ export default async function SimulationSetupPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps text-muted">SIMULATION / 面试模拟</p>
-          <h1 className="mt-3 font-serif text-[44px] leading-[1.15] tracking-tight md:text-[52px]">
+          <h1 className="mt-3 font-serif text-[32px] leading-[1.15] tracking-tight md:text-[52px]">
             把面试，提前经历一遍。
           </h1>
           <p className="mt-3 max-w-2xl text-[16px] leading-7 text-muted">

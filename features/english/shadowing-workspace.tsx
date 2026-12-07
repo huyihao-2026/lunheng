@@ -92,7 +92,7 @@ export function ShadowingWorkspace({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24 lg:pb-0">
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_392px]">
         <section className="card overflow-hidden">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-7 py-4">
@@ -291,6 +291,39 @@ export function ShadowingWorkspace({
           </div>
         ))}
       </section>
+
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t border-line bg-card/95 px-3 py-2 shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur lg:hidden">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 flex-1 gap-1.5 px-2 text-[16px]"
+          disabled={!recorder.audioUrl}
+          onClick={() => {
+            if (recorder.audioUrl) void new Audio(recorder.audioUrl).play();
+          }}
+        >
+          <Headphones className="h-4 w-4" /> 听录音
+        </Button>
+        <Button
+          type="button"
+          className="h-12 flex-[1.4] gap-1.5 bg-accent px-3 text-[16px] text-white hover:bg-accent-deep"
+          onClick={recorder.status === "recording" ? finish : begin}
+        >
+          {recorder.status === "recording" ? <Pause className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {recorder.status === "recording" ? "结束评分" : "跟读这句"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-12 px-3 text-[16px]"
+          onClick={() => {
+            recorder.reset();
+            setResult(null);
+          }}
+        >
+          <RotateCcw className="h-4 w-4" />
+        </Button>
+      </div>
 
       <div className="flex items-center justify-between text-[16px] text-muted">
         <span>

@@ -96,6 +96,8 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
     return () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
     };
+  // The save helper intentionally reads the latest note through a ref.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note]);
 
   const goRecord = async () => {

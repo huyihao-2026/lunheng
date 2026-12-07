@@ -34,7 +34,7 @@ export default async function ConceptDetailPage({ params }: { params: Promise<{ 
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-serif text-[38px] font-semibold leading-tight text-ink md:text-[46px]">{concept.title}</h1>
+          <h1 className="font-serif text-[30px] font-semibold leading-tight text-ink md:text-[46px]">{concept.title}</h1>
           <p className="mt-1 font-label text-[16px] uppercase tracking-[0.2em] text-muted">{concept.titleEn}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

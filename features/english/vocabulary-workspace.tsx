@@ -477,6 +477,22 @@ export function VocabularyWorkspace({
         </div>
       ) : null}
 
+      <div className="h-20 lg:hidden" />
+
+      {!quiz ? (
+        <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 grid grid-cols-3 gap-2 border-t border-line bg-card/95 px-3 py-2.5 shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur lg:hidden">
+          <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(0)} className="h-12 gap-1 px-2 text-[16px]">
+            <X className="h-4 w-4" /> 不认识
+          </Button>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(3)} className="h-12 gap-1 px-2 text-[16px]">
+            <HelpCircle className="h-4 w-4" /> 模糊
+          </Button>
+          <Button type="button" disabled={pending} onClick={() => handleReview(5)} className="h-12 gap-1 bg-accent px-2 text-[16px] text-white hover:bg-accent-deep">
+            <Check className="h-4 w-4" /> 认识
+          </Button>
+        </div>
+      ) : null}
+
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[16px] text-muted">
         <span className="inline-flex items-center gap-2">
           <BookOpen className="h-3.5 w-3.5" /> 第 {groupNo} / {groupCount} 组 · {levelLabel} · 共 {totalWords} 词 · 每组 {groupSize} 词

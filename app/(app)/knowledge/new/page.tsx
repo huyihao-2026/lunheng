@@ -11,7 +11,7 @@ export default function NewConceptPage() {
 
       <header>
         <p className="label-caps text-accent-deep">NEW CONCEPT / 新建概念</p>
-        <h1 className="mt-2 font-serif text-[34px] font-semibold text-ink md:text-[42px]">先写下来，再讲清楚。</h1>
+        <h1 className="mt-2 font-serif text-[28px] font-semibold text-ink md:text-[42px]">先写下来，再讲清楚。</h1>
         <p className="mt-2 max-w-[620px] text-[16px] leading-6 text-muted">
           自建概念用于记录你自己的框架。它会标注「未编校」，不计入 360 个官方概念，也不会被排行加权。
         </p>

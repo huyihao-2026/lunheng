@@ -115,7 +115,7 @@ export default async function TopicPage({
             <span className="text-line-strong">/</span>
             <span>训练 · 第二 tab</span>
           </div>
-          <h1 className="heading-serif text-[34px] leading-tight md:text-[40px]">3 分钟，说清你的看法</h1>
+          <h1 className="heading-serif text-[28px] leading-tight md:text-[40px]">3 分钟，说清你的看法</h1>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/training/topic" className="btn-secondary gap-2">
@@ -140,7 +140,7 @@ export default async function TopicPage({
                 <span className="num ml-auto text-[16px] text-muted">NO.{chosen.code}</span>
               </div>
               <div className="label-caps mt-7">TOPIC / 题目</div>
-              <h2 className="mt-4 max-w-[14em] font-serif text-[42px] leading-[1.22] tracking-tight md:text-[56px]">{chosen.title}</h2>
+              <h2 className="mt-4 max-w-[14em] font-serif text-[34px] leading-[1.2] tracking-tight md:text-[56px]">{chosen.title}</h2>
               <div className="mt-7 max-w-2xl space-y-1.5 text-[16px] leading-6 text-muted">
                 <p>背景：{chosen.background}</p>
                 <p>要求：{chosen.requirement}</p>
@@ -161,7 +161,7 @@ export default async function TopicPage({
                 <div className="text-[16px] text-muted">评分维度</div>
                 <div className="mt-0.5 text-[16px] text-ink-soft">观点 · 论证 · 例证 · 语言</div>
               </div>
-              <form action={startTopicSessionForm} className="ml-auto">
+              <form action={startTopicSessionForm} className="ml-auto hidden lg:block">
                 <input type="hidden" name="topicId" value={chosen.id} />
                 <button className="btn-primary gap-2" type="submit">
                   开始陈述 <ArrowRight className="h-4 w-4" />
@@ -169,6 +169,16 @@ export default async function TopicPage({
               </form>
             </div>
           </section>
+
+          <form
+            action={startTopicSessionForm}
+            className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-card/95 px-4 py-2.5 shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur lg:hidden"
+          >
+            <input type="hidden" name="topicId" value={chosen.id} />
+            <button className="btn-primary h-12 w-full gap-2 text-[16px]" type="submit">
+              开始陈述 <ArrowRight className="h-4 w-4" />
+            </button>
+          </form>
 
           <section className="card p-5 md:p-6">
             <div className="flex items-center justify-between">

@@ -92,7 +92,7 @@ export default async function ConceptTrainingPage({
             <span className="pill px-3 py-1 text-[16px]">{concept.difficulty}</span>
             <span className="pill px-3 py-1 text-[16px]">15 分钟精讲</span>
           </div>
-          <h1 className="mt-6 heading-serif text-[38px] leading-tight md:text-[46px]">什么是「{concept.title}」</h1>
+          <h1 className="mt-6 heading-serif text-[28px] leading-tight md:text-[46px]">什么是「{concept.title}」</h1>
           <p className="mt-2 font-label text-[16px] uppercase tracking-[0.18em] text-muted">{concept.titleEn}</p>
           <p className="mt-6 max-w-2xl text-[16px] leading-8 text-ink-soft">{concept.oneLiner}</p>
           <p className="mt-4 max-w-2xl text-[16px] leading-7 text-ink-soft">{content.definition}</p>
