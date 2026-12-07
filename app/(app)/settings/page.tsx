@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Download, LogOut, ShieldCheck } from "lucide-react";
 import { AccountTabs } from "@/features/profile/account-tabs";
+import { SettingsNotice } from "@/features/profile/settings-notice";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { logoutAction } from "@/features/auth/actions";
 import { updateSettingsAction } from "@/features/profile/actions";
 import { requireUser } from "@/lib/session";
@@ -20,10 +22,10 @@ export default async function SettingsPage({
   const reminder = /^\d{2}:\d{2}$/.test(settings.reminder ?? "") ? settings.reminder : "21:00";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-40 md:pb-0">
       <div>
         <p className="label-caps">ACCOUNT / 学习设置</p>
-        <h1 className="mt-2 font-serif text-[42px] leading-none tracking-[-0.03em] text-ink">学习设置</h1>
+        <h1 className="mt-2 font-serif text-[28px] leading-[1.15] tracking-[-0.03em] text-ink md:text-[42px]">学习设置</h1>
         <p className="mt-3 max-w-[620px] text-[16px] leading-7 text-muted">
           这些设置会影响每天的任务难度和提醒。个人资料与公开信息在另一个页面。
         </p>
@@ -31,18 +33,9 @@ export default async function SettingsPage({
 
       <AccountTabs active="settings" />
 
-      {sp.saved ? (
-        <div className="rounded-pill border border-sage/25 bg-sage/10 px-4 py-2 text-[16px] text-sage" role="status">
-          学习设置已保存。
-        </div>
-      ) : null}
-      {sp.error ? (
-        <div className="rounded-pill border border-danger/25 bg-danger/10 px-4 py-2 text-[16px] text-danger" role="alert">
-          有字段不符合要求，请检查后再保存。
-        </div>
-      ) : null}
+      <SettingsNotice saved={sp.saved} error={sp.error} />
 
-      <form action={updateSettingsAction} className="card px-5 py-5 md:px-7">
+      <form action={updateSettingsAction} className="card px-5 py-5 [backdrop-filter:none] md:px-7">
         <div className="flex items-center justify-between">
           <span className="label-caps">LEARNING / 学习设置</span>
           <span className="text-[16px] text-muted">影响每日任务难度</span>
@@ -146,18 +139,18 @@ export default async function SettingsPage({
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <button type="submit" className="btn-primary h-11 px-5 text-[16px]">保存设置</button>
+            <SubmitButton pendingText="保存中…" className="btn-primary h-11 px-5 text-[16px]">保存设置</SubmitButton>
             <button formAction={logoutAction} className="inline-flex items-center gap-1.5 text-[16px] text-muted hover:text-danger">
               <LogOut className="h-4 w-4" /> 退出登录
             </button>
           </div>
         </div>
 
-        <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-10 mt-6 flex items-center justify-between gap-3 rounded-inner border border-line bg-paper/90 p-3 shadow-soft backdrop-blur md:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 mt-6 flex items-center justify-between gap-3 border-t border-line bg-card/95 px-4 py-3 shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur md:hidden">
           <a href="/api/account/export" className="inline-flex items-center gap-1.5 text-[16px] text-muted">
             <Download className="h-4 w-4" /> 导出
           </a>
-          <button type="submit" className="btn-primary h-11 px-5 text-[16px]">保存设置</button>
+          <SubmitButton pendingText="保存中…" className="btn-primary h-11 px-5 text-[16px]">保存设置</SubmitButton>
         </div>
       </form>
     </div>
