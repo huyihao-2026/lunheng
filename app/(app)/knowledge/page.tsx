@@ -29,13 +29,19 @@ export default async function KnowledgePage({
     (domain) => [domain, data.categories.find(([d]) => d === domain)?.[1] ?? 0] as const,
   ).filter(([, count]) => count > 0);
 
-  function hrefWith(next: { domain?: string; sort?: string }) {
+  const requestedLimit = typeof sp.limit === "string" ? Number(sp.limit) : 12;
+  const limit = Math.min(360, Math.max(12, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 12));
+  const visibleConcepts = data.concepts.slice(0, limit);
+  const remaining = Math.max(0, data.concepts.length - visibleConcepts.length);
+
+  function hrefWith(next: { domain?: string; sort?: string; limit?: number }) {
     const params = new URLSearchParams();
     if (data.query) params.set("q", data.query);
     const domain = next.domain === undefined ? data.domain : next.domain;
     const sort = next.sort === undefined ? data.sort : next.sort;
     if (domain) params.set("domain", domain);
     if (sort !== "all") params.set("sort", sort);
+    if (next.limit && next.limit > 12) params.set("limit", String(next.limit));
     const qs = params.toString();
     return `/knowledge${qs ? `?${qs}` : ""}`;
   }
@@ -166,7 +172,7 @@ export default async function KnowledgePage({
             </div>
           ) : (
             <div className="space-y-2.5">
-              {data.concepts.map((concept) => {
+              {visibleConcepts.map((concept) => {
                 const progress = concept.progress[0];
                 const mastery = progress?.mastery ?? 0;
                 const domains = safeParseJson<string[]>(concept.domainsJson, [concept.domain]);
@@ -175,6 +181,7 @@ export default async function KnowledgePage({
                   <Link
                     key={concept.id}
                     href={`/knowledge/${concept.slug}`}
+                    data-testid="concept-row"
                     className="group card-flat grid items-center gap-3 px-5 py-4 transition duration-150 hover:-translate-y-px hover:border-accent/25 hover:shadow-soft active:translate-y-0 md:min-h-[104px] md:grid-cols-[132px_minmax(0,1fr)_150px] md:gap-6 md:px-6"
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-1.5">
@@ -211,6 +218,13 @@ export default async function KnowledgePage({
                   </Link>
                 );
               })}
+              {remaining > 0 ? (
+                <div className="pt-2 text-center">
+                  <a href={hrefWith({ limit: Math.min(data.concepts.length, limit + 12) })} className="btn-secondary h-11 px-5 text-[16px]">
+                    加载更多（还剩 {remaining}）
+                  </a>
+                </div>
+              ) : null}
             </div>
           )}
 
