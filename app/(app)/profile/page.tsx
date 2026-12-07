@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Lock, LogOut, ShieldCheck } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { BADGES, BADGE_TOTAL } from "@/lib/data/badges";
-import { safeParseJson } from "@/lib/utils";
-import { updateProfileAction, updateSettingsAction } from "@/features/profile/actions";
-import { logoutAction } from "@/features/auth/actions";
+import { updateProfileAction } from "@/features/profile/actions";
+import { AccountTabs } from "@/features/profile/account-tabs";
 import { AvatarUpload } from "@/features/profile/avatar-upload";
 import { ProfileSaveButton } from "@/features/profile/save-button";
 import { ProfileToast } from "@/features/profile/profile-toast";
@@ -34,7 +33,6 @@ export default async function ProfilePage({
     ? Math.round((sessions.reduce((sum, s) => sum + (s.overall ?? 0), 0) / sessions.length) * 10) / 10
     : 0;
   const joinedDays = Math.max(1, Math.round((Date.now() - user.createdAt.getTime()) / 86400000));
-  const settings = safeParseJson<{ reminder?: string; autoReview?: boolean }>(user.settingsJson, {});
   const nextBadge = BADGES.find((b) => !earned.has(b.type));
   const earnedCount = badges.length;
 
@@ -49,7 +47,7 @@ export default async function ProfilePage({
               Lv.{user.level} {LEVEL_NAMES[user.level] ?? "表达学徒"} · 加入 {joinedDays} 天
             </p>
           </div>
-          <p className="mt-2 text-[16px] text-muted">公开信息会出现在排行榜与好友页；邮箱与学习设置仅自己可见。</p>
+          <p className="mt-2 text-[16px] text-muted">公开信息会出现在排行榜与好友页；邮箱仅自己可见，学习设置已移到单独页面。</p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/profile" className="rounded-pill border border-line bg-white/40 px-5 py-2.5 text-[16px] text-ink-soft transition hover:bg-white/70">
@@ -63,7 +61,7 @@ export default async function ProfilePage({
 
       {sp.saved ? (
         <div className="rounded-pill border border-sage/25 bg-sage/10 px-4 py-2 text-[16px] text-sage" role="status">
-          {sp.saved === "settings" ? "学习设置已保存。" : "资料已保存。"}
+          资料已保存。
         </div>
       ) : null}
       {sp.error ? (
@@ -71,6 +69,8 @@ export default async function ProfilePage({
           {sp.error === "avatar" ? "头像格式不支持或超过 120KB，请重新选择。" : "有字段不符合要求，请检查后再保存。"}
         </div>
       ) : null}
+
+      <AccountTabs active="profile" />
 
       <div className="grid gap-5 xl:grid-cols-[336px_minmax(0,1fr)]">
         <div className="space-y-5">
@@ -105,7 +105,7 @@ export default async function ProfilePage({
               <span className="label-caps">BADGES / 徽章</span>
               <span className="num text-[16px] text-muted">{earnedCount}/{BADGE_TOTAL}</span>
             </div>
-            <div className="mt-4 grid grid-cols-4 gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {BADGES.slice(0, 8).map((badge) => {
                 const Icon = badge.icon;
                 const has = earned.has(badge.type);
@@ -179,119 +179,6 @@ export default async function ProfilePage({
             <p className="mt-2 text-[16px] text-muted-2">公开 · 会出现在排行榜与好友页</p>
           </form>
 
-          <form action={updateSettingsAction} className="card px-6 py-5">
-            <div className="flex items-center justify-between">
-              <span className="label-caps">LEARNING / 学习设置</span>
-              <span className="text-[16px] text-muted">影响每日任务难度</span>
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-3 xl:grid-cols-5">
-              <label>
-                <span className="mb-2 block text-[16px] text-muted">每日目标时长</span>
-                <span className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    name="dailyMinutes"
-                    min={5}
-                    max={120}
-                    defaultValue={user.dailyMinutes}
-                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[16px]"
-                  />
-                  <span className="text-[16px] text-muted">分钟</span>
-                </span>
-              </label>
-              <div>
-                <p className="mb-2 text-[16px] text-muted">英语目标级别</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {["CET4", "CET6"].map((l) => (
-                    <label key={l} className="cursor-pointer">
-                      <input type="radio" name="englishTarget" value={l} defaultChecked={(user.englishTarget ?? "CET4") === l} className="peer sr-only" />
-                      <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[16px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
-                        {l}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <label>
-                <span className="mb-2 block text-[16px] text-muted">词书每组词数</span>
-                <span className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    name="wordGroupSize"
-                    min={5}
-                    max={50}
-                    defaultValue={user.wordGroupSize ?? 20}
-                    className="input-base h-[34px] w-20 px-2 py-0 text-center text-[16px]"
-                  />
-                  <span className="text-[16px] text-muted">词</span>
-                </span>
-              </label>
-              <div>
-                <p className="mb-2 text-[16px] text-muted">概念难度</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {["入门", "严肃", "学术"].map((d) => (
-                    <label key={d} className="cursor-pointer">
-                      <input type="radio" name="conceptDifficulty" value={d} defaultChecked={user.conceptDifficulty === d} className="peer sr-only" />
-                      <span className="block rounded-pill border border-line px-2.5 py-1.5 text-[16px] text-muted transition peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-accent-deep">
-                        {d}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <label>
-                <span className="mb-2 block text-[16px] text-muted">提醒时间</span>
-                <input
-                  type="time"
-                  name="reminder"
-                  defaultValue={/^\d{2}:\d{2}$/.test(settings.reminder ?? "") ? settings.reminder : "21:00"}
-                  className="input-base h-[34px] py-0 text-[16px]"
-                />
-              </label>
-            </div>
-
-            <div className="mt-5 grid gap-3 border-t border-line pt-4 md:grid-cols-2">
-              {[
-                { name: "dailyReminder", label: "每日提醒", desc: "到点推送一次，睡前不补课", checked: settings.reminder !== "off", disabled: false },
-                { name: "autoReview", label: "复盘自动生成", desc: "结束后给出逐句改写与一个问题", checked: settings.autoReview !== false, disabled: false },
-                { name: "publicLeaderboard", label: "排行榜公开", desc: "关闭后仅在好友页可见", checked: user.publicLeaderboard, disabled: false },
-                { name: "audioRetention", label: "录音留存 30 天", desc: "本期默认关闭，只保留文字转写", checked: false, disabled: true },
-              ].map((item) => (
-                <label key={item.name} className={cn("flex items-center justify-between rounded-inner border border-line bg-white/30 px-4 py-3", item.disabled ? "opacity-60" : "cursor-pointer")}>
-                  <span>
-                    <span className="block text-[16px] text-ink">{item.label}</span>
-                    <span className="mt-0.5 block text-[16px] text-muted">{item.desc}</span>
-                  </span>
-                  <span className="relative">
-                    <input type="checkbox" name={item.name} defaultChecked={item.checked} disabled={item.disabled} className="peer sr-only" />
-                    <span className="block h-5 w-9 rounded-pill bg-line transition peer-checked:bg-accent" />
-                    <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-4" />
-                  </span>
-                </label>
-              ))}
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-              <div className="flex flex-wrap items-center gap-4 text-[16px] text-muted">
-                <a href="/api/account/export" className="inline-flex items-center gap-1 hover:text-ink">
-                  <Download className="h-3 w-3" /> 导出学习记录
-                </a>
-                <span className="inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3" /> 录音默认不落盘
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <button type="submit" className="rounded-pill border border-line bg-white/45 px-3.5 py-1.5 text-[16px] text-ink-soft transition hover:bg-white/70">
-                  保存学习设置
-                </button>
-                <button formAction={logoutAction} className="inline-flex items-center gap-1 text-[16px] text-muted hover:text-danger">
-                  <LogOut className="h-3 w-3" /> 退出登录
-                </button>
-              </div>
-            </div>
-            <p className="mt-2 text-right text-[16px] text-muted-2">上次修改 · 刚刚</p>
-          </form>
         </div>
       </div>
     </div>

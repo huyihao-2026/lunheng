@@ -24,9 +24,10 @@ export function AppHeader({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 md:px-5 md:pt-5">
-      <div className="glass-strong mx-auto flex h-[64px] w-full max-w-[1560px] items-center gap-3 rounded-[24px] px-4 md:h-[76px] md:gap-5 md:rounded-[28px] md:px-7">
-        <Logo className="shrink-0" />
+    <header className="sticky top-0 z-40 px-3 pt-2 md:px-5 md:pt-5">
+      <div className="glass-strong mx-auto flex h-[52px] w-full max-w-[1560px] items-center gap-3 rounded-[22px] px-3 md:h-[76px] md:gap-5 md:rounded-[28px] md:px-7">
+        <Logo className="hidden shrink-0 sm:flex" />
+        <Logo compact className="shrink-0 sm:hidden" />
 
         <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label="主导航">
           {primaryNav.map((item) => {
@@ -121,7 +122,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
                   </Link>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item asChild>
-                  <Link href="/profile#settings" className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[16px] text-ink-soft outline-none hover:bg-white/70">
+                  <Link href="/settings" className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[16px] text-ink-soft outline-none hover:bg-white/70">
                     <Settings className="h-4 w-4" /> 学习设置
                   </Link>
                 </DropdownMenu.Item>
@@ -146,7 +147,7 @@ export function AppHeader({ user }: { user: HeaderUser }) {
 export function MobileTabBar({ pathname }: { pathname: string }) {
   return (
     <nav
-      className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-[22px] border border-white/70 bg-card/90 px-1 py-2 shadow-float backdrop-blur-xl xl:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-[22px] border border-white/70 bg-card/90 px-1 py-1 shadow-float backdrop-blur-xl xl:hidden"
       aria-label="移动端导航"
     >
       {primaryNav.map((item) => {
@@ -158,7 +159,7 @@ export function MobileTabBar({ pathname }: { pathname: string }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[16px]",
+              "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[16px]",
               active ? "text-accent-deep" : "text-muted",
             )}
           >

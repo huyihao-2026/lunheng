@@ -75,7 +75,7 @@ export async function updateSettingsAction(formData: FormData) {
   const user = await requireUser();
   const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    redirect("/profile?error=settings");
+    redirect("/settings?error=settings");
   }
   const raw = user.settingsJson ? (JSON.parse(user.settingsJson) as Record<string, unknown>) : {};
   await prisma.user.update({
@@ -94,8 +94,9 @@ export async function updateSettingsAction(formData: FormData) {
       }),
     },
   });
+  revalidatePath("/settings");
   revalidatePath("/profile");
   revalidatePath("/practice");
   revalidatePath("/english/vocabulary");
-  redirect("/profile?saved=settings");
+  redirect("/settings?saved=1");
 }
