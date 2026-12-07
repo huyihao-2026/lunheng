@@ -27,6 +27,12 @@ function modelName() {
   return process.env.AI_MODEL_FAST || "deepseek-chat";
 }
 
+function stripJsonFence(raw: string) {
+  const text = raw.trim();
+  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced?.[1]?.trim() || text;
+}
+
 export async function generateJson<T>(options: {
   agent: string;
   system: string;
@@ -34,6 +40,11 @@ export async function generateJson<T>(options: {
   schema: ZodType<T>;
   mock: () => T;
   model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  timeoutMs?: number;
+  schemaHint?: string;
+  fetchImpl?: typeof fetch;
 }): Promise<AiCallResult<T>> {
   const started = Date.now();
   const mockValue = () => options.mock();
@@ -47,27 +58,61 @@ export async function generateJson<T>(options: {
     const client = new OpenAI({
       apiKey: process.env.AI_API_KEY,
       baseURL: process.env.AI_BASE_URL || undefined,
-      timeout: 20_000,
+      timeout: options.timeoutMs ?? 20_000,
       maxRetries: 0,
+      fetch: options.fetchImpl,
     });
     const completion = await client.chat.completions.create({
       model,
-      temperature: 0.35,
+      temperature: options.temperature ?? 0.35,
+      max_tokens: options.maxTokens ?? 800,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: `${options.system}\n只输出一个 JSON 对象，不要 Markdown。` },
+        {
+          role: "system",
+          content: `${options.system}\n只输出一个 JSON 对象，不要 Markdown，不要解释。${
+            options.schemaHint ? `\n输出必须严格符合以下字段（不要改字段名）：${options.schemaHint}` : ""
+          }`,
+        },
         { role: "user", content: options.user },
       ],
     });
     const raw = completion.choices[0]?.message?.content ?? "{}";
-    const parsed = options.schema.safeParse(JSON.parse(raw));
-    if (!parsed.success) {
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(stripJsonFence(raw));
+      if (
+        parsedJson &&
+        typeof parsedJson === "object" &&
+        "content" in parsedJson &&
+        parsedJson.content &&
+        typeof parsedJson.content === "object"
+      ) {
+        parsedJson = parsedJson.content;
+      }
+    } catch {
       return {
         data: mockValue(),
         provider: "mock-fallback",
         model,
         latencyMs: Date.now() - started,
-        error: "模型输出未通过 Zod 校验",
+        error: "模型输出不是合法 JSON",
+      };
+    }
+    const parsed = options.schema.safeParse(parsedJson);
+    if (!parsed.success) {
+      if (process.env.AI_DEBUG === "1") {
+        console.error("[ai-debug] schema mismatch", JSON.stringify(parsedJson).slice(0, 1200));
+      }
+      return {
+        data: mockValue(),
+        provider: "mock-fallback",
+        model,
+        latencyMs: Date.now() - started,
+        error: `模型输出未通过 Zod 校验：${parsed.error.issues
+          .slice(0, 3)
+          .map((issue) => `${issue.path.join(".") || "root"}:${issue.message}`)
+          .join("；")}`,
       };
     }
     return { data: parsed.data, provider: "openai", model, latencyMs: Date.now() - started };

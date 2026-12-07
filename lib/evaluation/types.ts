@@ -67,6 +67,7 @@ export type Evaluation = {
   nextActionWhy: string;
   highlights: string[];
   structure: string[];
+  aiProvider?: "mock" | "openai" | "mock-fallback";
 };
 
 export type SubmitPayload = {
