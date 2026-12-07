@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v5
+    image: lunheng:v6
     container_name: lunheng
     init: true
     ports:

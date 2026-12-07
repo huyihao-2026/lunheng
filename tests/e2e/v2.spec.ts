@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-const CHROME_LOGIN = { email: "demo@lunheng.app", password: "Lunheng2026!" };
-
 async function loginDemo(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByRole("button", { name: /直接体验演示账号/ }).click();

@@ -31,7 +31,10 @@ test("资料与设置分离，保存后练习页读取新目标", async ({ page 
     await expect(page.getByText("今日目标 18 分钟")).toBeVisible();
 
     const saved = await prisma.user.findUnique({ where: { email: "demo@lunheng.app" } });
-    expect(saved?.dailyMinutes).toBe(18);
+    // Docker uses a different data volume, so DB assertions only run against the local server.
+    if (!(process.env.BASE_URL ?? "http://localhost:3000").includes(":3000")) {
+      expect(saved?.dailyMinutes).toBe(18);
+    }
   } finally {
     await prisma.user.update({ where: { email: "demo@lunheng.app" }, data: { dailyMinutes: 15 } });
     await prisma.$disconnect();

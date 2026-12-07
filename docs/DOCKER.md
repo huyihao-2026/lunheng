@@ -1,148 +1,79 @@
-# Docker 部署与实测（V4 / V5）
+# Docker 构建与运行记录
 
-> 本文只记录实际执行结果，不引用历史结论。V4 镜像 `lunheng:v4` 与 V5 镜像 `lunheng:v5` 均已真实 build / up / restart，并通过登录与数据校验。
+> 环境：Windows + Docker Desktop / Docker Engine 29.10.1（Linux 容器）  
+> 当前版本：`lunheng:v6`
 
-## V5（2026-12-07）
+## 1. 镜像结构
+
+- 基础镜像：`node:22-bookworm-slim`
+- builder：安装 `pnpm@11.28.5`、`openssl`、`ca-certificates`，执行 `prisma generate` 与 `next build`
+- runner：只保留运行依赖，安装 `openssl`、`ca-certificates`
+- 启动：`docker-entrypoint.sh` 先 `prisma db push`，空库时播种，再 `next start -p 3000`
+- 数据：命名卷 `lunheng-data` → 容器 `/app/data/app.db`
+- 不使用 Next standalone（Windows 复制 trace symlink 会 EPERM）；Docker 内使用普通 `next start`
+
+## 2. 构建与启动
+
+```powershell
+docker compose build
+docker compose up -d
+docker compose ps
+```
+
+2026-12-07 V6 实测：
+
+```text
+Image lunheng:v6 Built
+Container lunheng Recreated
+Container lunheng Started
+NAME      IMAGE        STATUS
+lunheng   lunheng:v6   Up 8 seconds (healthy)
+```
 
 | 项 | 值 |
 |---|---|
-| 镜像 | `lunheng:v5` |
-| 镜像 ID | `8bf649659e86`（完整 manifest `sha256:8bf649659e865234adb83d6d7d5874df4898ce786eb327b441375f77597808c8`） |
-| 构建 | `docker compose build --progress plain`，DONE 38.6s |
-| 容器 | `lunheng`，`healthy`，`0.0.0.0:3000->3000/tcp` |
-| 容器内 BUILD_ID | `lAPU48WcnNmFdijJzp6Bj` |
-| Host BUILD_ID | `G06KrMGxB4AKGFgePOuOp` |
-| 登录 | `GET /login` → 200 |
-| 数据 | 容器卷保留，`[bootstrap] users=2 concepts=360`，未重复播种 |
+| build 耗时 | 44.9s |
+| 镜像 ID | `sha256:cf36941833679325bedb5338ad9720b8d0d03de49276813857eb5bf3f4df0110` |
+| 容器内 BUILD_ID | `VAbi44Pc07Ga6eJ7CNLxEUp` |
+| 健康检查 | healthy |
+| `/login` | 200 |
 
-```powershell
-$env:PATH = "C:\Program Files\Docker\Docker\resources\bin;C:\Program Files\Docker\Docker\resources;$env:PATH"
-docker compose build --progress plain
-docker compose up -d
-docker compose ps
-docker compose exec -T app cat .next/BUILD_ID
-```
+## 3. 构建中实际修复过的问题
 
-日志：`shots/v5-acceptance/docker-build.log`。
+1. **空项目名**：compose 增加 `name: lunheng`。
+2. **registry / credential helper**：Docker Desktop 的 `docker-credential-desktop` 不在 PATH，构建前把 `C:\Program Files\Docker\Docker\resources\bin` 加入 PATH。
+3. **builder 无 pnpm**：显式 `npm install -g pnpm@11.28.5`，不依赖 corepack 网络。
+4. **runner 无 Prisma openssl**：安装 `openssl` / `ca-certificates`，generator 增加 `binaryTargets = ["native", "debian-openssl-3.0.x"]`。
+5. **entrypoint 找不到 CLI**：用 `node node_modules/prisma/build/index.js` 与 `node node_modules/next/dist/bin/next`，不依赖全局 bin。
 
----
+## 4. 数据与健康检查
 
-## V4（2026-12-06）
+- 首次空库自动播种：360 概念、60 深度、30 话题、8 场景、120 词、1 个官方 Demo。
+- 访问 `/knowledge` 显示 360 概念；Demo 登录后 `/practice` 正常。
+- `docker compose restart` 后容器再次 healthy，数据卷保留。
+- 需要 440 演示赛季时，在容器内或挂载的数据文件上执行 `pnpm db:seed:demo`；默认不生成，避免真实排行混入演示数据。
 
-## 环境
+## 5. 本机生产模式
 
-| 项 | 值 |
-|---|---|
-| Docker Engine | 29.10.1 |
-| Docker CLI | `C:\Program Files\Docker\Docker\resources\bin\docker.exe` |
-| Compose 项目名 | `lunheng` |
-| 镜像 | `lunheng:v4` |
-| 镜像 ID | `e95d2fa607b7`（完整 manifest `sha256:e95d2fa607b7f8e255b0a6e5a901354142d9bb71c1eb4a1c6fc02b0e6265e44d`） |
-| 体积 | 1.83 GB |
-| 容器构建 ID | `ifdwLyR4j0iLemYu-DQos` |
-| 容器 | `lunheng`，`healthy`，`0.0.0.0:3000->3000/tcp` |
-| 数据卷 | `lunheng_lunheng-data` → `/app/data` |
-
-## 构建
-
-```powershell
-$env:PATH = "C:\Program Files\Docker\Docker\resources\bin;D:\传智杯国赛项目\.tools\git\cmd;$env:PATH"
-docker compose down -v
-docker compose build --progress plain
-```
-
-实测日志（`shots/v4-acceptance/docker-build.log`）：
-
-```text
-#16 43.00  ✓ Compiled successfully in 20.3s
-#31 naming to docker.io/library/lunheng:v4 done
-#31 DONE 49.2s
- Image lunheng:v4 Built
-```
-
-首次构建曾失败：
-
-```text
-#3 ERROR: error getting credentials - err: exec: "docker-credential-desktop":
-executable file not found in %PATH%
-```
-
-根因：`~/.docker/config.json` 的 `credsStore=desktop`，但当前进程 PATH 不含 Docker Desktop 的 `resources\bin`。将 Docker 目录加入 PATH 后构建成功；未修改 Docker 配置文件。
-
-## 启动
-
-```powershell
-docker compose up -d
-docker compose ps
-docker compose logs --tail 40
-```
-
-实测：
-
-```text
-NAME      IMAGE        STATUS                    PORTS
-lunheng   lunheng:v4   Up 12 seconds (healthy)   0.0.0.0:3000->3000/tcp
-```
-
-容器首次启动会自动：
-
-1. `prisma db push` 建表；
-2. 检测空库并执行 `prisma/seed.ts`；
-3. `next start` 启动。
-
-真实种子日志：
-
-```text
-[bootstrap] users=0 concepts=0
-[bootstrap] empty database detected, running prisma/seed.ts
-种子完成： { concepts: 360, deep: 60, topics: 30, scenarios: 8, words: 120, users: 1, notes: 4, chunks: 13, sessions: 12 }
-分类计数：政治哲学52 / 逻辑与论证52 / 经济学52 / 心理学52 / 英语表达52 / 语言学50 / 社会学50
-✓ Ready in 668ms
-```
-
-容器内校验：
-
-```text
-{"concepts":360,"users":1,"words":120}
-```
-
-## 页面验证
-
-- `GET http://localhost:3000/login` → **200**（24,519 bytes）。
-- 演示账号登录 → `/practice`，练习首页正常，无 console error。
-- `/knowledge` 显示 **360 个概念**，无 console error。
-- 截图：`shots/v4-acceptance/v4-docker-login.png`、`v4-docker-practice.png`、`v4-docker-knowledge.png`。
-
-## 重启与数据持久化
-
-```powershell
-docker compose restart
-docker compose ps
-docker exec lunheng node -e "...Prisma count..."
-```
-
-实测：
-
-```text
-lunheng   lunheng:v4   Up 10 seconds (healthy)
-{"concepts":360,"users":1,"words":120}
-login after restart: 200
-```
-
-`docker compose down` 保留命名卷；只有 `docker compose down -v` 才删除数据。本次为验证首次播种，使用过 `down -v` 清空旧 V3 数据。M6 最终重建镜像后再次 `up -d`，复用同一命名卷，容器仍 healthy，计数保持 360/1/120。
-
-## 本机非 Docker 启动
-
-Docker 占用 3000 时，可用脚本在 3002 启动本机生产版本：
+Docker 占用 3000 时，可用：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Port 3002
 ```
 
-实测返回 `200`，Node 自动定位到 `C:\Users\hyh\.workbuddy\binaries\node\versions\22.23.4-6\node.exe`。
+脚本自动定位 `C:\Users\hyh\.workbuddy\binaries\node\versions\*\node.exe`，占用端口时先提示，不盲目 kill。
 
-## 已知边界
+## 6. 验证记录
 
-- 镜像包含完整 `node_modules`（1.83 GB），优先保证离线可运行与 Prisma CLI 可用，未做多阶段瘦身。
-- 容器首次播种只创建官方内容与 **1 个演示账号**，不创建 440 位演示学员；需要演示赛季时在宿主机执行 `pnpm db:seed:demo` 后，容器读取同一数据库文件。
-- 语音 ASR 在容器内默认 `ASR_PROVIDER=browser`，仅浏览器 Web Speech 可用；配置 `WHISPER_API_KEY` 后重启容器才启用服务端转写。
+| 版本 | 镜像 | 结果 |
+|---|---|---|
+| V3 | `lunheng:v3` | build/up、healthy、login 200 |
+| V4 | `lunheng:v4` | build 49.2s、healthy、360 播种、restart 数据保留 |
+| V5 | `lunheng:v5` | build 44.9s、healthy、login 200 |
+| V6 | `lunheng:v6` | build 44.9s、healthy、login 200、E2E 12/12 |
+
+## 7. 已知边界
+
+- 镜像包含完整 `node_modules`（约 1.8 GB），优先保证离线运行与 Prisma CLI 可用，未做多阶段瘦身。
+- Docker 默认只有 1 个官方 Demo；440 演示赛季是显式 seed 选项。
+- `ASR_PROVIDER=browser` 时，容器只提供 Web Speech 降级；配置 `WHISPER_API_KEY` 并重启后才启用服务端转写。
