@@ -147,9 +147,10 @@ export function AppHeader({ user }: { user: HeaderUser }) {
 export function MobileTabBar({ pathname }: { pathname: string }) {
   return (
     <nav
-      className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-[22px] border border-white/70 bg-card/90 px-1 py-1 shadow-float backdrop-blur-xl xl:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur-xl xl:hidden"
       aria-label="移动端导航"
     >
+      <div className="mx-auto flex h-[60px] max-w-[560px] items-stretch justify-around px-1">
       {primaryNav.map((item) => {
         const active = navActive(pathname, item.href);
         const Icon = item.icon;
@@ -159,15 +160,17 @@ export function MobileTabBar({ pathname }: { pathname: string }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[16px]",
+              "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[15px]",
               active ? "text-accent-deep" : "text-muted",
             )}
           >
-            <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2 : 1.6} />
+            {active ? <span className="absolute top-0 h-0.5 w-6 rounded-full bg-accent" /> : null}
+            <Icon className="h-5 w-5" strokeWidth={active ? 2 : 1.6} />
             {item.label}
           </Link>
         );
       })}
+      </div>
     </nav>
   );
 }

@@ -732,7 +732,7 @@ html[data-tone="dark"] .textarea-base {
   }
 }
 .page-enter {
-  animation: page-in 190ms ease-out both;
+  animation: page-in 190ms ease-out backwards;
 }
 
 /* ---------- Theme switcher (V3：单列全宽行 + 滚轮切换) ---------- */

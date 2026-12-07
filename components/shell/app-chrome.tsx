@@ -17,7 +17,7 @@ export function AppChrome({
       <main
         id="main"
         key={pathname}
-        className="page-enter mx-auto w-full max-w-[1560px] px-4 pb-28 pt-5 md:px-6 md:pt-7 xl:pb-12"
+        className="page-enter mx-auto w-full max-w-[1560px] px-4 pb-[calc(92px+env(safe-area-inset-bottom))] pt-3 md:px-6 md:pt-5 xl:pb-12"
       >
         {children}
       </main>
