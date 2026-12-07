@@ -38,6 +38,18 @@ pnpm dev
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
+## 一点二、V6：保存不转圈、设置不白屏、手机首屏能开始
+
+V6 只修真实故障与手机首屏，不改语音、Agent、RAG 与训练评测：
+
+1. **个人资料保存**：表单包住页头与保存按钮，按钮改用 `useFormStatus`；失败可重试，不再永久「保存中」。
+2. **提示自动消失**：保存后 toast 2.4 秒清 query，刷新不再出现「资料已保存」。
+3. **设置保存不白屏**：`settingsJson` 用 `safeParseJson`，表单/数据库异常回到可编辑页；新增 `/settings`、`/profile` 专属 error boundary；生产环境重定向改用 `RedirectType.replace` 避免 RSC 复用空白。
+4. **手机首屏**：H1 26–32px，今日 CTA 580–628，话题/词汇/设置/跟读固定操作条位于 tabbar 上方；390/360/430 共 30 次审计无横溢、console 0。
+5. **可验证**：Playwright 12 项、Vitest 28 项、19/19 构建；Docker `lunheng:v6` healthy，登录 200。
+
+详见 [V6_AUDIT.md](docs/V6_AUDIT.md)、[V6_CHANGELOG.md](docs/V6_CHANGELOG.md)、[UI_V6.md](docs/UI_V6.md)。
+
 ## 一点三、V5：今日更聚焦，手机真的能用
 
 V5 只做体验收敛，不动语音、Agent、RAG 和训练评测：
@@ -189,6 +201,9 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [V5_AUDIT.md](docs/V5_AUDIT.md) — V5 今日页/设置/手机审计与 30 次移动端复核
 - [V5_CHANGELOG.md](docs/V5_CHANGELOG.md) — V5 M0–M6 改动、验证与 Docker 结果
 - [UI_V5.md](docs/UI_V5.md) — V5 今日页、账号拆分与手机断点说明
+- [V6_AUDIT.md](docs/V6_AUDIT.md) — V6 保存/白屏/手机首屏审计与最终矩阵
+- [V6_CHANGELOG.md](docs/V6_CHANGELOG.md) — V6 M0–M6 改动、验证与 Docker 结果
+- [UI_V6.md](docs/UI_V6.md) — V6 手机字号、壳层、固定操作条与首屏顺序
 - [VOICE.md](docs/VOICE.md) — 录音状态机、转写降级与 ASR 接口
 - [THEME.md](docs/THEME.md) — 10 主题、token、面板与自定义底图
 - [CONCEPTS.md](docs/CONCEPTS.md) — 360 概念库结构与校验
