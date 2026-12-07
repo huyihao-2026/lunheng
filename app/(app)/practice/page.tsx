@@ -100,7 +100,7 @@ export default async function PracticePage() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="pill bg-white/60 px-3.5 py-2">
-            <Clock3 className="h-3.5 w-3.5" /> 今日 15 分钟
+            <Clock3 className="h-3.5 w-3.5" /> 今日目标 {user.dailyMinutes} 分钟
           </span>
           <span className="pill border-accent/20 bg-accent/[0.08] px-3.5 py-2 text-accent-deep">
             <Flame className="h-3.5 w-3.5" /> 连续 {streak} 天
@@ -109,46 +109,37 @@ export default async function PracticePage() {
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_356px]">
-        <section className="card relative flex min-h-[640px] flex-col overflow-hidden p-7 md:p-9 lg:p-10">
+        <section className="card relative flex flex-col overflow-hidden p-5 md:p-9 lg:p-10 xl:min-h-[600px]">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="label-caps text-ink-soft">TODAY&apos;S PRACTICE / 今天这一次</span>
               <span className="rounded-pill border border-accent/25 bg-accent/10 px-2.5 py-1 text-[16px] font-medium text-accent-deep">
                 {data.todaySessionId ? (data.todayReportId ? `第 ${Math.max(1, data.completedTrainingCount)} 次` : "进行中") : "今天还没开始"}
               </span>
             </div>
-            <div className="hidden items-center gap-2.5 rounded-pill border border-line bg-white/55 px-3.5 py-1.5 sm:flex">
-              <span className="text-[16px] text-muted">本周</span>
-              <div className="flex items-center gap-[5px]">
-                {data.sevenDays.map((d) => (
-                  <span
-                    key={d.key}
-                    className={`h-1.5 w-1.5 rounded-full ${d.done ? "bg-accent" : "bg-ink/15"}`}
-                    title={`${d.label}${d.done ? " 已练" : " 未练"}`}
-                  />
-                ))}
-              </div>
-              <span className="num text-[16px] text-muted">{data.weekDone}/7</span>
-            </div>
           </div>
 
-          <div className="relative mt-9 grid flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="relative mt-9 flex flex-1 flex-col gap-8">
             <div className="flex flex-col">
-              <div className="max-w-[560px]">
+              <div className="max-w-[680px]">
                 <p className="font-serif text-[34px] font-semibold leading-[1.25] text-ink md:text-[40px]">什么是</p>
                 <h2 className="mt-1 font-serif text-[46px] font-semibold leading-[1.08] tracking-[0.01em] text-ink md:text-[62px]">
                   「{concept.title}」
                 </h2>
               </div>
-              <p className="mt-5 max-w-[520px] text-[16px] leading-7 text-ink-soft/90">{concept.oneLiner}</p>
+              <p className="mt-5 max-w-[680px] text-[16px] leading-7 text-ink-soft/90">{concept.oneLiner}</p>
 
               <div className="mt-6 flex flex-wrap items-center gap-2">
                 <span className="pill bg-white/55">{concept.domain}</span>
-                {firstSource?.title ? <span className="pill bg-white/45">{firstSource.title}</span> : null}
+                {firstSource?.title ? (
+                  <span className="pill hidden max-w-[230px] bg-white/45 sm:inline-flex">
+                    <span className="block max-w-[210px] truncate">{firstSource.title}</span>
+                  </span>
+                ) : null}
                 <span className="pill bg-white/45">15 分钟精讲</span>
               </div>
 
-              <div className="mt-8 max-w-[560px] border-t border-line pt-6">
+              <div className="mt-8 max-w-[680px] border-t border-line pt-6">
                 <p className="label-caps">今天要回答</p>
                 <p className="mt-3 font-serif text-[17px] leading-8 text-ink-soft">
                   {safeParseJson<{ prompts?: string[] }>(concept.contentJson, {}).prompts?.[0] ??
@@ -156,37 +147,40 @@ export default async function PracticePage() {
                 </p>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <form action={startConceptSessionForm}>
+              <div className="mt-7 max-w-[680px] rounded-inner border-y border-r border-line/75 border-l-[3px] border-l-accent bg-white/45 px-5 py-4">
+                <p className="label-caps text-accent-deep">COACH&apos;S NOTE / 今日提醒</p>
+                <p className="mt-2 text-[16px] leading-7 text-ink-soft">
+                  {!data.todaySessionId
+                    ? "先读一遍，合上笔记再讲；卡住时先给结论，再补理由。"
+                    : !data.todayReportId
+                      ? "先给判断，再补理由；不需要逐字背定义。"
+                      : "下次只改一件事：先给结论，再举一个具体例子。"}
+                </p>
+                <details className="group mt-3">
+                  <summary className="cursor-pointer list-none text-[16px] text-muted transition hover:text-ink [&::-webkit-details-marker]:hidden">
+                    三条练习原则 <span className="inline-block transition group-open:rotate-45">＋</span>
+                  </summary>
+                  <ul className="mt-3 space-y-2 text-[16px] leading-6 text-muted">
+                    <li>读的时候不跳读，遇到不熟的例子先停一下。</li>
+                    <li>讲的时候不写稿，卡住的地方就是下次要补的地方。</li>
+                    <li>复盘只改一件事，改完再练一遍。</li>
+                  </ul>
+                </details>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <form action={startConceptSessionForm} className="w-full sm:w-auto">
                   <input type="hidden" name="conceptId" value={concept.id} />
-                  <SubmitButton pendingText="正在准备…" className="btn-primary h-12 px-6 text-[16px]">
+                  <SubmitButton pendingText="正在准备…" className="btn-primary h-12 w-full px-6 text-[16px] sm:w-auto">
                     <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
                       <Play className="h-3 w-3 fill-current" />
                     </span>
                     开始这 15 分钟
                   </SubmitButton>
                 </form>
-                <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 px-6 text-[16px]">
+                <Link href={`/training/${concept.slug}`} className="btn-secondary h-12 w-full px-6 text-[16px] sm:w-auto">
                   <BookOpen className="h-4 w-4" /> 先看提纲
                 </Link>
-              </div>
-            </div>
-
-            <div className="relative hidden flex-col justify-center lg:flex" aria-hidden>
-              <div className="rounded-inner border border-line/70 bg-white/55 p-6">
-                <p className="label-caps text-ink-soft">TODAY&apos;S NOTE / 今日提醒</p>
-                <ul className="mt-4 space-y-3.5">
-                  {[
-                    "读的时候不跳读，遇到不熟的例子先停一下。",
-                    "讲的时候不写稿，卡住的地方就是下次要补的地方。",
-                    "复盘只改一件事，改完再练一遍。",
-                  ].map((line) => (
-                    <li key={line} className="flex gap-2.5 text-[16px] leading-6 text-ink-soft/90">
-                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-ink/30" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             </div>
           </div>
@@ -219,7 +213,7 @@ export default async function PracticePage() {
         </section>
 
         <aside className="space-y-5">
-          <section className="card p-6">
+          <section className="card hidden p-6 md:block">
             <div className="flex items-center justify-between">
               <span className="label-caps">THEME / 本周主题</span>
               <span className="text-[16px] text-muted">第 {Math.max(1, data.weekDone)} / 7 个</span>
@@ -271,7 +265,7 @@ export default async function PracticePage() {
             </div>
           </section>
 
-          <section className="card p-6">
+          <section className="card hidden p-6 md:block">
             <div className="flex items-center justify-between">
               <span className="label-caps">EXPRESSION / 近 7 天</span>
               <span className="flex items-center gap-0.5 text-[16px] text-sage">
