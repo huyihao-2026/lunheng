@@ -6,6 +6,7 @@ import { ArrowRight, Headphones, Mic, Pause, Play, RotateCcw, Volume2 } from "lu
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useRecorder } from "@/features/training/use-recorder";
+import { MicSource } from "@/components/voice/mic-source";
 import { scoreShadowing, type ShadowResult } from "@/lib/english/shadowing";
 import type { ShadowSentence } from "@/lib/data/shadowing";
 import { cn } from "@/lib/utils";
@@ -111,6 +112,11 @@ export function ShadowingWorkspace({
   useEffect(() => {
     if (!pendingDurationRef.current) return;
     if (recorder.status !== "recorded") return;
+    if (recorder.transcriptState === "no-speech") {
+      pendingDurationRef.current = 0;
+      setScoring(false);
+      return;
+    }
     if (recorder.transcriptState !== "done" && recorder.transcriptState !== "error") return;
     const duration = pendingDurationRef.current;
     pendingDurationRef.current = 0;
@@ -231,6 +237,23 @@ export function ShadowingWorkspace({
               </button>
             </div>
 
+            <details className="mt-4 rounded-inner border border-line bg-white/30 px-3 py-2">
+              <summary className="cursor-pointer text-[15px] text-muted">输入设备与麦克风检测</summary>
+              <div className="mt-2">
+                <MicSource
+                  compact
+                  devices={recorder.devices}
+                  selectedDeviceId={recorder.selectedDeviceId}
+                  deviceLabel={recorder.deviceLabel}
+                  onSelect={recorder.selectDevice}
+                  onTest={() => void recorder.testMicrophone()}
+                  testing={recorder.testingMic}
+                  micTest={recorder.micTest}
+                  disabled={recorder.status === "recording"}
+                />
+              </div>
+            </details>
+
             {showText ? (
               <div className="mt-3 rounded-inner border border-line bg-white/40 p-3">
                 <textarea
@@ -254,6 +277,11 @@ export function ShadowingWorkspace({
               </p>
             ) : null}
             {recorder.error ? <p className="mt-2 text-[16px] text-danger">{recorder.error}</p> : null}
+            {recorder.transcriptState === "no-speech" ? (
+              <p role="status" className="mt-2 text-[16px] leading-6 text-danger">
+                没有识别到朗读内容。请检查输入设备，或点「重来」后再说一遍；也可以用文字输入。
+              </p>
+            ) : null}
             {result ? <p className="mt-2 text-[16px] leading-4 text-muted">{result.note}</p> : null}
           </div>
         </section>

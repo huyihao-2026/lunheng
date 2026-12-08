@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Clock3, Loader2, Mic, Pause, RefreshCw, RotateCcw, Sparkles, Square, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, Clock3, Keyboard, Loader2, Mic, Pause, RefreshCw, RotateCcw, Sparkles, Square, TriangleAlert } from "lucide-react";
 import type { ConceptContent, SourceRef } from "@/prisma/seed-data/types";
 import type { PauseInput } from "@/lib/evaluation/types";
 import { saveTrainingNote, submitTrainingSession } from "./actions";
@@ -407,6 +407,50 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                       })}
                     </div>
 
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[15px] text-muted">
+                      <span>已录 <b className="num text-ink-soft">{recorder.elapsed.toFixed(1)}s</b></span>
+                      <span>人声 <b className="num text-ink-soft">{(recorder.stats.voicedMs / 1000).toFixed(1)}s</b></span>
+                      <span>输入峰值 <b className="num text-ink-soft">{Math.round(recorder.stats.peak * 100)}%</b></span>
+                      {recorder.skippedChunks > 0 ? <span>已跳过静音 {recorder.skippedChunks} 段</span> : null}
+                    </div>
+
+                    <div className="mt-4 space-y-2 rounded-inner border border-line bg-white/35 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="label-caps">MIC / 输入设备</span>
+                        <button
+                          type="button"
+                          onClick={() => void recorder.testMicrophone()}
+                          disabled={recorder.testingMic || recorder.status === "recording"}
+                          className="inline-flex items-center gap-1.5 rounded-pill border border-line px-3 py-1 text-[16px] text-ink-soft transition hover:bg-white/60 disabled:opacity-50"
+                        >
+                          {recorder.testingMic ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}
+                          {recorder.testingMic ? "正在检测…" : "检查麦克风 3 秒"}
+                        </button>
+                      </div>
+                      <select
+                        value={recorder.selectedDeviceId}
+                        onChange={(event) => recorder.selectDevice(event.target.value)}
+                        disabled={recorder.status === "recording"}
+                        aria-label="选择麦克风"
+                        className="h-9 w-full rounded-inner border border-line bg-white/55 px-2 text-[16px] text-ink-soft outline-none"
+                      >
+                        {recorder.devices.length === 0 ? <option value="">系统默认麦克风</option> : null}
+                        {recorder.devices.map((device) => (
+                          <option key={device.deviceId} value={device.deviceId}>{device.label}</option>
+                        ))}
+                      </select>
+                      {recorder.deviceLabel ? <p className="truncate text-[15px] text-muted">当前：{recorder.deviceLabel}</p> : null}
+                      {recorder.micTest ? (
+                        <p className={cn("text-[15px] leading-5", recorder.micTest.ok ? "text-sage" : "text-danger")}>
+                          {recorder.micTest.message}
+                          <span className="ml-1 text-muted">（输入 {Math.round(recorder.micTest.peak * 100)}%）</span>
+                        </p>
+                      ) : (
+                        <p className="text-[15px] leading-5 text-muted">如果人声为 0，先检查系统输入设备和浏览器权限；也可以直接用文字输入。</p>
+                      )}
+                    </div>
+
+
                     {recorder.audioUrl ? (
                       <div className="mt-4 rounded-inner border border-line bg-white/45 p-3">
                         <div className="mb-2 flex items-center justify-between text-[16px] text-muted">
@@ -439,6 +483,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                             recorder.transcriptState === "listening" && "bg-sage/10 text-sage",
                             recorder.transcriptState === "finalizing" && "bg-accent/10 text-accent-deep",
                             recorder.transcriptState === "done" && "bg-sage/10 text-sage",
+                            recorder.transcriptState === "no-speech" && "bg-danger/10 text-danger",
                             (recorder.transcriptState === "error" || recorder.transcriptState === "unsupported") && "bg-accent/10 text-accent-deep",
                             (recorder.transcriptState === "idle" || recorder.transcriptState === "connecting") && "bg-white/50 text-muted",
                           )}
@@ -453,8 +498,10 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                                 ? "正在整理文字…"
                                 : recorder.transcriptState === "done"
                                   ? "转写完成"
-                                  : recorder.transcriptState === "unsupported"
-                                    ? "转写未完成"
+                                  : recorder.transcriptState === "no-speech"
+                                    ? "没有检测到人声"
+                                    : recorder.transcriptState === "unsupported"
+                                      ? "转写未完成"
                                     : recorder.transcriptState === "error"
                                       ? "转写待重试"
                                       : "等待开始"}
@@ -487,6 +534,25 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                       <button onClick={recorder.retryTranscription} className="mt-2 inline-flex items-center gap-1.5 font-medium underline underline-offset-4">
                         <RefreshCw className="h-3.5 w-3.5" /> 重试转写
                       </button>
+                    ) : null}
+                    {recorder.transcriptState === "no-speech" ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-medium">
+                        <button onClick={recorder.reset} className="inline-flex items-center gap-1.5 underline underline-offset-4">
+                          <RotateCcw className="h-3.5 w-3.5" /> 重新录
+                        </button>
+                        <button
+                          onClick={() => {
+                            recorder.reset();
+                            recorder.setInputMode("text");
+                          }}
+                          className="inline-flex items-center gap-1.5 underline underline-offset-4"
+                        >
+                          <Keyboard className="h-3.5 w-3.5" /> 改用文字输入
+                        </button>
+                        <button onClick={() => void recorder.testMicrophone()} className="inline-flex items-center gap-1.5 underline underline-offset-4">
+                          <Mic className="h-3.5 w-3.5" /> 检查麦克风
+                        </button>
+                      </div>
                     ) : null}
                   </div>
                 ) : null}

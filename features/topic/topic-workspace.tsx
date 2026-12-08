@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Clock3, Mic, RefreshCw, Sparkles, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRecorder } from "@/features/training/use-recorder";
+import { MicSource } from "@/components/voice/mic-source";
 import { submitTopicSession } from "@/features/topic/actions";
 
 type TopicView = {
@@ -242,6 +243,21 @@ export function TopicWorkspace({
               placeholder="开始陈述后，你的话会出现在这里；识别不准可以直接改。"
               className="input-base mt-3 min-h-[150px] w-full resize-y bg-white/45 leading-7"
             />
+            {recorder.inputMode === "voice" ? (
+              <div className="mt-3">
+                <MicSource
+                  compact
+                  devices={recorder.devices}
+                  selectedDeviceId={recorder.selectedDeviceId}
+                  deviceLabel={recorder.deviceLabel}
+                  onSelect={recorder.selectDevice}
+                  onTest={() => void recorder.testMicrophone()}
+                  testing={recorder.testingMic}
+                  micTest={recorder.micTest}
+                  disabled={recorder.status === "recording"}
+                />
+              </div>
+            ) : null}
             {recorder.inputMode === "voice" && (recorder.transcriptState === "connecting" || recorder.transcriptState === "listening" || recorder.transcriptState === "finalizing" || recorder.transcriptMessage) ? (
               <p className="mt-2 flex flex-wrap items-center gap-2 text-[16px] text-muted" role="status" aria-live="polite">
                 <span>{recorder.transcriptMessage || "正在连接转写…"}</span>
@@ -250,6 +266,12 @@ export function TopicWorkspace({
                   <button type="button" onClick={recorder.retryTranscription} className="inline-flex items-center gap-1 text-accent-deep underline underline-offset-4">
                     <RefreshCw className="h-3.5 w-3.5" /> 重试转写
                   </button>
+                ) : null}
+                {recorder.transcriptState === "no-speech" ? (
+                  <>
+                    <button type="button" onClick={recorder.reset} className="text-accent-deep underline underline-offset-4">重新录</button>
+                    <button type="button" onClick={() => { recorder.reset(); recorder.setInputMode("text"); }} className="text-accent-deep underline underline-offset-4">改用文字</button>
+                  </>
                 ) : null}
               </p>
             ) : null}

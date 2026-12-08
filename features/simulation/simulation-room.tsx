@@ -384,13 +384,15 @@ export function SimulationRoom({
                   <span>
                     {recorder.error ||
                       (inputMode === "voice"
-                        ? recorder.transcriptState === "finalizing"
-                          ? "正在整理文字…"
-                          : recorder.transcriptState === "listening"
-                            ? recorder.chunkCount > 0
-                              ? `正在听写 · 第 ${recorder.chunkCount} 段`
-                              : "正在听写…"
-                            : "录音只用于转写，不保存音频"
+                        ? recorder.transcriptState === "no-speech"
+                          ? "没有检测到人声，请检查麦克风或直接输入"
+                          : recorder.transcriptState === "finalizing"
+                            ? "正在整理文字…"
+                            : recorder.transcriptState === "listening"
+                              ? recorder.chunkCount > 0
+                                ? `正在听写 · 第 ${recorder.chunkCount} 段`
+                                : "正在听写…"
+                              : "录音只用于转写，不保存音频"
                         : "Ctrl/⌘ + Enter 发送")}
                   </span>
                   <span className="flex items-center gap-2">
