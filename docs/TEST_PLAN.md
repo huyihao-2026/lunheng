@@ -93,7 +93,7 @@ pnpm db:seed:demo
 ## 7. 构建与容器
 
 - `next build`：19/19，`D-M3SSAvL7FsrGQcXY-8L`。
-- Docker app：`lunheng:v8`，manifest `sha256:4b69fbddfc22…`，容器 BUILD_ID `NFRk2nLm_AEsH4t3Uyt7d`。
+- Docker app：`lunheng:v8`，manifest `sha256:25fcacf2cc3e…`，容器 BUILD_ID `NFRk2nLm_AEsH4t3Uyt7d`。
 - Docker ASR：`lunheng-asr`，faster-whisper-small（约 484MB），模型挂载 `/models`。
 - 两服务 healthy，`/login` 200。
 

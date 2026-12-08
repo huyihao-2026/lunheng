@@ -42,7 +42,7 @@
 - 测试：Vitest 44，Playwright 12 条回归 + 2 条 ASR
 - Agent：7 个真实入口，DeepSeek `deepseek-chat`；Guardian 全程审查；失败 `mock-fallback`
 - 语音：faster-whisper-small（本地 CPU）+ 2.5s 分块 + final 校正；无 `window.SpeechRecognition` 的 20s 录音实测通过
-- Docker：`lunheng:v8` + `lunheng-asr`，镜像 `sha256:4b69fbddfc22…`，容器 `NFRk2nLm_AEsH4t3Uyt7d`；双服务 healthy，`/login` 200
+- Docker：`lunheng:v8` + `lunheng-asr`，镜像 `sha256:25fcacf2cc3e…`，容器 `NFRk2nLm_AEsH4t3Uyt7d`；双服务 healthy，`/login` 200
 - 外部部署：未执行（无 gh/remote、VPS、域名、Coolify）
 
 ## 3. 手机最终高度（390）

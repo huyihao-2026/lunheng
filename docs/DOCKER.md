@@ -13,7 +13,7 @@ lunheng-asr   fedirz/faster-whisper-server:...       Up (healthy)
 
 | 项 | 值 |
 |---|---|
-| app 镜像 | `sha256:4b69fbddfc22cba4eb09cd1d8b58160899adc9ec6325778f9d45ac0ebb70055f` |
+| app 镜像 | `sha256:25fcacf2cc3e7630691f8cb503f31ea0346757fd88bd2611db96755428401146` |
 | app BUILD_ID | `NFRk2nLm_AEsH4t3Uyt7d` |
 | ASR | faster-whisper-small，CPU，约 484MB，`/models` 只读挂载 |
 | 构建 | app 49.5s；ASR 使用官方镜像 |

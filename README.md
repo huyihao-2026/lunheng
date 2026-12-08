@@ -47,7 +47,7 @@ V8 把语音从「浏览器能给就用」改成「服务端一定接得住」�
 3. **全页面统一**：训练、随机话题、模拟面试、英语跟读都走同一套录音/转写状态机；失败保留录音，可重试或改文字。
 4. **信息简化**：删除训练/模拟/知识库/词汇等页面上的演示模式、两套练法、SM-2 长说明、日期行等干扰文案。
 5. **可验证**：Vitest 44 项、回归 Playwright 12 项、ASR Playwright 2 项；`next build` 19/19。删除 `window.SpeechRecognition` 后，Chrome 录音 20 秒仍完成 74 字转写并提交报告。
-6. **Docker**：`lunheng:v8` + `lunheng-asr` 双服务 healthy；镜像 manifest `4b69fbddfc22…`，容器 BUILD_ID `NFRk2nLm_AEsH4t3Uyt7d`。
+6. **Docker**：`lunheng:v8` + `lunheng-asr` 双服务 healthy；镜像 manifest `25fcacf2cc3e…`，容器 BUILD_ID `NFRk2nLm_AEsH4t3Uyt7d`。
 
 > 模型约 484MB，首次部署按 [ASR.md](docs/ASR.md) 下载；真实手机麦克风需 HTTPS。
 
@@ -185,7 +185,7 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-V8 已在 Docker Engine 29.10.1 上真实 `build` / `up`：`lunheng:v8`（manifest `4b69fbddfc22…`）与 `lunheng-asr`（faster-whisper-small CPU）均 healthy，登录页 HTTP 200，删除 `window.SpeechRecognition` 后 20 秒录音转写与报告提交通过。模型文件不进入镜像，按 [ASR.md](docs/ASR.md) 挂载；完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
+V8 已在 Docker Engine 29.10.1 上真实 `build` / `up`：`lunheng:v8`（manifest `25fcacf2cc3e…`）与 `lunheng-asr`（faster-whisper-small CPU）均 healthy，登录页 HTTP 200，删除 `window.SpeechRecognition` 后 20 秒录音转写与报告提交通过。模型文件不进入镜像，按 [ASR.md](docs/ASR.md) 挂载；完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
 ## 五、测试与验收
 

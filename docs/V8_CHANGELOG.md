@@ -68,7 +68,7 @@
 
 - `docs/V8_AUDIT.md`、`docs/ASR.md`、本文件。
 - Docker `lunheng:v8` + `lunheng-asr` 双服务 healthy。
-- 镜像 manifest：`sha256:4b69fbddfc22cba4eb09cd1d8b58160899adc9ec6325778f9d45ac0ebb70055f`
+- 镜像 manifest：`sha256:25fcacf2cc3e7630691f8cb503f31ea0346757fd88bd2611db96755428401146`
 - 容器 BUILD_ID：`NFRk2nLm_AEsH4t3Uyt7d`
 - 30s 模型加载、20s 录音转写、报告提交均已实测。
 

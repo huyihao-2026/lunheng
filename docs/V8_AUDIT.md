@@ -131,7 +131,7 @@ lunheng       lunheng:v8                              Up (healthy)
 lunheng-asr   fedirz/faster-whisper-server:latest-cpu Up (healthy)
 ```
 
-- app 镜像：`sha256:4b69fbddfc22cba4eb09cd1d8b58160899adc9ec6325778f9d45ac0ebb70055f`（manifest list）
+- app 镜像：`sha256:25fcacf2cc3e7630691f8cb503f31ea0346757fd88bd2611db96755428401146`（manifest list）
 - 容器内 BUILD_ID：`NFRk2nLm_AEsH4t3Uyt7d`
 - ASR 模型：`asr-models/faster-whisper-small`（host，只读挂载）
 - 卷：`lunheng-data` 保存 SQLite；`lunheng-whisper-cache` 保存模型缓存
