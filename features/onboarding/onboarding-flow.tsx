@@ -60,7 +60,7 @@ export function OnboardingFlow({ name }: { name: string }) {
           {[
             { icon: Target, title: "一次只练一件事", desc: "每天 15 分钟，读完、复述、复盘。" },
             { icon: Clock3, title: "节奏由你定", desc: "10 分钟起步也可以，不追求打卡。" },
-            { icon: Sparkles, title: "零密钥也能完整跑", desc: "演示模式使用确定性评测，可复现。" },
+            { icon: Sparkles, title: "零密钥也能完整跑", desc: "本地规则评测，结果可复现。" },
           ].map((item) => (
             <div key={item.title} className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white/40 text-accent-deep">

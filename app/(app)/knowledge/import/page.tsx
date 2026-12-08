@@ -60,7 +60,7 @@ export default async function ImportNotePage() {
               <span className="label-caps">PRIVACY / 数据边界</span>
             </div>
             <p className="mt-2 text-[16px] leading-5 text-muted">
-              笔记只存在本地 SQLite。演示模式不调用第三方 embedding；即使配置了 Key，也只发送分块文本，不发送原始录音。
+              笔记只存在本地 SQLite。本地模式不调用第三方 embedding；即使配置了 Key，也只发送分块文本，不发送原始录音。
             </p>
           </section>
           <section className="rounded-card border border-accent/20 bg-accent/[0.055] px-5 py-5">

@@ -212,7 +212,7 @@ export default async function SessionReportPage({ params }: { params: Promise<{ 
                 <div className="label-caps">REWRITE / AI 改进版</div>
                 <h2 className="mt-1 heading-serif text-[20px]">保留你的语气，只补结构与去填充词</h2>
               </div>
-              <span className="text-[16px] text-muted">模型：{feedback.aiProvider === "openai" ? "DeepSeek 改写" : feedback.model === "deterministic-mock" ? "规则改写（演示）" : feedback.model}</span>
+              <span className="text-[16px] text-muted">模型：{feedback.aiProvider === "openai" ? "DeepSeek 改写" : feedback.model === "deterministic-mock" ? "规则改写" : feedback.model}</span>
             </div>
             <RewriteTabs pairs={rewrites} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">

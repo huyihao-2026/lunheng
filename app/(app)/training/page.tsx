@@ -44,9 +44,7 @@ export default async function TrainingPage({
     <div className="pb-16">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="label-caps">TRAINING / 训练</div>
-          <h1 className="mt-2 heading-serif text-[28px] leading-tight md:text-[40px]">把概念，练成自己的话。</h1>
-          <p className="mt-2 text-[16px] leading-6 text-muted">两种练法：把一个概念讲透，或者在三分钟里讲清一个立场。</p>
+          <h1 className="heading-serif text-[28px] leading-tight md:text-[40px]">把概念，练成自己的话。</h1>
         </div>
         <TrainingTabs active="concept" />
       </div>
@@ -213,8 +211,7 @@ export default async function TrainingPage({
           </div>
 
           <div className="card p-5">
-            <div className="label-caps">TAB / 另一个练法</div>
-            <div className="mt-3 flex items-start gap-3">
+            <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sage/10 text-sage">
                 <Compass className="h-4 w-4" />
               </span>
@@ -230,7 +227,7 @@ export default async function TrainingPage({
 
           <div className="flex items-start gap-2 text-[16px] leading-5 text-muted">
             <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-            演示模式：无 Key 也能完整训练；有 Key 时由真实模型生成追问与复盘。
+            无 Key 也能完整训练；有 Key 时由真实模型生成追问与复盘。
           </div>
         </aside>
       </div>

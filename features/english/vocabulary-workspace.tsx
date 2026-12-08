@@ -322,7 +322,7 @@ export function VocabularyWorkspace({
             </Button>
           </div>
           <div className="absolute bottom-1 left-7 right-7 flex items-center justify-between text-[16px] text-muted">
-            <span>{lastInterval ? `已按 SM-2 排到 ${lastInterval} 天后复习` : "选择后自动进入下一个词"}</span>
+            <span>{lastInterval ? `已排到 ${lastInterval} 天后复习` : "选择后自动进入下一个词"}</span>
             <span className="inline-flex items-center gap-1">
               <Flame className="h-3 w-3 text-accent" /> 连续 {streak} 天
             </span>
@@ -433,7 +433,7 @@ export function VocabularyWorkspace({
               <div className="py-10 text-center">
                 <p className="num text-[52px] text-ink">{quizScore}/{quiz.length}</p>
                 <p className="mt-2 font-serif text-lg text-ink">这一组记住了 {Math.round((quizScore / quiz.length) * 100)}%</p>
-                <p className="mt-1 text-[16px] text-muted">错题已按 SM-2 排到明天，稍后会再出现。</p>
+                <p className="mt-1 text-[16px] text-muted">错题已排到明天，稍后会再出现。</p>
                 <Button className="mt-5" onClick={() => setQuiz(null)}>
                   回到词表 <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -497,9 +497,6 @@ export function VocabularyWorkspace({
         <span className="inline-flex items-center gap-2">
           <BookOpen className="h-3.5 w-3.5" /> 第 {groupNo} / {groupCount} 组 · {levelLabel} · 共 {totalWords} 词 · 每组 {groupSize} 词
           <span className="ml-2 text-muted">今日已学 {todayReviewed}</span>
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-accent" /> 间隔重复由 SM-2 计算；无 Key 也可完整使用
         </span>
       </div>
     </>

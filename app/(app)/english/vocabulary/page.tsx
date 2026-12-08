@@ -123,10 +123,6 @@ export default async function VocabularyPage({
             </button>
           </form>
         </div>
-        <p className="text-[16px] text-muted">
-          标记「认识 / 模糊 / 不认识」，系统按 SM-2 排下一次复习
-          <ChevronRight className="ml-1 inline h-3 w-3" />
-        </p>
       </div>
 
       <VocabularyWorkspace

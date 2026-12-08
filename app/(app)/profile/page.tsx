@@ -47,7 +47,6 @@ export default async function ProfilePage({
               Lv.{user.level} {LEVEL_NAMES[user.level] ?? "表达学徒"} · 加入 {joinedDays} 天
             </p>
           </div>
-          <p className="mt-2 text-[16px] text-muted">公开信息会出现在排行榜与好友页；邮箱仅自己可见，学习设置已移到单独页面。</p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/profile" className="rounded-pill border border-line bg-white/40 px-5 py-2.5 text-[16px] text-ink-soft transition hover:bg-white/70">

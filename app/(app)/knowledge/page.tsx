@@ -50,15 +50,13 @@ export default async function KnowledgePage({
     <div className="space-y-5 pb-8">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="label-caps text-accent-deep">KNOWLEDGE BASE / 知识库</p>
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h1 className="font-serif text-[30px] font-semibold leading-tight text-ink md:text-[44px]">
               {data.total} 个概念
             </h1>
             <span className="text-[16px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>
             <span className="hidden text-[16px] text-muted-2 md:inline">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
           </div>
-          <p className="mt-2 text-[16px] text-muted">不是收藏夹。每个概念都要经过「读 → 说 → 复盘」，才算你的。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <form action="/knowledge" className="flex h-10 items-center gap-2 rounded-pill border border-line bg-white/55 px-3.5 focus-within:border-accent/40">

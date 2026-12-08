@@ -19,7 +19,6 @@ import { curateToday } from "@/lib/ai/curator";
 
 type Source = { title?: string; author?: string };
 
-const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 function greeting(date: Date) {
   const h = Number(
@@ -96,19 +95,9 @@ export default async function PracticePage() {
     <div className="space-y-7 pb-4">
       <header className="flex flex-col gap-5 pt-1 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="label-caps">
-            {WEEKDAYS[now.getDay()]} · {String(now.getMonth() + 1).padStart(2, "0")}/
-            {String(now.getDate()).padStart(2, "0")}
-          </p>
           <h1 className="mt-2.5 font-serif text-[26px] font-semibold leading-[1.3] tracking-[0.005em] text-ink md:text-[34px]">
             {greeting(now)}，{user.name}。<span className="text-muted">今天只练这 15 分钟。</span>
           </h1>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-[16px] leading-6 text-muted">
-            <span className="rounded-pill border border-line px-2 py-0.5 text-[12px]">
-              {curated.provider === "openai" ? "AI 选题" : curated.provider === "mock-fallback" ? "规则回退" : "规则选题"}
-            </span>
-            {curated.reason}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="pill bg-white/60 px-3.5 py-2">

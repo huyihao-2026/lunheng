@@ -83,7 +83,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
               <Database className="h-3.5 w-3.5" /> 本页内容只对你可见
             </div>
             <p className="mt-2 text-[16px] leading-5 text-muted-2">
-              分块按 300–500 字切分、70 字重叠；演示模式使用 256 维确定性向量，不把笔记发送到第三方。
+              分块按 300–500 字切分、70 字重叠；本地检索使用 256 维确定性向量，不把笔记发送到第三方。
             </p>
           </section>
         </aside>
