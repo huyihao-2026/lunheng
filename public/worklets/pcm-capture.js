@@ -1,6 +1,6 @@
 /**
  * Capture microphone PCM and emit 16 kHz mono chunks.
- * 4 s per chunk with 0.2 s overlap, encoded to WAV on the main thread.
+ * 2.5 s per chunk with 0.2 s overlap, encoded to WAV on the main thread.
  *
  * The AudioContext may run at 44.1/48 kHz. We keep a small resampling buffer
  * and advance a fractional read position, so block boundaries never lose
@@ -10,12 +10,18 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.targetRate = 16000;
-    this.chunkSamples = 4 * this.targetRate;
+    this.chunkSamples = 2.5 * this.targetRate;
     this.overlapSamples = 0.2 * this.targetRate;
     this.ratio = sampleRate / this.targetRate;
     this.buffer = new Float32Array(0);
     this.position = 0;
     this.out = [];
+    this.threshold = 0.015;
+    this.port.onmessage = (event) => {
+      if (event.data?.type === "threshold" && Number.isFinite(event.data.value)) {
+        this.threshold = Math.max(0.006, Math.min(0.08, event.data.value));
+      }
+    };
   }
 
   process(inputs) {
@@ -53,7 +59,19 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     while (this.out.length >= this.chunkSamples) {
       const chunk = new Float32Array(this.chunkSamples);
       for (let i = 0; i < this.chunkSamples; i++) chunk[i] = this.out[i] ?? 0;
-      this.port.postMessage({ type: "chunk", pcm: chunk }, [chunk.buffer]);
+      let sum = 0;
+      let peak = 0;
+      let voiced = 0;
+      for (let i = 0; i < chunk.length; i++) {
+        const value = chunk[i];
+        sum += value * value;
+        const abs = Math.abs(value);
+        if (abs > peak) peak = abs;
+        if (abs >= this.threshold) voiced++;
+      }
+      const rms = Math.sqrt(sum / chunk.length);
+      const voicedMs = Math.round((voiced / this.targetRate) * 1000);
+      this.port.postMessage({ type: "chunk", pcm: chunk, rms, peak, voicedMs }, [chunk.buffer]);
       this.out = this.out.slice(this.chunkSamples - this.overlapSamples);
     }
     return true;

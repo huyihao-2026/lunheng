@@ -4,19 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PauseInput } from "@/lib/evaluation/types";
 import {
   classifyMicError,
+  EMPTY_SPEECH_STATS,
   nextRecorderStatus,
+  type AudioInputDevice,
+  type MicTestResult,
   type RecorderStatus,
+  type SpeechStats,
   type TranscriptState,
 } from "@/lib/voice/voice-utils";
+import { dedupeTranscript, guardTranscript } from "@/lib/voice/guard";
 import { mergeTranscript, stripTrailingRepeat } from "@/lib/voice/merge";
 import { encodeWav } from "@/lib/voice/wav";
 
 export type InputMode = "voice" | "text";
-export type { RecorderStatus, TranscriptState };
+export type { RecorderStatus, SpeechStats, TranscriptState, AudioInputDevice, MicTestResult };
 
-const SILENCE_RMS = 0.012;
 const SILENCE_MIN_SEC = 1.2;
 const MAX_SEC = 300;
+const VOICE_CHUNK_MS = 300;
 
 type AsrResponse = {
   text?: string;
@@ -28,9 +33,23 @@ type AsrResponse = {
   seq?: number;
 };
 
+type WorkletChunk = {
+  type: "chunk";
+  pcm?: Float32Array;
+  rms?: number;
+  peak?: number;
+  voicedMs?: number;
+};
+
 function createSessionId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID().replace(/-/g, "");
   return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function deviceLabel(device: MediaDeviceInfo, index: number) {
+  const label = device.label.trim();
+  if (label) return label;
+  return device.deviceId === "default" ? "系统默认麦克风" : `麦克风 ${index + 1}`;
 }
 
 export function useRecorder(options?: { lang?: string }) {
@@ -50,6 +69,13 @@ export function useRecorder(options?: { lang?: string }) {
   const [retryable, setRetryable] = useState(false);
   const [chunkCount, setChunkCount] = useState(0);
   const [chunkPending, setChunkPending] = useState(0);
+  const [skippedChunks, setSkippedChunks] = useState(0);
+  const [devices, setDevices] = useState<AudioInputDevice[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const [deviceLabelText, setDeviceLabelText] = useState("");
+  const [stats, setStats] = useState<SpeechStats>({ ...EMPTY_SPEECH_STATS });
+  const [micTest, setMicTest] = useState<MicTestResult | null>(null);
+  const [testingMic, setTestingMic] = useState(false);
 
   const committedRef = useRef("");
   const elapsedRef = useRef(0);
@@ -75,6 +101,12 @@ export function useRecorder(options?: { lang?: string }) {
   const chunkTextRef = useRef("");
   const chunkFailureRef = useRef(0);
   const chunkChainRef = useRef<Promise<void>>(Promise.resolve());
+  const statsRef = useRef<SpeechStats>({ ...EMPTY_SPEECH_STATS });
+  const statsTickRef = useRef(0);
+  const tickTsRef = useRef(0);
+  const lastThresholdSentRef = useRef(0);
+  const testStreamRef = useRef<MediaStream | null>(null);
+  const selectedDeviceRef = useRef("");
 
   const setStatusSafe = useCallback((s: RecorderStatus) => {
     statusRef.current = s;
@@ -84,6 +116,29 @@ export function useRecorder(options?: { lang?: string }) {
   const setTranscript = useCallback((value: string) => {
     committedRef.current = value;
     setTranscriptText(value);
+  }, []);
+
+  const refreshDevices = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      const inputs = list
+        .filter((item) => item.kind === "audioinput")
+        .map((item, index) => ({ deviceId: item.deviceId, label: deviceLabel(item, index) }));
+      setDevices(inputs);
+      if (!selectedDeviceRef.current && inputs[0]) {
+        selectedDeviceRef.current = inputs[0].deviceId;
+        setSelectedDeviceId(inputs[0].deviceId);
+      }
+    } catch {
+      // 权限未授予时枚举可能失败
+    }
+  }, []);
+
+  const selectDevice = useCallback((deviceId: string) => {
+    selectedDeviceRef.current = deviceId;
+    setSelectedDeviceId(deviceId);
+    setMicTest(null);
   }, []);
 
   const cleanupMedia = useCallback(() => {
@@ -106,9 +161,19 @@ export function useRecorder(options?: { lang?: string }) {
     silenceStartRef.current = null;
   }, []);
 
+  useEffect(() => {
+    void refreshDevices();
+    const handler = () => void refreshDevices();
+    navigator.mediaDevices?.addEventListener?.("devicechange", handler);
+    return () => {
+      navigator.mediaDevices?.removeEventListener?.("devicechange", handler);
+    };
+  }, [refreshDevices]);
+
   useEffect(
     () => () => {
       cleanupMedia();
+      testStreamRef.current?.getTracks().forEach((track) => track.stop());
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     },
     [cleanupMedia],
@@ -128,6 +193,7 @@ export function useRecorder(options?: { lang?: string }) {
         const data = (await response.json().catch(() => ({}))) as AsrResponse;
         if (sessionRef.current !== sessionId) return;
         if (!response.ok) {
+          if (response.status === 422 || data.code === "ASR_HALLUCINATION") return;
           chunkFailureRef.current += 1;
           if (chunkFailureRef.current <= 2) {
             setTranscriptMessage(data.message ?? "实时转写稍慢，停止后会补全。录音已保留。");
@@ -135,9 +201,11 @@ export function useRecorder(options?: { lang?: string }) {
           return;
         }
         setAsrProvider(data.provider ?? "whisper");
-        const text = (data.text ?? "").trim();
+        const guarded = guardTranscript(data.text ?? "");
+        if (!guarded.ok) return;
+        const text = guarded.text.trim();
         if (!text) return;
-        chunkTextRef.current = mergeTranscript(chunkTextRef.current, text);
+        chunkTextRef.current = dedupeTranscript(mergeTranscript(chunkTextRef.current, text));
         setTranscript(chunkTextRef.current);
         if (!stoppingRef.current) setTranscriptState("listening");
         setTranscriptMessage(
@@ -167,6 +235,13 @@ export function useRecorder(options?: { lang?: string }) {
   const transcribeBlob = useCallback(
     async (blob: Blob) => {
       const sessionId = sessionRef.current;
+      const currentStats = statsRef.current;
+      if (currentStats.voicedMs < 500 && !chunkTextRef.current.trim()) {
+        setTranscriptState("no-speech");
+        setTranscriptMessage("没有检测到人声。请检查输入设备，或改用文字输入。");
+        setRetryable(true);
+        return;
+      }
       setError("");
       setRetryable(false);
       setTranscriptState("finalizing");
@@ -179,8 +254,20 @@ export function useRecorder(options?: { lang?: string }) {
         const data = (await response.json().catch(() => ({}))) as AsrResponse;
         if (sessionRef.current !== sessionId) return;
         if (!response.ok) {
+          if (data.code === "ASR_HALLUCINATION") {
+            if (chunkTextRef.current.trim()) {
+              setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
+              setTranscriptState("done");
+              setTranscriptMessage("完整转写被拦截，已保留分块转写；可以修改后提交。");
+              return;
+            }
+            setTranscriptState("no-speech");
+            setTranscriptMessage("没有识别到有效语音。请检查输入设备，或改用文字输入。");
+            setRetryable(true);
+            return;
+          }
           if (chunkTextRef.current.trim()) {
-            setTranscript(chunkTextRef.current);
+            setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
             setTranscriptState("done");
             setTranscriptMessage("完整转写未成功，已保留分块转写；可以继续修改。");
             return;
@@ -191,24 +278,25 @@ export function useRecorder(options?: { lang?: string }) {
           return;
         }
         setAsrProvider(data.provider ?? "");
-        const text = stripTrailingRepeat((data.text ?? "").trim());
+        const guarded = guardTranscript((data.text ?? "").trim());
+        const text = guarded.ok ? stripTrailingRepeat(guarded.text) : "";
         if (text) {
-          setTranscript(text);
+          setTranscript(dedupeTranscript(text));
           setTranscriptState("done");
           setTranscriptMessage("转写完成，可以修改后提交。");
         } else if (chunkTextRef.current.trim()) {
-          setTranscript(chunkTextRef.current);
+          setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
           setTranscriptState("done");
           setTranscriptMessage("已使用分块转写，可以修改后提交。");
         } else {
-          setTranscriptState("error");
-          setTranscriptMessage("转写没有返回文字。录音已保留，可以重试或直接输入。");
+          setTranscriptState("no-speech");
+          setTranscriptMessage("没有识别到有效语音。请检查输入设备，或改用文字输入。");
           setRetryable(true);
         }
       } catch {
         if (sessionRef.current !== sessionId) return;
         if (chunkTextRef.current.trim()) {
-          setTranscript(chunkTextRef.current);
+          setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
           setTranscriptState("done");
           setTranscriptMessage("完整转写失败，已保留分块转写；可以继续修改。");
           return;
@@ -229,14 +317,25 @@ export function useRecorder(options?: { lang?: string }) {
     async (blob: Blob | null) => {
       setStatusSafe("recorded");
       await chunkChainRef.current.catch(() => undefined);
+      const currentStats = statsRef.current;
+      const noVoice = currentStats.voicedMs < 500 || (currentStats.voicedRatio < 0.08 && currentStats.peak < 0.05);
+      if (noVoice && !chunkTextRef.current.trim()) {
+        setTranscriptState("no-speech");
+        setTranscriptMessage("没有检测到人声。请检查输入设备，或改用文字输入。");
+        setRetryable(false);
+        return;
+      }
       if (blob && blob.size > 0) {
         await transcribeBlob(blob);
+        // 兜底：分块转写可能在 final 之后覆盖状态，统一再清一次尾重启片段。
+        const cleaned = stripTrailingRepeat(committedRef.current);
+        if (cleaned !== committedRef.current) setTranscript(cleaned);
       } else if (chunkTextRef.current.trim()) {
         setTranscriptState("done");
         setTranscriptMessage("已使用分块转写，可以修改后提交。");
       } else {
-        setTranscriptState("error");
-        setTranscriptMessage("没有捕获到可用音频，请重录或改用文字。");
+        setTranscriptState("no-speech");
+        setTranscriptMessage("没有捕获到可用音频。请检查输入设备，或改用文字输入。");
       }
     },
     [setStatusSafe, transcribeBlob],
@@ -246,21 +345,49 @@ export function useRecorder(options?: { lang?: string }) {
     const analyser = analyserNodeRef.current;
     const data = dataRef.current;
     if (!analyser || !data) return;
-    const tick = () => {
+    const tick = (ts: number) => {
       if (statusRef.current !== "recording") return;
       analyser.getByteTimeDomainData(data);
       let sum = 0;
+      let peak = 0;
       for (const v of data) {
         const x = (v - 128) / 128;
         sum += x * x;
+        const abs = Math.abs(x);
+        if (abs > peak) peak = abs;
       }
       const rms = Math.sqrt(sum / data.length);
+      const current = statsRef.current;
+      const dt = tickTsRef.current ? Math.min(250, ts - tickTsRef.current) : 16;
+      tickTsRef.current = ts;
+      const noiseFloor = rms < 0.03 ? Math.max(0.004, Math.min(0.03, current.noiseFloor * 0.97 + rms * 0.03)) : current.noiseFloor;
+      const threshold = Math.max(0.016, noiseFloor * 2.2);
+      const voiced = rms >= threshold;
+      const next: SpeechStats = {
+        totalMs: current.totalMs + dt,
+        voicedMs: current.voicedMs + (voiced ? dt : 0),
+        peak: Math.max(current.peak, peak),
+        voicedRatio: 0,
+        noiseFloor,
+      };
+      next.voicedRatio = next.totalMs > 0 ? next.voicedMs / next.totalMs : 0;
+      statsRef.current = next;
+
       const now = performance.now();
       if (now - lastVolumeAtRef.current > 90) {
         setVolume(Math.min(1, rms * 9));
         lastVolumeAtRef.current = now;
       }
-      if (rms < SILENCE_RMS) {
+      if (now - statsTickRef.current > 220) {
+        statsTickRef.current = now;
+        setStats({ ...next });
+      }
+      if (workletRef.current && now - lastThresholdSentRef.current > 700) {
+        lastThresholdSentRef.current = now;
+        workletRef.current.port.postMessage({ type: "threshold", value: threshold });
+      }
+
+      if (!voiced) {
         if (silenceStartRef.current == null) silenceStartRef.current = now;
       } else if (silenceStartRef.current != null) {
         const dur = (now - silenceStartRef.current) / 1000;
@@ -284,6 +411,7 @@ export function useRecorder(options?: { lang?: string }) {
     setTranscriptMessage("");
     setAsrProvider("");
     setRetryable(false);
+    setMicTest(null);
     if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setStatusSafe("error");
       setInputMode("text");
@@ -298,13 +426,17 @@ export function useRecorder(options?: { lang?: string }) {
     setAudioBytes(0);
     setChunkCount(0);
     setChunkPending(0);
+    setSkippedChunks(0);
+    setStats({ ...EMPTY_SPEECH_STATS });
+    statsRef.current = { ...EMPTY_SPEECH_STATS };
+    tickTsRef.current = 0;
+    statsTickRef.current = 0;
     setAudioUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       audioUrlRef.current = "";
       return "";
     });
     committedRef.current = "";
-    setTranscriptState("idle");
     chunksRef.current = [];
     audioBlobRef.current = null;
     chunkTextRef.current = "";
@@ -315,8 +447,27 @@ export function useRecorder(options?: { lang?: string }) {
     stoppingRef.current = false;
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chosen = selectedDeviceRef.current;
+      const audioConstraints: MediaTrackConstraints = {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1,
+      };
+      if (chosen) audioConstraints.deviceId = { exact: chosen };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       streamRef.current = stream;
+      const track = stream.getAudioTracks()[0];
+      if (track) {
+        setDeviceLabelText(track.label || "当前麦克风");
+        const settings = track.getSettings();
+        if (settings.deviceId && !selectedDeviceRef.current) {
+          selectedDeviceRef.current = settings.deviceId;
+          setSelectedDeviceId(settings.deviceId);
+        }
+      }
+      void refreshDevices();
+
       const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
       const mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
       mediaRecorder.ondataavailable = (event) => {
@@ -373,9 +524,17 @@ export function useRecorder(options?: { lang?: string }) {
         source.connect(worklet);
         worklet.connect(mute);
         mute.connect(ctx.destination);
-        worklet.port.onmessage = (event: MessageEvent<{ type: string; pcm?: Float32Array }>) => {
-          if (event.data.type !== "chunk" || !event.data.pcm) return;
-          enqueueChunk(encodeWav(event.data.pcm));
+        worklet.port.onmessage = (event: MessageEvent<WorkletChunk>) => {
+          const payload = event.data;
+          if (payload.type !== "chunk" || !payload.pcm) return;
+          const threshold = Math.max(0.012, statsRef.current.noiseFloor * 2.2);
+          const chunkVoicedMs = payload.voicedMs ?? 0;
+          const hasVoice = chunkVoicedMs >= VOICE_CHUNK_MS || (payload.rms ?? 0) >= threshold && (payload.peak ?? 0) >= 0.035;
+          if (!hasVoice) {
+            setSkippedChunks((n) => n + 1);
+            return;
+          }
+          enqueueChunk(encodeWav(payload.pcm));
         };
         workletRef.current = worklet;
       } catch {
@@ -397,14 +556,90 @@ export function useRecorder(options?: { lang?: string }) {
       setError(classified.message);
       cleanupMedia();
     }
-  }, [cleanupMedia, enqueueChunk, finalize, loop, setStatusSafe]);
+  }, [cleanupMedia, enqueueChunk, finalize, loop, refreshDevices, setStatusSafe]);
+
+  const testMicrophone = useCallback(async () => {
+    if (testingMic) return;
+    if (statusRef.current === "recording") return;
+    setTestingMic(true);
+    setMicTest(null);
+    let ctx: AudioContext | null = null;
+    let stream: MediaStream | null = null;
+    try {
+      const chosen = selectedDeviceRef.current;
+      const constraints: MediaStreamConstraints = {
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          ...(chosen ? { deviceId: { exact: chosen } } : {}),
+        },
+      };
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      testStreamRef.current = stream;
+      const track = stream.getAudioTracks()[0];
+      const label = track?.label || "当前麦克风";
+      const Ctx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      ctx = new Ctx();
+      await ctx.resume().catch(() => undefined);
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.fftSize);
+      const deadline = performance.now() + 3000;
+      let peak = 0;
+      let voicedTicks = 0;
+      let ticks = 0;
+      const sample = () => {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (const v of data) {
+          const x = (v - 128) / 128;
+          sum += x * x;
+          peak = Math.max(peak, Math.abs(x));
+        }
+        const rms = Math.sqrt(sum / data.length);
+        if (rms > 0.018) voicedTicks++;
+        ticks++;
+        if (performance.now() < deadline) {
+          window.setTimeout(sample, 100);
+        } else {
+          const ratio = ticks ? voicedTicks / ticks : 0;
+          setMicTest({
+            ok: ratio >= 0.12 && peak >= 0.04,
+            message:
+              ratio >= 0.12 && peak >= 0.04
+                ? "输入正常，已检测到人声。"
+                : "没有明显人声。检查系统输入设备、静音键和权限。",
+            peak,
+            voicedRatio: ratio,
+            label,
+          });
+          stream?.getTracks().forEach((t) => t.stop());
+          void ctx?.close().catch(() => undefined);
+          testStreamRef.current = null;
+          setTestingMic(false);
+        }
+      };
+      sample();
+    } catch (err) {
+      setMicTest({ ok: false, message: classifyMicError(err).message, peak: 0, voicedRatio: 0, label: "" });
+      stream?.getTracks().forEach((t) => t.stop());
+      void ctx?.close().catch(() => undefined);
+      testStreamRef.current = null;
+      setTestingMic(false);
+    }
+  }, [testingMic]);
 
   const stop = useCallback(() => {
     if (statusRef.current !== "recording" && statusRef.current !== "requesting") return;
     stoppingRef.current = true;
     setStatusSafe(nextRecorderStatus(statusRef.current, "stop"));
     setTranscriptState("finalizing");
-    setTranscriptMessage("正在收尾转写，录音已保留…");
+    setTranscriptMessage("正在确认人声并整理转写，录音已保留…");
     elapsedRef.current = Math.max(0, (performance.now() - startedAtRef.current) / 1000);
     setElapsed(elapsedRef.current);
     setVolume(0);
@@ -454,10 +689,14 @@ export function useRecorder(options?: { lang?: string }) {
     setAudioBytes(0);
     setChunkCount(0);
     setChunkPending(0);
+    setSkippedChunks(0);
+    setStats({ ...EMPTY_SPEECH_STATS });
+    statsRef.current = { ...EMPTY_SPEECH_STATS };
     setStatusSafe("idle");
     setError("");
     setAsrProvider("");
     setRetryable(false);
+    setMicTest(null);
     audioBlobRef.current = null;
     setAudioUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -484,6 +723,16 @@ export function useRecorder(options?: { lang?: string }) {
     audioUrl,
     chunkCount,
     chunkPending,
+    skippedChunks,
+    devices,
+    selectedDeviceId,
+    selectDevice,
+    deviceLabel: deviceLabelText,
+    stats,
+    micTest,
+    testingMic,
+    testMicrophone,
+    refreshDevices,
     start,
     stop,
     reset,

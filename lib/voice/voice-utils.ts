@@ -1,5 +1,39 @@
 export type RecorderStatus = "idle" | "requesting" | "recording" | "stopping" | "recorded" | "error";
-export type TranscriptState = "idle" | "connecting" | "listening" | "finalizing" | "done" | "unsupported" | "error";
+export type TranscriptState =
+  | "idle"
+  | "connecting"
+  | "listening"
+  | "finalizing"
+  | "done"
+  | "no-speech"
+  | "unsupported"
+  | "error";
+
+export type SpeechStats = {
+  totalMs: number;
+  voicedMs: number;
+  peak: number;
+  voicedRatio: number;
+  noiseFloor: number;
+};
+
+export type AudioInputDevice = { deviceId: string; label: string };
+
+export type MicTestResult = {
+  ok: boolean;
+  message: string;
+  peak: number;
+  voicedRatio: number;
+  label: string;
+};
+
+export const EMPTY_SPEECH_STATS: SpeechStats = {
+  totalMs: 0,
+  voicedMs: 0,
+  peak: 0,
+  voicedRatio: 0,
+  noiseFloor: 0.008,
+};
 
 export function classifyMicError(err: unknown): { code: string; message: string } {
   const name = err instanceof Error ? err.name : "";
