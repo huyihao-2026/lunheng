@@ -1,7 +1,7 @@
 # 论衡 · 进度与验收状态
 
 > 更新时间：2026-12-08（Asia/Shanghai）  
-> 当前：V7 本地 Agent/Docker 完成；公网部署等待 GitHub/VPS/Coolify 输入。V1–V6 保留为历史阶段。
+> 当前：V8 本地 ASR / 分块转写 / 全页面接入 / 信息简化完成，Docker v8 与 ASR 双服务 healthy。V7 外部部署仍等待 GitHub/VPS/Coolify 输入；V1–V6 保留为历史阶段。
 
 ## 1. 里程碑
 
@@ -23,6 +23,13 @@
 | V7 M5 | Docker v7 build/up、容器内真实 AI | ✅（本地） | `docs/DEPLOYMENT.md` |
 | V7 M6 | 文档、安全扫描、Git（本地完成） | ✅ | `docs/V7_CHANGELOG.md`、`V7_SECURITY.md` |
 | V7 外部部署 | GitHub 新仓库、VPS、Coolify、HTTPS、自动部署 | ⏸ 待输入 | 无 gh/remote、无 VPS/域名 |
+| V8 M0 | 语音失败复现、ASR 架构审计 | ✅ | `docs/V8_AUDIT.md` |
+| V8 M1 | 本地 faster-whisper 服务、模型挂载、ASR API | ✅ | `docs/ASR.md`、`docker-compose.yml` |
+| V8 M2 | AudioWorklet 2.5s 分块、合并、final 校正 | ✅ | `public/worklets/`、`lib/voice/` |
+| V8 M3 | 训练/话题/模拟/跟读统一接入 | ✅ | `features/training/use-recorder.ts` |
+| V8 M4 | 删除演示/重复说明等干扰文案 | ✅ | `docs/V8_CHANGELOG.md` |
+| V8 M5 | 删除 SpeechRecognition 后 20s 录音转写、ASR 回退测试 | ✅ | `shots/v8-acceptance/` |
+| V8 M6 | Docker v8 + asr、文档、截图、Git | ✅ | `docs/V8_CHANGELOG.md` |
 
 ## 2. 关键数字
 
@@ -31,10 +38,11 @@
 - 用户：官方 Demo 1 个；`db:seed:demo` 额外 440 位演示学员
 - 桌面：11 页 ×1440×900
 - 手机：10 页 ×390/360/430，30/30 无横溢、console 0
-- 构建：19/19，`eL78Vy1fjOeMnGZziBd3v`
-- 测试：Vitest 38，Playwright 12
-- Agent：7 个真实入口，DeepSeek `deepseek-flash`；Guardian 全程审查；失败 `mock-fallback`
-- Docker：`lunheng:v7`，镜像 `sha256:45ccc89560aa…`，容器 BUILD_ID `FJkPy8cedf_bebt90TPoT200`，healthy，`/login` 200
+- 构建：19/19，`D-M3SSAvL7FsrGQcXY-8L`
+- 测试：Vitest 44，Playwright 12 条回归 + 2 条 ASR
+- Agent：7 个真实入口，DeepSeek `deepseek-chat`；Guardian 全程审查；失败 `mock-fallback`
+- 语音：faster-whisper-small（本地 CPU）+ 2.5s 分块 + final 校正；无 `window.SpeechRecognition` 的 20s 录音实测通过
+- Docker：`lunheng:v8` + `lunheng-asr`，镜像 `sha256:4b69fbddfc22…`，容器 `NFRk2nLm_AEsH4t3Uyt7d`；双服务 healthy，`/login` 200
 - 外部部署：未执行（无 gh/remote、VPS、域名、Coolify）
 
 ## 3. 手机最终高度（390）

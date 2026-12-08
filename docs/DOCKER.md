@@ -1,7 +1,26 @@
 # Docker 构建与运行记录
 
 > 环境：Windows + Docker Desktop / Docker Engine 29.10.1（Linux 容器）  
-> 当前版本：`lunheng:v7`（最终本地验收；外部 Coolify 部署未执行）
+> 当前版本：`lunheng:v8` + `lunheng-asr`（本地验收；外部 Coolify 部署未执行）
+
+## 0. V8：app + ASR 双服务
+
+```text
+NAME          IMAGE                                  STATUS
+lunheng       lunheng:v8                             Up (healthy)
+lunheng-asr   fedirz/faster-whisper-server:...       Up (healthy)
+```
+
+| 项 | 值 |
+|---|---|
+| app 镜像 | `sha256:4b69fbddfc22cba4eb09cd1d8b58160899adc9ec6325778f9d45ac0ebb70055f` |
+| app BUILD_ID | `NFRk2nLm_AEsH4t3Uyt7d` |
+| ASR | faster-whisper-small，CPU，约 484MB，`/models` 只读挂载 |
+| 构建 | app 49.5s；ASR 使用官方镜像 |
+| 实测 | 删除 SpeechRecognition 后 20s 录音转写 30.8s，报告提交成功 |
+
+模型不进入 app 镜像，下载方式见 [ASR.md](ASR.md)。`docker compose up -d` 会同时启动 app 与 asr；asr 首次加载约 5s。
+
 
 ## 1. 镜像结构
 

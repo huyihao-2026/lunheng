@@ -38,6 +38,21 @@ pnpm dev
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
+## 一点〇、V8：本地 ASR 接管录音，不再依赖浏览器语音识别
+
+V8 把语音从「浏览器能给就用」改成「服务端一定接得住」，同时删掉了一批干扰信息：
+
+1. **本地 ASR**：`docker compose` 增加 `asr` 服务（faster-whisper-small CPU），应用服务端转写；无 Key、无 `SpeechRecognition` 也能用。
+2. **分块转写**：AudioWorklet 采集 16k 单声道，2.5 秒一块、0.2 秒重叠，边录边出字；停止后用整段音频校正。
+3. **全页面统一**：训练、随机话题、模拟面试、英语跟读都走同一套录音/转写状态机；失败保留录音，可重试或改文字。
+4. **信息简化**：删除训练/模拟/知识库/词汇等页面上的演示模式、两套练法、SM-2 长说明、日期行等干扰文案。
+5. **可验证**：Vitest 44 项、回归 Playwright 12 项、ASR Playwright 2 项；`next build` 19/19。删除 `window.SpeechRecognition` 后，Chrome 录音 20 秒仍完成 74 字转写并提交报告。
+6. **Docker**：`lunheng:v8` + `lunheng-asr` 双服务 healthy；镜像 manifest `4b69fbddfc22…`，容器 BUILD_ID `NFRk2nLm_AEsH4t3Uyt7d`。
+
+> 模型约 484MB，首次部署按 [ASR.md](docs/ASR.md) 下载；真实手机麦克风需 HTTPS。
+
+详见 [V8_AUDIT.md](docs/V8_AUDIT.md)、[ASR.md](docs/ASR.md)、[V8_CHANGELOG.md](docs/V8_CHANGELOG.md)。
+
 ## 一点一、V7：7 个 Agent 接上 DeepSeek，部署链路待外部输入
 
 V7 把原有 Agent 骨架接成真实调用，同时保证没有 Key 也能完整演示：
@@ -151,7 +166,7 @@ pnpm build          # prisma generate + next build
 pnpm start          # 生产启动（需先 build）
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # next lint
-pnpm test           # Vitest 单元测试（38 项）
+pnpm test           # Vitest 单元测试（44 项）
 pnpm test:e2e       # Playwright 端到端（12 条，生产模式）
 pnpm db:seed        # 官方内容 + Demo 账号
 pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
@@ -170,13 +185,13 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-V7 已在 Docker Engine 29.10.1 上真实 `build` / `up`：镜像 `lunheng:v7`（ID `45ccc89560aa`）healthy，容器内 `prisma db push` + 空库播种 360 概念，登录页 HTTP 200，容器内 DeepSeek 与 7 Agent 真实调用正常。完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
+V8 已在 Docker Engine 29.10.1 上真实 `build` / `up`：`lunheng:v8`（manifest `4b69fbddfc22…`）与 `lunheng-asr`（faster-whisper-small CPU）均 healthy，登录页 HTTP 200，删除 `window.SpeechRecognition` 后 20 秒录音转写与报告提交通过。模型文件不进入镜像，按 [ASR.md](docs/ASR.md) 挂载；完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
 ## 五、测试与验收
 
 - 单元测试：`tests/unit/*.test.ts`，覆盖确定性评测、RAG 切块、SM-2、跟读评分、表单校验。
 - E2E：`tests/e2e/*.spec.ts`，演示账号登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料、未登录拦截，以及新用户空态、主题持久化、390/360 无横向滚动、资料/设置保存与错误页。
-- 当前结果：`38 passed` / `12 passed`。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
+- 当前结果：`44 passed` / `12 passed`（回归）+ `2 passed`（ASR）。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
 
 ## 六、目录
 
@@ -221,6 +236,9 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [V7_AUDIT.md](docs/V7_AUDIT.md) — V7 Agent/密钥/部署审计与真实调用结果
 - [V7_CHANGELOG.md](docs/V7_CHANGELOG.md) — V7 M0–M6 改动与 Docker v7
 - [V7_SECURITY.md](docs/V7_SECURITY.md) — 密钥存放、扫描结果与轮换流程
+- [V8_AUDIT.md](docs/V8_AUDIT.md) — V8 语音失败复现、ASR/分块/文案审计
+- [ASR.md](docs/ASR.md) — 本地 faster-whisper 架构、API、分块与部署
+- [V8_CHANGELOG.md](docs/V8_CHANGELOG.md) — V8 M1–M6 改动、测试与 Docker v8
 - [DEPLOYMENT.md](docs/DEPLOYMENT.md) — 本机 Docker、GitHub、VPS、Coolify、HTTPS 与回滚
 - [VOICE.md](docs/VOICE.md) — 录音状态机、转写降级与 ASR 接口
 - [THEME.md](docs/THEME.md) — 10 主题、token、面板与自定义底图
