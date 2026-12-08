@@ -77,10 +77,6 @@ export default async function ConceptTrainingPage({
         initialNote={session.notes[0]?.contentMd ?? ""}
         initialStudySec={session.studySec}
         demoMode={process.env.AI_MOCK !== "0"}
-        serverAsrEnabled={
-          process.env.ASR_PROVIDER === "mock" ||
-          (process.env.ASR_PROVIDER === "whisper" && Boolean(process.env.WHISPER_API_KEY))
-        }
       />
     );
   }
@@ -157,7 +153,7 @@ export default async function ConceptTrainingPage({
           </div>
           <div className="flex items-start gap-2 text-[16px] leading-5 text-muted">
             <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            概念卡为人工编校内容，不调用模型生成；演示模式无 Key 也可完整运行。
+            概念卡为人工编校内容，不调用模型生成。
             <ArrowRight className="mt-0.5 h-3 w-3 shrink-0" />
           </div>
         </aside>

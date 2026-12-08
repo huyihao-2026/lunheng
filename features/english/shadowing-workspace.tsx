@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Headphones, Mic, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -54,7 +54,7 @@ export function ShadowingWorkspace({
   total: number;
   index: number;
 }) {
-  const recorder = useRecorder({ lang: "en-US" });
+  const recorder = useRecorder({ lang: "en" });
   const [result, setResult] = useState<ShadowResult | null>(null);
   const startedAtRef = useRef(0);
   const [manual, setManual] = useState("");
@@ -66,6 +66,8 @@ export function ShadowingWorkspace({
     provider: "mock" | "openai" | "mock-fallback";
   } | null>(null);
   const [tutorLoading, setTutorLoading] = useState(false);
+  const [scoring, setScoring] = useState(false);
+  const pendingDurationRef = useRef(0);
 
   const phonemes = result?.phonemes ?? sentence.phonemes;
   const nextIndex = sentence.id >= total ? 1 : sentence.id + 1;
@@ -101,12 +103,23 @@ export function ShadowingWorkspace({
 
   function finish() {
     const duration = Math.max(1, (Date.now() - startedAtRef.current) / 1000);
-    const transcript = recorder.transcript;
+    pendingDurationRef.current = duration;
+    setScoring(true);
     recorder.stop();
+  }
+
+  useEffect(() => {
+    if (!pendingDurationRef.current) return;
+    if (recorder.status !== "recorded") return;
+    if (recorder.transcriptState !== "done" && recorder.transcriptState !== "error") return;
+    const duration = pendingDurationRef.current;
+    pendingDurationRef.current = 0;
+    setScoring(false);
+    const transcript = recorder.transcript.trim();
     const next = scoreShadowing(sentence, transcript, duration);
     setResult(next);
-    void loadTutor(next, transcript);
-  }
+    if (transcript.length > 0) void loadTutor(next, transcript);
+  }, [recorder.status, recorder.transcriptState, recorder.transcript, sentence]);
 
   function scoreManual() {
     const words = manual.trim().split(/\s+/).filter(Boolean).length;
@@ -201,7 +214,7 @@ export function ShadowingWorkspace({
               </Button>
               <Button type="button" className="h-9 gap-2 bg-accent text-white hover:bg-accent-deep" onClick={recorder.status === "recording" ? finish : begin}>
                 {recorder.status === "recording" ? <Pause className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                {recorder.status === "recording" ? "结束并评分" : "跟读这一句"}
+                {scoring ? "正在整理…" : recorder.status === "recording" ? "结束并评分" : "跟读这一句"}
               </Button>
               <button
                 type="button"
@@ -224,7 +237,7 @@ export function ShadowingWorkspace({
                   value={manual}
                   onChange={(e) => setManual(e.target.value)}
                   rows={2}
-                  placeholder="输入你刚才读出的英文，系统按词重合与时长给出演示评分。"
+                  placeholder="输入你刚才读出的英文，系统按词重合与时长评分。"
                   className="w-full resize-none bg-transparent text-[16px] leading-5 text-ink outline-none placeholder:text-muted"
                 />
                 <div className="mt-2 flex justify-end">

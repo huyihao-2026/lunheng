@@ -381,8 +381,28 @@ export function SimulationRoom({
                   className="input-base min-h-[48px] w-full resize-none py-2.5 text-[16px] leading-6"
                 />
                 <div className="mt-1 flex items-center justify-between text-[16px] text-muted-2">
-                  <span>{recorder.error || (inputMode === "voice" ? "录音只用于转写，不保存音频" : "Ctrl/⌘ + Enter 发送")}</span>
+                  <span>
+                    {recorder.error ||
+                      (inputMode === "voice"
+                        ? recorder.transcriptState === "finalizing"
+                          ? "正在整理文字…"
+                          : recorder.transcriptState === "listening"
+                            ? recorder.chunkCount > 0
+                              ? `正在听写 · 第 ${recorder.chunkCount} 段`
+                              : "正在听写…"
+                            : "录音只用于转写，不保存音频"
+                        : "Ctrl/⌘ + Enter 发送")}
+                  </span>
                   <span className="flex items-center gap-2">
+                    {recorder.retryable ? (
+                      <button
+                        type="button"
+                        onClick={recorder.retryTranscription}
+                        className="text-[16px] text-accent-deep underline underline-offset-4"
+                      >
+                        重试转写
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setHintVisible((v) => !v)}

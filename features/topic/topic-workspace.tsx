@@ -242,8 +242,19 @@ export function TopicWorkspace({
               placeholder="开始陈述后，你的话会出现在这里；识别不准可以直接改。"
               className="input-base mt-3 min-h-[150px] w-full resize-y bg-white/45 leading-7"
             />
+            {recorder.inputMode === "voice" && (recorder.transcriptState === "connecting" || recorder.transcriptState === "listening" || recorder.transcriptState === "finalizing" || recorder.transcriptMessage) ? (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-[16px] text-muted" role="status" aria-live="polite">
+                <span>{recorder.transcriptMessage || "正在连接转写…"}</span>
+                {recorder.chunkCount > 0 ? <span>· 已收到 {recorder.chunkCount} 段</span> : null}
+                {recorder.retryable ? (
+                  <button type="button" onClick={recorder.retryTranscription} className="inline-flex items-center gap-1 text-accent-deep underline underline-offset-4">
+                    <RefreshCw className="h-3.5 w-3.5" /> 重试转写
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
             {error ? <p className="mt-2 text-[16px] text-danger">{error}</p> : null}
-            {recorder.error ? <p className="mt-2 text-[16px] text-muted">{recorder.error}</p> : null}
+            {recorder.error ? <p className="mt-2 text-[16px] text-danger" role="alert">{recorder.error}</p> : null}
           </section>
         </div>
 

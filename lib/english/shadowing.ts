@@ -35,7 +35,7 @@ function lcsLength(a: string[], b: string[]) {
   return dp[b.length] ?? 0;
 }
 
-/** 演示评分：基于转写词重合与时长，不做真实声学打分。 */
+/** 练习评分：基于转写词重合与时长，不做真实声学打分。 */
 export function scoreShadowing(sentence: ShadowSentence, transcript: string, durationSec: number): ShadowResult {
   const target = normalizeWords(sentence.text);
   const spoken = normalizeWords(transcript);
@@ -64,7 +64,7 @@ export function scoreShadowing(sentence: ShadowSentence, transcript: string, dur
     totalWords: target.length,
     phonemes,
     note: hasInput
-      ? "演示评分基于浏览器转写文本与录音时长，不是声学发音评分；换设备或改转写都会改变分数。"
+      ? "评分基于转写文本与录音时长，不是声学发音评分；换设备或改转写都会改变分数。"
       : "还没有识别到朗读内容。可以重录，或手动输入你读的句子。",
   };
 }

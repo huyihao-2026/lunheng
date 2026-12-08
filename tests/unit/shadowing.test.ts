@@ -12,7 +12,7 @@ describe("跟读演示评分", () => {
     expect(result.accuracy).toBeGreaterThan(90);
     expect(result.overall).toBeGreaterThan(80);
     expect(result.matchedWords).toBe(result.totalWords);
-    expect(result.note).toContain("演示评分");
+    expect(result.note).toContain("评分基于转写");
   });
 
   it("完全无关的转写得分低", () => {

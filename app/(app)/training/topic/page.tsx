@@ -55,8 +55,7 @@ export default async function TopicPage({
 
     return (
       <div>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="label-caps">TRAINING / 训练</div>
+        <div className="mb-4 flex justify-end">
           <TrainingTabs active="topic" />
         </div>
         <TopicWorkspace

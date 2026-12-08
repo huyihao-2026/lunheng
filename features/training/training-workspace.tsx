@@ -30,7 +30,6 @@ type Props = {
   initialNote: string;
   initialStudySec: number;
   demoMode: boolean;
-  serverAsrEnabled: boolean;
   coachTip?: {
     brief: string;
     example: string;
@@ -47,7 +46,7 @@ function fmt(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, serverAsrEnabled, coachTip }: Props) {
+export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, coachTip }: Props) {
   const content = concept.content;
   const [step, setStep] = useState<"read" | "record">("read");
   const [note, setNote] = useState(initialNote);
@@ -58,7 +57,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   const [textTranscript, setTextTranscript] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, startSubmit] = useTransition();
-  const recorder = useRecorder({ serverAsrEnabled });
+  const recorder = useRecorder();
 
   const noteRef = useRef(note);
   const activeRef = useRef(activeSec);
@@ -185,7 +184,6 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 <span className="rounded-pill border border-line bg-white/45 px-3 py-1 text-[16px] text-ink-soft">
                   精讲 15 分钟
                 </span>
-                {demoMode ? <span className="ml-auto text-[16px] uppercase tracking-[0.16em] text-muted">演示模式 · 本地内容</span> : null}
               </div>
 
               <p className="mt-6 text-pretty font-serif text-[19px] leading-[1.9] text-ink md:text-[20px]">
@@ -448,15 +446,15 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                           {recorder.transcriptState === "connecting"
                             ? "正在连接转写…"
                             : recorder.transcriptState === "listening"
-                              ? "正在听写"
+                              ? recorder.chunkCount > 0
+                                ? `正在听写 · 第 ${recorder.chunkCount} 段`
+                                : "正在听写"
                               : recorder.transcriptState === "finalizing"
                                 ? "正在整理文字…"
                                 : recorder.transcriptState === "done"
-                                  ? recorder.asrProvider
-                                    ? "服务端已转写"
-                                    : "转写完成"
+                                  ? "转写完成"
                                   : recorder.transcriptState === "unsupported"
-                                    ? "停止后自动转写"
+                                    ? "转写未完成"
                                     : recorder.transcriptState === "error"
                                       ? "转写待重试"
                                       : "等待开始"}
@@ -553,7 +551,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
             <div className="card bg-white/35 p-5">
               <div className="flex items-center gap-2 text-[16px] text-muted">
                 <Sparkles className="h-3.5 w-3.5 text-accent" />
-                {demoMode ? "演示模式：确定性 mock 评测，可复现" : "真实模型评测"}
+                {demoMode ? "规则评测 · 本地运行" : "真实模型评测"}
               </div>
               <p className="mt-2 text-[16px] leading-5 text-muted">
                 同一个转写文本会得到同样的分数，方便对照训练前后的变化。

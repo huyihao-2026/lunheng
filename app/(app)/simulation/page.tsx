@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Clock3, MessageSquareText, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { scenarioFromRow } from "@/lib/simulation/engine";
@@ -31,13 +31,9 @@ export default async function SimulationSetupPage() {
     <div className="pb-16 pt-2">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label-caps text-muted">SIMULATION / 面试模拟</p>
-          <h1 className="mt-3 font-serif text-[32px] leading-[1.15] tracking-tight md:text-[52px]">
+          <h1 className="font-serif text-[32px] leading-[1.15] tracking-tight md:text-[52px]">
             把面试，提前经历一遍。
           </h1>
-          <p className="mt-3 max-w-2xl text-[16px] leading-7 text-muted">
-            不是题库，是追问。面试官会根据你刚才的话继续问，直到你的理由站不住，或者真的站住。
-          </p>
         </div>
         <div className="flex items-center gap-2 text-[16px] text-muted">
           <span className="rounded-pill border border-line bg-white/55 px-3 py-1.5">15 分钟 · 6–8 轮</span>
@@ -142,15 +138,6 @@ export default async function SimulationSetupPage() {
                 还没有模拟记录。第一次先选「标准面」，把结构说完整，再挑战压力面。
               </p>
             )}
-          </Card>
-
-          <Card className="hidden p-5 md:block">
-            <p className="label-caps text-muted">DEMO MODE / 演示模式</p>
-            <div className="mt-3 space-y-2 text-[16px] leading-5 text-muted">
-              <p className="flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-accent" /> 无 Key 时由确定性规则生成追问，可复现、可审计。</p>
-              <p className="flex items-center gap-2"><MessageSquareText className="h-3.5 w-3.5 text-sage" /> 有 Key 时由服务端模型生成，密钥不进入浏览器。</p>
-              <p className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5 text-muted" /> 单场建议 15 分钟，最少 3 轮才会生成有效报告。</p>
-            </div>
           </Card>
         </aside>
       </div>
