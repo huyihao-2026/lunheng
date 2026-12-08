@@ -14,8 +14,14 @@ coverage
 
 # 大体积素材与文档：不参与构建
 主题背景图
+asr-models
 DeepSeek_Harness_搭建提示词.md
 DeepSeek_Harness_V2_改造提示词.md
 DeepSeek_Harness_V3_改造提示词.md
+DeepSeek_Harness_V4_改造提示词.md
+DeepSeek_Harness_V5_改造提示词.md
+DeepSeek_Harness_V6_修复提示词.md
+DeepSeek_Harness_V7_Agent_Deploy_提示词.md
+DeepSeek_Harness_V8_语音与信息简化_提示词.md
 refs
 docs

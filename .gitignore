@@ -32,6 +32,8 @@ shots/*
 
 # tools / os
 .tools/
+# local ASR model weights (large, downloaded on demand)
+asr-models/
 .DS_Store
 Thumbs.db
 *.log

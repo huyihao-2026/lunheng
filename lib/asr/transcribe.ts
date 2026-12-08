@@ -1,0 +1,125 @@
+import { z } from "zod";
+import { asrHealthUrl, getAsrConfig } from "./config";
+
+export type AsrErrorCode =
+  | "ASR_NOT_CONFIGURED"
+  | "ASR_TIMEOUT"
+  | "ASR_FAILED"
+  | "AUDIO_TOO_LARGE"
+  | "AUDIO_TYPE"
+  | "NO_AUDIO"
+  | "RATE_LIMITED";
+
+export class AsrError extends Error {
+  code: AsrErrorCode;
+  status: number;
+
+  constructor(code: AsrErrorCode, message: string, status = 502) {
+    super(message);
+    this.name = "AsrError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+const responseSchema = z.object({ text: z.string() });
+
+export async function transcribeAudio(
+  file: File,
+  options: { timeoutMs?: number; language?: string } = {},
+): Promise<{ text: string; provider: "whisper" | "mock"; durationMs: number }> {
+  const config = getAsrConfig();
+  const started = Date.now();
+
+  if (config.provider === "browser") {
+    throw new AsrError("ASR_NOT_CONFIGURED", "服务端 ASR 未配置。", 501);
+  }
+
+  if (config.provider === "mock") {
+    if (process.env.NODE_ENV === "production" && process.env.DEMO_MODE !== "1") {
+      throw new AsrError("ASR_NOT_CONFIGURED", "演示转写只在本地或 demo 模式可用。", 501);
+    }
+    return { text: "", provider: "mock", durationMs: 0 };
+  }
+
+  if (!config.apiKey) {
+    throw new AsrError("ASR_NOT_CONFIGURED", "缺少 WHISPER_API_KEY。", 501);
+  }
+
+  const outbound = new FormData();
+  outbound.append("file", file, file.name || "recording.webm");
+  outbound.append("model", config.model);
+  outbound.append("language", options.language ?? "zh");
+  outbound.append("response_format", "json");
+
+  try {
+    const response = await fetch(`${config.baseUrl}/audio/transcriptions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+      body: outbound,
+      signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+    });
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 300);
+      throw new AsrError("ASR_FAILED", `转写服务返回 ${response.status}：${detail}`, 502);
+    }
+    const data = (await response.json()) as unknown;
+    const parsed = responseSchema.safeParse(data);
+    if (!parsed.success) {
+      throw new AsrError("ASR_FAILED", "转写服务返回格式异常。", 502);
+    }
+    return { text: parsed.data.text.trim(), provider: "whisper", durationMs: Date.now() - started };
+  } catch (error) {
+    if (error instanceof AsrError) throw error;
+    const name = error instanceof Error ? error.name : "";
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new AsrError("ASR_TIMEOUT", "转写超时，录音仍保留，可以重试。", 504);
+    }
+    throw new AsrError("ASR_FAILED", "转写服务暂时不可用，录音仍保留，可以重试。", 502);
+  }
+}
+
+export async function checkAsrHealth(): Promise<{
+  provider: string;
+  model: string;
+  ok: boolean;
+  latencyMs: number;
+}> {
+  const config = getAsrConfig();
+  if (!config.configured || config.provider !== "whisper") {
+    return { provider: config.provider, model: config.model, ok: false, latencyMs: 0 };
+  }
+  const url = asrHealthUrl(config.baseUrl);
+  if (!url) return { provider: config.provider, model: config.model, ok: false, latencyMs: 0 };
+  const started = Date.now();
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(2_500) });
+    return {
+      provider: config.provider,
+      model: config.model,
+      ok: response.ok,
+      latencyMs: Date.now() - started,
+    };
+  } catch {
+    return { provider: config.provider, model: config.model, ok: false, latencyMs: Date.now() - started };
+  }
+}
+
+const buckets = new Map<string, number[]>();
+
+export function takeRateLimit(userId: string, limit = 30, windowMs = 60_000) {
+  const now = Date.now();
+  const recent = (buckets.get(userId) ?? []).filter((stamp) => now - stamp < windowMs);
+  if (recent.length >= limit) {
+    buckets.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  buckets.set(userId, recent);
+  if (buckets.size > 5000) {
+    for (const [key, stamps] of buckets) {
+      if (!stamps.some((stamp) => now - stamp < windowMs)) buckets.delete(key);
+    }
+  }
+  return true;
+}

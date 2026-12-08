@@ -1,11 +1,38 @@
 name: lunheng
 
 services:
+  asr:
+    image: fedirz/faster-whisper-server:latest-cpu
+    container_name: lunheng-asr
+    init: true
+    ports:
+      - "8000:8000"
+    environment:
+      WHISPER__MODEL: "/models"
+      WHISPER__INFERENCE_DEVICE: "cpu"
+      WHISPER__COMPUTE_TYPE: "int8"
+    volumes:
+      # 本地模型目录（不进 Git、不进镜像）。服务器先运行 scripts/download-asr-model.sh。
+      - ./asr-models/faster-whisper-small:/models:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 20s
+      timeout: 5s
+      start_period: 180s
+      retries: 10
+    restart: unless-stopped
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v7
+    image: lunheng:v8
     container_name: lunheng
     init: true
     ports:
@@ -23,9 +50,16 @@ services:
       NODE_ENV: "production"
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
+      ASR_PROVIDER: "whisper"
+      WHISPER_BASE_URL: "http://asr:8000/v1"
+      WHISPER_API_KEY: "local"
+      WHISPER_MODEL: "whisper-1"
     volumes:
       # SQLite 落在命名卷里：docker compose down 保留数据，只有 down -v 才删除。
       - lunheng-data:/app/data
+    depends_on:
+      asr:
+        condition: service_healthy
     healthcheck:
       test:
         [
