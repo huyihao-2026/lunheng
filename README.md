@@ -38,7 +38,23 @@ pnpm dev
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
 
-## 一点〇、V8：本地 ASR 接管录音，不再依赖浏览器语音识别
+## 一点〇、V9：先证明麦克风收到人声，再相信转写
+
+V9 修的是“静音也会转出一句情话”的幻觉链路：
+
+1. **真实复现**：11 秒静音直接送 faster-whisper，返回 13 次「我只想要你和我一起去」；旧客户端会把它当“转写完成”写入 textarea。
+2. **麦克风自检**：设备枚举/选择、track.label、3 秒试音，录音关闭浏览器降噪/自动增益；界面显示已录时长、人声时长、输入峰值、已跳过静音段数。
+3. **VAD 门控**：AudioWorklet 每 2.5 秒给 rms/peak/voicedMs，按自适应噪声底决定是否上传；final 人声不足直接判 `no-speech`，不请求 ASR。
+4. **幻觉拦截**：服务端 `vad_filter=true`、`condition_on_previous_text=false`、`no_speech_threshold=0.6`；`guardTranscript` 拦截已知幻听句/重复句，合并文本去重。
+5. **UI 真实性**：静音后显示“没有检测到人声”，0 字、提交禁用，可重新录/改文字/检查麦克风；不再出现“转写完成”。
+6. **可验证**：Vitest 49 项；ASR Playwright 3 项（20s 正常、11s 静音、ASR 503 回退）；`next build` 19/19，BUILD_ID `ICE9IdxN9kQpRCLwC73vN`。
+7. **Docker**：`lunheng:v9` + `lunheng-asr` 双服务 healthy；镜像 `c731b5f038b9`，容器 BUILD_ID `2DcInf5Xc8MpJewZqfIcQ`。
+
+> 静音验收：删除 `window.SpeechRecognition`，Chrome 录 11 秒静音，0 字、无幻听、无“转写完成”；正常 20 秒语音仍可转写并提交。
+
+详见 [V9_ASR_AUDIT.md](docs/V9_ASR_AUDIT.md)、[V9_CHANGELOG.md](docs/V9_CHANGELOG.md)、[ASR.md](docs/ASR.md)。
+
+## 一点一、V8：本地 ASR 接管录音，不再依赖浏览器语音识别
 
 V8 把语音从「浏览器能给就用」改成「服务端一定接得住」，同时删掉了一批干扰信息：
 
@@ -53,7 +69,7 @@ V8 把语音从「浏览器能给就用」改成「服务端一定接得住」�
 
 详见 [V8_AUDIT.md](docs/V8_AUDIT.md)、[ASR.md](docs/ASR.md)、[V8_CHANGELOG.md](docs/V8_CHANGELOG.md)。
 
-## 一点一、V7：7 个 Agent 接上 DeepSeek，部署链路待外部输入
+## 一点二、V7：7 个 Agent 接上 DeepSeek，部署链路待外部输入
 
 V7 把原有 Agent 骨架接成真实调用，同时保证没有 Key 也能完整演示：
 
@@ -67,7 +83,7 @@ V7 把原有 Agent 骨架接成真实调用，同时保证没有 Key 也能完�
 
 详见 [V7_AUDIT.md](docs/V7_AUDIT.md)、[V7_CHANGELOG.md](docs/V7_CHANGELOG.md)、[V7_SECURITY.md](docs/V7_SECURITY.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
-## 一点二、V6：保存不转圈、设置不白屏、手机首屏能开始
+## 一点三、V6：保存不转圈、设置不白屏、手机首屏能开始
 
 V6 只修真实故障与手机首屏，不改语音、Agent、RAG 与训练评测：
 
@@ -79,7 +95,7 @@ V6 只修真实故障与手机首屏，不改语音、Agent、RAG 与训练评�
 
 详见 [V6_AUDIT.md](docs/V6_AUDIT.md)、[V6_CHANGELOG.md](docs/V6_CHANGELOG.md)、[UI_V6.md](docs/UI_V6.md)。
 
-## 一点三、V5：今日更聚焦，手机真的能用
+## 一点四、V5：今日更聚焦，手机真的能用
 
 V5 只做体验收敛，不动语音、Agent、RAG 和训练评测：
 
@@ -90,7 +106,7 @@ V5 只做体验收敛，不动语音、Agent、RAG 和训练评测：
 
 详见 [V5_AUDIT.md](docs/V5_AUDIT.md)、[V5_CHANGELOG.md](docs/V5_CHANGELOG.md)、[UI_V5.md](docs/UI_V5.md)。
 
-## 一点四、V4：可听、可读、可部署
+## 一点五、V4：可听、可读、可部署
 
 V4 只修真实问题，不重写项目：
 
@@ -103,7 +119,7 @@ V4 只修真实问题，不重写项目：
 
 详见 [V4_AUDIT.md](docs/V4_AUDIT.md)、[V4_CHANGELOG.md](docs/V4_CHANGELOG.md)、[VOICE.md](docs/VOICE.md)、[THEME.md](docs/THEME.md)、[CONCEPTS.md](docs/CONCEPTS.md)、[DOCKER.md](docs/DOCKER.md)。
 
-## 一点五、V3：纯白、字号与可直接体验的演示
+## 一点六、V3：纯白、字号与可直接体验的演示
 
 V3 在 V2 基础上做十项改造（全部为增量，未重写路由、数据模型与训练闭环）：
 
@@ -120,7 +136,7 @@ V3 在 V2 基础上做十项改造（全部为增量，未重写路由、数据�
 
 详见 [V3_CHANGELOG.md](docs/V3_CHANGELOG.md)、[UI_V3.md](docs/UI_V3.md)、[DOCKER.md](docs/DOCKER.md)。
 
-## 一点六、V2 回顾：玻璃层与真实空态
+## 一点七、V2 回顾：玻璃层与真实空态
 
 V2 在不重写功能的前提下完成五件事（默认主题在 V3 已改为纯白，下面是 V2 当时的形态）：
 
@@ -166,7 +182,7 @@ pnpm build          # prisma generate + next build
 pnpm start          # 生产启动（需先 build）
 pnpm typecheck      # tsc --noEmit
 pnpm lint           # next lint
-pnpm test           # Vitest 单元测试（44 项）
+pnpm test           # Vitest 单元测试（49 项）
 pnpm test:e2e       # Playwright 端到端（12 条，生产模式）
 pnpm db:seed        # 官方内容 + Demo 账号
 pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
@@ -185,13 +201,13 @@ docker compose ps             # 等待 healthy
 
 访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
 
-V8 已在 Docker Engine 29.10.1 上真实 `build` / `up`：`lunheng:v8`（manifest `25fcacf2cc3e…`）与 `lunheng-asr`（faster-whisper-small CPU）均 healthy，登录页 HTTP 200，删除 `window.SpeechRecognition` 后 20 秒录音转写与报告提交通过。模型文件不进入镜像，按 [ASR.md](docs/ASR.md) 挂载；完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
+V9 已在 Docker Engine 29.10.1 上真实 `build` / `up`：`lunheng:v9`（manifest `c731b5f038b9…`）与 `lunheng-asr`（faster-whisper-small CPU）均 healthy，登录页 HTTP 200；删除 `window.SpeechRecognition` 后 11 秒静音不产生文本、20 秒正常语音仍可转写并提交。模型文件不进入镜像，按 [ASR.md](docs/ASR.md) 挂载；完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 
 ## 五、测试与验收
 
 - 单元测试：`tests/unit/*.test.ts`，覆盖确定性评测、RAG 切块、SM-2、跟读评分、表单校验。
 - E2E：`tests/e2e/*.spec.ts`，演示账号登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料、未登录拦截，以及新用户空态、主题持久化、390/360 无横向滚动、资料/设置保存与错误页。
-- 当前结果：`44 passed` / `12 passed`（回归）+ `2 passed`（ASR）。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
+- 当前结果：`49 passed` / `12 passed`（回归）+ `3 passed`（ASR：正常、静音、503 回退）。样式截图在 `shots/`，逐页比对记录见 [UI_REFERENCE.md](docs/UI_REFERENCE.md)。
 
 ## 六、目录
 
@@ -237,6 +253,8 @@ public/themes/       6 张主题底图（JPG + WebP + 缩略图）
 - [V7_CHANGELOG.md](docs/V7_CHANGELOG.md) — V7 M0–M6 改动与 Docker v7
 - [V7_SECURITY.md](docs/V7_SECURITY.md) — 密钥存放、扫描结果与轮换流程
 - [V8_AUDIT.md](docs/V8_AUDIT.md) — V8 语音失败复现、ASR/分块/文案审计
+- [V9_ASR_AUDIT.md](docs/V9_ASR_AUDIT.md) — V9 静音幻听复现、麦克风/VAD/门控/拦截审计
+- [V9_CHANGELOG.md](docs/V9_CHANGELOG.md) — V9 M0–M4 改动、49 单测、3 条 ASR E2E 与 Docker v9
 - [ASR.md](docs/ASR.md) — 本地 faster-whisper 架构、API、分块与部署
 - [V8_CHANGELOG.md](docs/V8_CHANGELOG.md) — V8 M1–M6 改动、测试与 Docker v8
 - [DEPLOYMENT.md](docs/DEPLOYMENT.md) — 本机 Docker、GitHub、VPS、Coolify、HTTPS 与回滚

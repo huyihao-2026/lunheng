@@ -1,23 +1,23 @@
 # Docker 构建与运行记录
 
 > 环境：Windows + Docker Desktop / Docker Engine 29.10.1（Linux 容器）  
-> 当前版本：`lunheng:v8` + `lunheng-asr`（本地验收；外部 Coolify 部署未执行）
+> 当前版本：`lunheng:v9` + `lunheng-asr`（本地验收；外部 Coolify 部署未执行）
 
-## 0. V8：app + ASR 双服务
+## 0. V9：app + ASR 双服务，静音可拦截
 
 ```text
 NAME          IMAGE                                  STATUS
-lunheng       lunheng:v8                             Up (healthy)
+lunheng       lunheng:v9                             Up (healthy)
 lunheng-asr   fedirz/faster-whisper-server:...       Up (healthy)
 ```
 
 | 项 | 值 |
 |---|---|
-| app 镜像 | `sha256:25fcacf2cc3e7630691f8cb503f31ea0346757fd88bd2611db96755428401146` |
-| app BUILD_ID | `NFRk2nLm_AEsH4t3Uyt7d` |
+| app 镜像 | `sha256:c731b5f038b960d0c309136395640b0d6b8d4ef884991853fd3922990567adbb` |
+| app BUILD_ID | `2DcInf5Xc8MpJewZqfIcQ` |
 | ASR | faster-whisper-small，CPU，约 484MB，`/models` 只读挂载 |
-| 构建 | app 49.5s；ASR 使用官方镜像 |
-| 实测 | 删除 SpeechRecognition 后 20s 录音转写 30.8s，报告提交成功 |
+| 构建 | app 46.4s；ASR 使用官方镜像 |
+| 实测 | 11s 静音 0 字/无幻听；20s 正常语音转写并提交 |
 
 模型不进入 app 镜像，下载方式见 [ASR.md](ASR.md)。`docker compose up -d` 会同时启动 app 与 asr；asr 首次加载约 5s。
 
@@ -90,6 +90,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Port 3002
 | V4 | `lunheng:v4` | build 49.2s、healthy、360 播种、restart 数据保留 |
 | V5 | `lunheng:v5` | build 44.9s、healthy、login 200 |
 | V6 | `lunheng:v6` | build 44.9s、healthy、login 200、E2E 12/12 |
+| V7 | `lunheng:v7` | 7 Agent、healthy、login 200 |
+| V8 | `lunheng:v8` | 本地 ASR + 分块，20s 转写 |
+| V9 | `lunheng:v9` | VAD/静音门控/幻听拦截，静音 0 字，healthy |
 | V7 | `lunheng:v7` | `sha256:45ccc89560aa…`、容器 BUILD_ID `FJkPy8…`、healthy、login 200、容器内 DeepSeek/7 Agent 可用 |
 
 ## 7. 已知边界

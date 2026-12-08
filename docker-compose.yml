@@ -12,7 +12,6 @@ services:
       WHISPER__INFERENCE_DEVICE: "cpu"
       WHISPER__COMPUTE_TYPE: "int8"
     volumes:
-      # 本地模型目录（不进 Git、不进镜像）。服务器先运行 scripts/download-asr-model.sh。
       - ./asr-models/faster-whisper-small:/models:ro
     healthcheck:
       test:
@@ -32,7 +31,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v8
+    image: lunheng:v9
     container_name: lunheng
     init: true
     ports:
@@ -40,8 +39,6 @@ services:
     env_file:
       - path: .env
         required: false
-      # 本机密钥只写 .env.local；不要提交，也不要打进镜像。
-      # 服务器上没有这个文件时跳过，由 Coolify Secret / 环境变量提供 AI_API_KEY。
       - path: .env.local
         required: false
     environment:
@@ -55,7 +52,6 @@ services:
       WHISPER_API_KEY: "local"
       WHISPER_MODEL: "whisper-1"
     volumes:
-      # SQLite 落在命名卷里：docker compose down 保留数据，只有 down -v 才删除。
       - lunheng-data:/app/data
     depends_on:
       asr:
