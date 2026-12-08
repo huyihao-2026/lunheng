@@ -49,7 +49,7 @@ test("11 秒静音不产生幻听文本，并允许改文字提交", async ({ pa
   await page.waitForTimeout(11_000);
   await page.getByRole("button", { name: /^停止录音$/ }).click();
 
-  await expect(page.getByText("没有检测到人声").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/没有检测到人声|当前麦克风没有输入信号/).first()).toBeVisible({ timeout: 30_000 });
   const textarea = page.locator("textarea").first();
   await expect(textarea).toHaveValue("");
   await expect(page.getByText("我只想要你和我一起去")).toHaveCount(0);

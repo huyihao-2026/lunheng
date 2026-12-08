@@ -1,0 +1,45 @@
+# Cloudflare 部署前置条件实测
+
+记录时间：2026-12-09 01:05 (Asia/Shanghai)，工作目录 `D:\传智杯国赛项目`。
+
+## 1. 凭据
+
+| 检查 | 结果 |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | **NOT SET** |
+| `CLOUDFLARE_ACCOUNT_ID` | **NOT SET** |
+| `~/.wrangler` 配置目录 | 不存在 |
+| `wrangler.toml` / `wrangler.jsonc`（仓库内） | 本次 V10 新增 `wrangler.jsonc`，但 `database_id` 仍是占位符 |
+
+## 2. 工具链
+
+| 检查 | 结果 |
+| --- | --- |
+| `npx` | **不可用**：`npx : 无法将“npx”项识别为 cmdlet、函数、脚本文件或可运行程序的名称` |
+| `npm` | 不可用（本机 Node 发行包只含 `node.exe`，没有 npm/npx） |
+| `node` | v24.21.0（`C:\Users\hyh\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`） |
+| `wrangler` | 未安装（`node_modules/.bin/wrangler` 不存在） |
+| `@opennextjs/cloudflare` | 未安装（`node_modules/@opennextjs` 不存在） |
+| `@prisma/adapter-d1` | 未安装 |
+
+## 3. `npx wrangler whoami` 真实执行结果
+
+```
+命令：npx --yes wrangler@latest whoami
+结果：PowerShell 直接报命令不存在（见上表），未产生任何 wrangler 输出，退出码非 0。
+```
+
+## 4. npm registry 连通性
+
+```
+命令：Invoke-WebRequest -Uri "https://registry.npmjs.org/wrangler" -Method Head -TimeoutSec 15
+结果：操作超时（FAIL: 操作超时），15 秒内无响应。
+```
+
+## 5. 结论（阻塞点）
+
+1. 没有 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`，也不存在 wrangler 登录缓存 → **无法认证**。
+2. 本机没有 npx/npm，且 npm registry 不可达 → **连 wrangler / @opennextjs/cloudflare / @prisma/adapter-d1 都装不上**。
+3. 因此 `opennextjs-cloudflare build` 与 `deploy` 都无法执行，**不存在可公布的真实部署 URL**。
+
+按提示词要求，本轮停在“部署前”：代码、`wrangler.jsonc`、OpenNext 配置、D1 初始化 SQL、Workers AI 转写、R2 头像适配层、构建切换脚本全部写好，并在下文逐条给出在有凭据机器上的执行顺序。

@@ -31,13 +31,10 @@ export default async function SimulationSetupPage() {
     <div className="pb-16 pt-2">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-[32px] leading-[1.15] tracking-tight md:text-[52px]">
+          <h1 className="font-serif text-[30px] leading-[1.15] tracking-tight md:text-[44px]">
             把面试，提前经历一遍。
           </h1>
-        </div>
-        <div className="flex items-center gap-2 text-[16px] text-muted">
-          <span className="rounded-pill border border-line bg-white/55 px-3 py-1.5">15 分钟 · 6–8 轮</span>
-          <span className="rounded-pill border border-line bg-white/55 px-3 py-1.5">结束自动出报告</span>
+          <p className="mt-2 text-[15px] leading-6 text-muted">15 分钟 · 6–8 轮追问，结束自动出报告。</p>
         </div>
       </div>
 
@@ -96,25 +93,27 @@ export default async function SimulationSetupPage() {
 
         <aside className="space-y-4">
           <Card className="p-5">
-            <p className="label-caps text-muted">HOW IT WORKS / 怎么练</p>
-            <ol className="mt-4 space-y-4 text-[16px] leading-6 text-ink-soft">
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 font-mono text-[16px] text-accent-deep">1</span>
-                <span>面试官按场景开场，先问一个主问题。</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 font-mono text-[16px] text-accent-deep">2</span>
-                <span>每轮都从你的回答里抓一个点追问；压力面会打断、质疑数字。</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 font-mono text-[16px] text-accent-deep">3</span>
-                <span>结束生成逐轮报告：雷达、最佳/最差片段、重来的三个动作。</span>
-              </li>
-            </ol>
-            <div className="mt-4 flex items-start gap-2 rounded-inner bg-sage/8 p-3 text-[16px] leading-5 text-sage">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-              录音只用于本次转写，不上传、不落盘。没有麦克风可直接文字面试。
-            </div>
+            <details>
+              <summary className="label-caps cursor-pointer select-none">HOW IT WORKS / 怎么练</summary>
+              <ol className="mt-4 space-y-4 text-[15px] leading-6 text-ink-soft">
+                <li className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 font-mono text-[14px] text-accent-deep">1</span>
+                  <span>面试官按场景开场，先问一个主问题。</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 font-mono text-[14px] text-accent-deep">2</span>
+                  <span>每轮都从你的回答里抓一个点追问；压力面会打断、质疑数字。</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 font-mono text-[14px] text-accent-deep">3</span>
+                  <span>结束生成逐轮报告：雷达、最佳/最差片段、重来的三个动作。</span>
+                </li>
+              </ol>
+              <div className="mt-4 flex items-start gap-2 rounded-inner bg-sage/8 p-3 text-[13px] leading-5 text-sage">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                录音只用于本次转写，不上传、不落盘。没有麦克风可直接文字面试。
+              </div>
+            </details>
           </Card>
 
           <Card className="p-5">

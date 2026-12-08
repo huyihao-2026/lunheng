@@ -42,3 +42,6 @@ Thumbs.db
 # local briefs / source art (derivatives live in public/themes)
 /DeepSeek_Harness_V2_改造提示词.md
 /主题背景图/
+
+# V10 本地离线 Docker 验证上下文（构建产物，不入库）
+_docker_v10/

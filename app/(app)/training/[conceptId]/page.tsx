@@ -123,7 +123,7 @@ export default async function ConceptTrainingPage({
 
         <aside className="space-y-4">
           <div className="card p-5">
-            <div className="label-caps">ONE SESSION / 这一段怎么用</div>
+            <div className="label-caps">这一段怎么用</div>
             {[
               { icon: Clock3, title: "01 精讲 · 15 分钟", body: "读一个严谨概念，不跳读、不倍速。" },
               { icon: Mic, title: "02 复述 · 3–5 分钟", body: "合上笔记，说给一个没听过的人。" },

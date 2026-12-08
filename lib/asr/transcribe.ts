@@ -1,35 +1,18 @@
 import { z } from "zod";
 import { asrHealthUrl, getAsrConfig } from "./config";
 import { guardTranscript } from "@/lib/voice/guard";
+import { getCfEnv, hasWorkersAi } from "@/lib/cf/env";
+import { AsrError } from "./errors";
 
-export type AsrErrorCode =
-  | "ASR_NOT_CONFIGURED"
-  | "ASR_TIMEOUT"
-  | "ASR_FAILED"
-  | "ASR_HALLUCINATION"
-  | "AUDIO_TOO_LARGE"
-  | "AUDIO_TYPE"
-  | "NO_AUDIO"
-  | "RATE_LIMITED";
-
-export class AsrError extends Error {
-  code: AsrErrorCode;
-  status: number;
-
-  constructor(code: AsrErrorCode, message: string, status = 502) {
-    super(message);
-    this.name = "AsrError";
-    this.code = code;
-    this.status = status;
-  }
-}
+export { AsrError } from "./errors";
+export type { AsrErrorCode } from "./errors";
 
 const responseSchema = z.object({ text: z.string() });
 
 export async function transcribeAudio(
   file: File,
   options: { timeoutMs?: number; language?: string } = {},
-): Promise<{ text: string; provider: "whisper" | "mock"; durationMs: number }> {
+): Promise<{ text: string; provider: "whisper" | "mock" | "workers-ai"; durationMs: number }> {
   const config = getAsrConfig();
   const started = Date.now();
 
@@ -42,6 +25,20 @@ export async function transcribeAudio(
       throw new AsrError("ASR_NOT_CONFIGURED", "演示转写只在本地或 demo 模式可用。", 501);
     }
     return { text: "", provider: "mock", durationMs: 0 };
+  }
+
+  if (config.provider === "workers-ai") {
+    const env = await getCfEnv();
+    if (!hasWorkersAi(env)) {
+      throw new AsrError("ASR_NOT_CONFIGURED", "Workers AI 绑定不可用，请改用文字输入。", 501);
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { transcribeWithWorkersAi } = await import("./workers-ai");
+    const result = await transcribeWithWorkersAi(env.AI, bytes, {
+      language: options.language ?? "zh",
+      timeoutMs: options.timeoutMs,
+    });
+    return { text: result.text, provider: "workers-ai", durationMs: result.durationMs };
   }
 
   if (!config.apiKey) {

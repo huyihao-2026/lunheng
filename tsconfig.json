@@ -19,5 +19,12 @@
     "baseUrl": "."
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", ".next", ".tools"]
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".tools",
+    ".open-next",
+    "open-next.config.ts",
+    "scripts/cf/db.d1.ts.template"
+  ]
 }

@@ -4,10 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PauseInput } from "@/lib/evaluation/types";
 import {
   classifyMicError,
+  classifyRecorderIssue,
   EMPTY_SPEECH_STATS,
+  evaluateMicTest,
+  MIC_ISSUE_COPY,
   nextRecorderStatus,
   type AudioInputDevice,
+  type MicDeviceState,
   type MicTestResult,
+  type RecorderIssue,
   type RecorderStatus,
   type SpeechStats,
   type TranscriptState,
@@ -73,6 +78,9 @@ export function useRecorder(options?: { lang?: string }) {
   const [devices, setDevices] = useState<AudioInputDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [deviceLabelText, setDeviceLabelText] = useState("");
+  const [micState, setMicState] = useState<MicDeviceState | null>(null);
+  const [issue, setIssueState] = useState<RecorderIssue>("none");
+  const [deviceNotice, setDeviceNotice] = useState("");
   const [stats, setStats] = useState<SpeechStats>({ ...EMPTY_SPEECH_STATS });
   const [micTest, setMicTest] = useState<MicTestResult | null>(null);
   const [testingMic, setTestingMic] = useState(false);
@@ -107,6 +115,31 @@ export function useRecorder(options?: { lang?: string }) {
   const lastThresholdSentRef = useRef(0);
   const testStreamRef = useRef<MediaStream | null>(null);
   const selectedDeviceRef = useRef("");
+  const issueRef = useRef<RecorderIssue>("none");
+  const micTestUrlRef = useRef("");
+
+  const setIssue = useCallback((next: RecorderIssue) => {
+    issueRef.current = next;
+    setIssueState(next);
+  }, []);
+
+  /** 把真实轨道状态同步到界面：这是区分“设备没声”和“用户没说话”的证据。 */
+  const syncMicState = useCallback((track: MediaStreamTrack | null, ctx: AudioContext | null) => {
+    if (!track) return;
+    const settings = track.getSettings?.() ?? {};
+    setMicState({
+      supported: true,
+      label: track.label || "系统默认麦克风",
+      deviceId: settings.deviceId ?? "",
+      readyState: track.readyState === "ended" ? "ended" : "live",
+      muted: Boolean(track.muted),
+      enabled: track.enabled,
+      contextState: ctx ? (ctx.state as "running" | "suspended" | "closed") : "none",
+      sampleRate: settings.sampleRate ?? 0,
+      channelCount: settings.channelCount ?? 0,
+    });
+    if (track.muted) setIssue("device-silent");
+  }, [setIssue]);
 
   const setStatusSafe = useCallback((s: RecorderStatus) => {
     statusRef.current = s;
@@ -122,13 +155,26 @@ export function useRecorder(options?: { lang?: string }) {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) return;
     try {
       const list = await navigator.mediaDevices.enumerateDevices();
-      const inputs = list
+      const seen = new Set<string>();
+      const inputs: AudioInputDevice[] = [];
+      list
         .filter((item) => item.kind === "audioinput")
-        .map((item, index) => ({ deviceId: item.deviceId, label: deviceLabel(item, index) }));
-      setDevices(inputs);
-      if (!selectedDeviceRef.current && inputs[0]) {
-        selectedDeviceRef.current = inputs[0].deviceId;
-        setSelectedDeviceId(inputs[0].deviceId);
+        .forEach((item, index) => {
+          // "default"/"communications" 是别名，和真实设备重复；统一用下面的「系统默认」项。
+          if (item.deviceId === "default" || item.deviceId === "communications") return;
+          const label = deviceLabel(item, index);
+          const key = `${item.deviceId}|${label}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          inputs.push({ deviceId: item.deviceId, label });
+        });
+      setDevices([{ deviceId: "", label: "系统默认（跟随系统）" }, ...inputs]);
+      // 已选设备消失时明确回退到系统默认，并提示，不静默沿用错误设备。
+      const stillThere = selectedDeviceRef.current && inputs.some((d) => d.deviceId === selectedDeviceRef.current);
+      if (selectedDeviceRef.current && !stillThere) {
+        selectedDeviceRef.current = "";
+        setSelectedDeviceId("");
+        setDeviceNotice("之前选中的麦克风已断开，已切回系统默认输入。");
       }
     } catch {
       // 权限未授予时枚举可能失败
@@ -139,7 +185,18 @@ export function useRecorder(options?: { lang?: string }) {
     selectedDeviceRef.current = deviceId;
     setSelectedDeviceId(deviceId);
     setMicTest(null);
-  }, []);
+    setDeviceNotice("");
+    setIssue("none");
+  }, [setIssue]);
+
+  const useSystemDefault = useCallback(() => {
+    selectedDeviceRef.current = "";
+    setSelectedDeviceId("");
+    setMicTest(null);
+    setIssue("none");
+    setDeviceNotice("已改为跟随系统默认输入；录音时会重新读取当前默认设备。");
+    void refreshDevices();
+  }, [refreshDevices, setIssue]);
 
   const cleanupMedia = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -236,10 +293,13 @@ export function useRecorder(options?: { lang?: string }) {
     async (blob: Blob) => {
       const sessionId = sessionRef.current;
       const currentStats = statsRef.current;
-      if (currentStats.voicedMs < 500 && !chunkTextRef.current.trim()) {
-        setTranscriptState("no-speech");
-        setTranscriptMessage("没有检测到人声。请检查输入设备，或改用文字输入。");
-        setRetryable(true);
+      const resolved = classifyRecorderIssue(currentStats, { hasTranscript: Boolean(chunkTextRef.current.trim()) });
+      if (resolved !== "none" && !chunkTextRef.current.trim()) {
+        const copy = MIC_ISSUE_COPY[resolved];
+        setIssue(resolved);
+        setTranscriptState(resolved === "device-silent" ? "device-silent" : resolved === "unsupported" ? "unsupported" : "no-speech");
+        setTranscriptMessage(`${copy.title}。${copy.body} ${copy.action}`);
+        setRetryable(resolved === "no-speech");
         return;
       }
       setError("");
@@ -306,7 +366,7 @@ export function useRecorder(options?: { lang?: string }) {
         setRetryable(true);
       }
     },
-    [setTranscript, lang],
+    [setIssue, setTranscript, lang],
   );
 
   const retryTranscription = useCallback(() => {
@@ -318,11 +378,13 @@ export function useRecorder(options?: { lang?: string }) {
       setStatusSafe("recorded");
       await chunkChainRef.current.catch(() => undefined);
       const currentStats = statsRef.current;
-      const noVoice = currentStats.voicedMs < 500 || (currentStats.voicedRatio < 0.08 && currentStats.peak < 0.05);
-      if (noVoice && !chunkTextRef.current.trim()) {
-        setTranscriptState("no-speech");
-        setTranscriptMessage("没有检测到人声。请检查输入设备，或改用文字输入。");
-        setRetryable(false);
+      const resolved = classifyRecorderIssue(currentStats, { hasTranscript: Boolean(chunkTextRef.current.trim()) });
+      setIssue(resolved);
+      if (resolved !== "none" && !chunkTextRef.current.trim()) {
+        const copy = MIC_ISSUE_COPY[resolved];
+        setTranscriptState(resolved === "device-silent" ? "device-silent" : resolved === "unsupported" ? "unsupported" : "no-speech");
+        setTranscriptMessage(`${copy.title}。${copy.body} ${copy.action}`);
+        setRetryable(resolved === "no-speech");
         return;
       }
       if (blob && blob.size > 0) {
@@ -338,7 +400,7 @@ export function useRecorder(options?: { lang?: string }) {
         setTranscriptMessage("没有捕获到可用音频。请检查输入设备，或改用文字输入。");
       }
     },
-    [setStatusSafe, transcribeBlob],
+    [setIssue, setStatusSafe, transcribeBlob],
   );
 
   const loop = useCallback(() => {
@@ -373,6 +435,12 @@ export function useRecorder(options?: { lang?: string }) {
       next.voicedRatio = next.totalMs > 0 ? next.voicedMs / next.totalMs : 0;
       statsRef.current = next;
 
+      // 2 秒内波形全平：直接判定为设备级静音，而不是等用户说完再报“没检测到人声”。
+      if (next.totalMs >= 2000 && next.peak < 0.002 && issueRef.current === "none") {
+        setIssue("device-silent");
+        setTranscriptMessage(`${MIC_ISSUE_COPY["device-silent"].title}。${MIC_ISSUE_COPY["device-silent"].action}`);
+      }
+
       const now = performance.now();
       if (now - lastVolumeAtRef.current > 90) {
         setVolume(Math.min(1, rms * 9));
@@ -403,7 +471,7 @@ export function useRecorder(options?: { lang?: string }) {
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
-  }, []);
+  }, [setIssue]);
 
   const start = useCallback(async () => {
     if (statusRef.current === "recording" || statusRef.current === "requesting") return;
@@ -412,6 +480,8 @@ export function useRecorder(options?: { lang?: string }) {
     setAsrProvider("");
     setRetryable(false);
     setMicTest(null);
+    setIssue("none");
+    setDeviceNotice("");
     if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setStatusSafe("error");
       setInputMode("text");
@@ -448,23 +518,44 @@ export function useRecorder(options?: { lang?: string }) {
 
     try {
       const chosen = selectedDeviceRef.current;
-      const audioConstraints: MediaTrackConstraints = {
+      const buildConstraints = (deviceId: string): MediaTrackConstraints => ({
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
         channelCount: 1,
-      };
-      if (chosen) audioConstraints.deviceId = { exact: chosen };
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: buildConstraints(chosen) });
+      } catch (err) {
+        const name = err instanceof Error ? err.name : "";
+        if (!chosen || (name !== "OverconstrainedError" && name !== "NotFoundError")) throw err;
+        // 显式设备失效时只降级到系统默认，并在界面说明，绝不静默换设备。
+        stream = await navigator.mediaDevices.getUserMedia({ audio: buildConstraints("") });
+        selectedDeviceRef.current = "";
+        setSelectedDeviceId("");
+        setDeviceNotice("选中的麦克风不可用（可能已断开），已退回系统默认输入。");
+      }
       streamRef.current = stream;
       const track = stream.getAudioTracks()[0];
       if (track) {
         setDeviceLabelText(track.label || "当前麦克风");
-        const settings = track.getSettings();
-        if (settings.deviceId && !selectedDeviceRef.current) {
-          selectedDeviceRef.current = settings.deviceId;
-          setSelectedDeviceId(settings.deviceId);
-        }
+        syncMicState(track, null);
+        track.addEventListener("mute", () => {
+          setMicState((prev) => (prev ? { ...prev, muted: true } : prev));
+          setIssue("device-silent");
+          setTranscriptMessage(`${MIC_ISSUE_COPY["device-silent"].title}：系统把当前输入标记为静音。`);
+        });
+        track.addEventListener("unmute", () => {
+          setMicState((prev) => (prev ? { ...prev, muted: false } : prev));
+          setIssue("none");
+        });
+        track.addEventListener("ended", () => {
+          setMicState((prev) => (prev ? { ...prev, readyState: "ended" } : prev));
+          setIssue("device-silent");
+          setTranscriptMessage("输入轨道已结束（设备被拔出或切走）。停止后重选设备再录。");
+        });
       }
       void refreshDevices();
 
@@ -509,6 +600,10 @@ export function useRecorder(options?: { lang?: string }) {
       const ctx = new Ctx();
       audioCtxRef.current = ctx;
       await ctx.resume().catch(() => undefined);
+      if (track) {
+        syncMicState(track, ctx);
+        ctx.addEventListener("statechange", () => syncMicState(track, ctx));
+      }
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
@@ -556,29 +651,67 @@ export function useRecorder(options?: { lang?: string }) {
       setError(classified.message);
       cleanupMedia();
     }
-  }, [cleanupMedia, enqueueChunk, finalize, loop, refreshDevices, setStatusSafe]);
+  }, [cleanupMedia, enqueueChunk, finalize, loop, refreshDevices, setIssue, setStatusSafe, syncMicState]);
 
   const testMicrophone = useCallback(async () => {
-    if (testingMic) return;
-    if (statusRef.current === "recording") return;
+    if (testingMic || statusRef.current === "recording") return;
     setTestingMic(true);
     setMicTest(null);
+    setDeviceNotice("");
+    if (micTestUrlRef.current) {
+      URL.revokeObjectURL(micTestUrlRef.current);
+      micTestUrlRef.current = "";
+    }
     let ctx: AudioContext | null = null;
     let stream: MediaStream | null = null;
+    let testRecorder: MediaRecorder | null = null;
+    const testChunks: Blob[] = [];
     try {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        const copy = MIC_ISSUE_COPY.unsupported;
+        setIssue("unsupported");
+        setMicTest({
+          ok: false,
+          issue: "unsupported",
+          message: copy.title,
+          detail: copy.action,
+          peak: 0,
+          voicedRatio: 0,
+          label: "",
+          deviceId: "",
+          audioUrl: "",
+          muted: false,
+          readyState: "none",
+        });
+        setTestingMic(false);
+        return;
+      }
       const chosen = selectedDeviceRef.current;
-      const constraints: MediaStreamConstraints = {
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: false,
+          channelCount: 1,
           ...(chosen ? { deviceId: { exact: chosen } } : {}),
         },
-      };
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      });
       testStreamRef.current = stream;
       const track = stream.getAudioTracks()[0];
-      const label = track?.label || "当前麦克风";
+      const label = track?.label || "系统默认麦克风";
+      syncMicState(track ?? null, null);
+      const settings = track?.getSettings?.() ?? {};
+      // 3 秒实测录音：既看波形，也能回放，确认“系统默认”到底指哪个设备。
+      try {
+        const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+        testRecorder = new MediaRecorder(stream, { mimeType: mime });
+        testRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) testChunks.push(event.data);
+        };
+        testRecorder.start(500);
+      } catch {
+        testRecorder = null;
+      }
       const Ctx =
         window.AudioContext ??
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -593,6 +726,51 @@ export function useRecorder(options?: { lang?: string }) {
       let peak = 0;
       let voicedTicks = 0;
       let ticks = 0;
+      const finish = async () => {
+        const ratio = ticks ? voicedTicks / ticks : 0;
+        let audioUrl = "";
+        if (testRecorder && testRecorder.state !== "inactive") {
+          try {
+            await new Promise<void>((resolve) => {
+              if (!testRecorder) return resolve();
+              testRecorder.onstop = () => resolve();
+              testRecorder.stop();
+            });
+          } catch {
+            // 录音器可能已被回收
+          }
+        }
+        if (testRecorder && testChunks.length) {
+          const blob = new Blob(testChunks, { type: testRecorder.mimeType || "audio/webm" });
+          audioUrl = URL.createObjectURL(blob);
+          micTestUrlRef.current = audioUrl;
+        }
+        const verdict = evaluateMicTest({
+          peak,
+          voicedRatio: ratio,
+          muted: track?.muted,
+          readyState: track?.readyState,
+          contextState: ctx?.state,
+        });
+        if (verdict.issue !== "none") setIssue(verdict.issue);
+        setMicTest({
+          ok: verdict.ok,
+          issue: verdict.issue,
+          message: verdict.message,
+          detail: verdict.detail,
+          peak,
+          voicedRatio: ratio,
+          label,
+          deviceId: settings.deviceId ?? "",
+          audioUrl,
+          muted: Boolean(track?.muted),
+          readyState: track?.readyState ?? "none",
+        });
+        stream?.getTracks().forEach((t) => t.stop());
+        void ctx?.close().catch(() => undefined);
+        testStreamRef.current = null;
+        setTestingMic(false);
+      };
       const sample = () => {
         analyser.getByteTimeDomainData(data);
         let sum = 0;
@@ -607,32 +785,34 @@ export function useRecorder(options?: { lang?: string }) {
         if (performance.now() < deadline) {
           window.setTimeout(sample, 100);
         } else {
-          const ratio = ticks ? voicedTicks / ticks : 0;
-          setMicTest({
-            ok: ratio >= 0.12 && peak >= 0.04,
-            message:
-              ratio >= 0.12 && peak >= 0.04
-                ? "输入正常，已检测到人声。"
-                : "没有明显人声。检查系统输入设备、静音键和权限。",
-            peak,
-            voicedRatio: ratio,
-            label,
-          });
-          stream?.getTracks().forEach((t) => t.stop());
-          void ctx?.close().catch(() => undefined);
-          testStreamRef.current = null;
-          setTestingMic(false);
+          void finish();
         }
       };
       sample();
     } catch (err) {
-      setMicTest({ ok: false, message: classifyMicError(err).message, peak: 0, voicedRatio: 0, label: "" });
+      const classified = classifyMicError(err);
+      const mapped: RecorderIssue =
+        classified.code === "permission_denied" ? "permission" : classified.code === "no_device" ? "device-silent" : "device-silent";
+      setIssue(mapped);
+      setMicTest({
+        ok: false,
+        issue: mapped,
+        message: classified.message,
+        detail: "检查系统输入设备、静音键和浏览器权限；也可以直接用文字输入。",
+        peak: 0,
+        voicedRatio: 0,
+        label: "",
+        deviceId: "",
+        audioUrl: "",
+        muted: false,
+        readyState: "none",
+      });
       stream?.getTracks().forEach((t) => t.stop());
       void ctx?.close().catch(() => undefined);
       testStreamRef.current = null;
       setTestingMic(false);
     }
-  }, [testingMic]);
+  }, [setIssue, syncMicState, testingMic]);
 
   const stop = useCallback(() => {
     if (statusRef.current !== "recording" && statusRef.current !== "requesting") return;
@@ -697,6 +877,12 @@ export function useRecorder(options?: { lang?: string }) {
     setAsrProvider("");
     setRetryable(false);
     setMicTest(null);
+    setIssue("none");
+    setDeviceNotice("");
+    if (micTestUrlRef.current) {
+      URL.revokeObjectURL(micTestUrlRef.current);
+      micTestUrlRef.current = "";
+    }
     audioBlobRef.current = null;
     setAudioUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -727,7 +913,11 @@ export function useRecorder(options?: { lang?: string }) {
     devices,
     selectedDeviceId,
     selectDevice,
+    useSystemDefault,
     deviceLabel: deviceLabelText,
+    micState,
+    issue,
+    deviceNotice,
     stats,
     micTest,
     testingMic,

@@ -1,0 +1,9 @@
+# 本地 wrangler 预览用的变量（复制成 .dev.vars 使用；不要提交真实密钥）
+# ASR_PROVIDER=workers-ai 时使用 Workers AI 绑定，不需要额外 key。
+ASR_PROVIDER=workers-ai
+AI_MOCK=auto
+# 真实模型（可选）：填了才会用；不填时回退到规则引擎。
+DEEPSEEK_API_KEY=
+# 旧版 whisper 服务（本地 Docker 用，不是 CF 必需）
+WHISPER_BASE_URL=http://localhost:8000/v1
+WHISPER_API_KEY=local

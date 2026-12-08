@@ -84,7 +84,21 @@ export function AvatarUpload({
     setBusy(true);
     try {
       const data = await fileToAvatar(file);
-      setValue(data);
+      // 有 R2 绑定的部署会把对象存进 R2 并返回 /api/avatar?key=...；
+      // 本地 / Docker 返回 stored:false，继续用 data URI（旧行为）。
+      let nextValue = data;
+      try {
+        const response = await fetch("/api/avatar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl: data }),
+        });
+        const payload = (await response.json().catch(() => null)) as { stored?: boolean; url?: string } | null;
+        if (response.ok && payload?.stored && payload.url) nextValue = payload.url;
+      } catch {
+        // 网络失败时保留 data URI，不阻塞保存。
+      }
+      setValue(nextValue);
       setDirty(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "头像处理失败，请重试。");

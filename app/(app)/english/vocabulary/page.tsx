@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRightLeft, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { EnglishTabs } from "@/features/english/english-tabs";
 import { VocabularyWorkspace } from "@/features/english/vocabulary-workspace";
 import { requireUser } from "@/lib/session";
@@ -17,7 +17,6 @@ export default async function VocabularyPage({
   const user = await requireUser();
   const sp = await searchParams;
   const data = await getVocabularyHome(user.id, sp);
-  const nextTarget = data.target === "CET4" ? "CET6" : "CET4";
 
   const href = (target: string, group = 1, size = data.groupSize) =>
     `/english/vocabulary?target=${target}&group=${group}&size=${size}`;
@@ -26,28 +25,22 @@ export default async function VocabularyPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="label-caps">ENGLISH · VOCABULARY / 英语 · 词汇</p>
-          <div className="mt-3 flex flex-wrap items-end gap-3">
-            <h1 className="font-serif text-[28px] leading-none tracking-[-0.02em] text-ink md:text-[40px]">
-              第 {data.groupNo} 组 · {data.target === "CET4" ? "四级核心" : "六级进阶"}
-            </h1>
-            <span className="pb-1 text-[16px] text-muted">
-              {data.words.length} 词 / 今日已学 {data.todayReviewed}
-            </span>
-          </div>
+          <h1 className="font-serif text-[28px] leading-none tracking-[-0.02em] text-ink md:text-[38px]">
+            第 {data.groupNo} 组 · {data.target === "CET4" ? "四级核心" : "六级进阶"}
+          </h1>
+          <p className="mt-2 text-[14px] text-muted">
+            英语词汇 · 本组 {data.words.length} 词 / 全书 {data.bookTotal} 词 · 今日已学 {data.todayReviewed}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-sage/30 bg-sage/10 px-3 py-2 text-[16px] text-sage">
-            本组 {data.targetLabel} · {data.bookTotal} 词
-          </span>
           <div className="flex items-center gap-1 rounded-pill border border-line bg-white/45 p-1">
             {ENGLISH_TARGETS.map((target) => (
               <Link
                 key={target}
                 href={href(target)}
                 className={cn(
-                  "rounded-pill px-3 py-1.5 text-[16px] transition",
+                  "rounded-pill px-3 py-1.5 text-[14px] transition",
                   target === data.target ? "bg-white text-ink shadow-soft" : "text-muted hover:text-ink",
                 )}
               >
@@ -56,14 +49,8 @@ export default async function VocabularyPage({
             ))}
           </div>
           <Link
-            href={href(nextTarget)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white/45 px-3 text-[16px] text-ink-soft transition hover:bg-white/70"
-          >
-            <ArrowRightLeft className="h-3.5 w-3.5" /> 换词书
-          </Link>
-          <Link
             href={`${href(data.target, data.groupNo)}&quiz=1`}
-            className="btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[16px]"
+            className="btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[14px]"
           >
             <Play className="h-3.5 w-3.5" /> 开始测试
           </Link>

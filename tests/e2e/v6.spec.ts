@@ -6,7 +6,7 @@ async function loginDemo(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: /直接体验演示账号/ }).click();
   await expect(page).toHaveURL(/\/practice/);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText("TODAY'S PRACTICE").first()).toBeVisible();
+  await expect(page.getByText("今天的概念").first()).toBeVisible();
 }
 
 test("资料保存后提示自动消失并在刷新后不再出现", async ({ page }) => {

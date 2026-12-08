@@ -55,7 +55,7 @@ export default async function KnowledgePage({
               {data.total} 个概念
             </h1>
             <span className="text-[16px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>
-            <span className="hidden text-[16px] text-muted-2 md:inline">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
+            <span className="text-[14px] text-muted-2">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

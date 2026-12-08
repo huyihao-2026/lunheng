@@ -1,0 +1,37 @@
+/**
+ * 注意：这个文件是 Cloudflare 构建时的 `lib/db.ts` 模板，平时不参与本地构建，
+ * 由 `scripts/cf/prepare.mjs` 复制成 `lib/db.ts`（并备份原文件），构建完再恢复。
+ *
+ * 与本地版的区别：Prisma 走 D1 适配器（`@prisma/adapter-d1`），连接来自
+ * `getCloudflareContext().env.DB`，不读 DATABASE_URL 文件。
+ */
+import { PrismaClient } from "@prisma/client";
+import { PrismaD1 } from "@prisma/adapter-d1";
+import { getCfEnvSync } from "@/lib/cf/env";
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __prismaD1: PrismaClient | undefined;
+}
+
+function createClient(): PrismaClient {
+  const env = getCfEnvSync();
+  const db = env?.DB;
+  if (!db) {
+    throw new Error(
+      "D1 绑定缺失：请在 wrangler.jsonc 配置 d1_databases.binding = \"DB\"，并确认请求运行在 Cloudflare 运行时。",
+    );
+  }
+  return new PrismaClient({
+    adapter: new PrismaD1(db as never),
+    log: ["error"],
+  });
+}
+
+export const prisma = new Proxy({} as PrismaClient, {
+  get(_target, property) {
+    const client = (globalThis.__prismaD1 ??= createClient());
+    const value = Reflect.get(client, property, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});

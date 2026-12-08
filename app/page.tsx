@@ -94,7 +94,7 @@ export default function LandingPage() {
 
           <div className="relative mx-auto w-full max-w-[520px]">
             <Card className="relative z-10 overflow-hidden p-7">
-              <p className="label-caps text-ink-soft">ONE SESSION / 一次训练长什么样</p>
+              <p className="label-caps text-ink-soft">一次训练长什么样</p>
               <ol className="mt-6">
                 {heroSteps.map((step, index) => {
                   const Icon = step.icon;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Clock3, Compass, RotateCcw, Sparkles, Target } from "lucide-react";
+import { ArrowUpRight, Compass, RotateCcw, Sparkles, Target } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { DOMAINS } from "@/lib/constants";
@@ -54,17 +54,12 @@ export default async function TrainingPage({
           <section className="card overflow-hidden">
             <div className="grid gap-0 md:grid-cols-[minmax(0,1fr)_280px]">
               <div className="p-7">
-                <div className="flex items-center gap-2 text-[16px] text-muted">
-                  <Clock3 className="h-3.5 w-3.5 text-accent" /> ONE SESSION / 15 分钟
-                </div>
-                <h2 className="mt-4 heading-serif text-[30px] leading-tight">今天不贪多，只练透一个。</h2>
+                <h2 className="heading-serif text-[30px] leading-tight">今天不贪多，只练透一个。</h2>
                 <p className="mt-3 max-w-xl text-[16px] leading-6 text-ink-soft">
-                  先读一篇 1200 字的精讲，合上笔记用自己的话复述 3–5 分钟。系统只看停顿、口头禅与结构，不评表演。
+                  读一篇精讲，合上笔记用自己的话复述 3–5 分钟；系统只看停顿、口头禅与结构，不评表演。
                 </p>
-                <div className="mt-5 flex flex-wrap gap-2 text-[16px]">
-                  <span className="pill px-3 py-1.5">01 精讲 · 15 分钟</span>
-                  <span className="pill px-3 py-1.5">02 复述 · 3–5 分钟</span>
-                  <span className="pill px-3 py-1.5">03 自动复盘</span>
+                <div className="mt-4 flex flex-wrap gap-2 text-[14px]">
+                  <span className="pill px-3 py-1.5">15 分钟 · 精讲 → 复述 → 自动复盘</span>
                 </div>
                 <Link href="/practice" className="btn-primary mt-6">
                   <Target className="h-4 w-4" /> 从今日练习开始
@@ -86,7 +81,7 @@ export default async function TrainingPage({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="label-caps">DEEP DIVE / 深度精讲</div>
-                <h2 className="mt-1 heading-serif text-[24px]">这 24 个，值得读满 15 分钟</h2>
+                <h2 className="mt-1 heading-serif text-[24px]">值得读满 15 分钟的深度精讲</h2>
               </div>
               <span className="text-[16px] text-muted">共 {concepts.filter((c) => c.depth === "deep").length} 篇 · 每篇 1200–1500 字</span>
             </div>

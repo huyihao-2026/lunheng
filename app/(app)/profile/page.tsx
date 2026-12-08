@@ -40,10 +40,9 @@ export default async function ProfilePage({
     <form id="profile-form" action={updateProfileAction} className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label-caps">ACCOUNT / 个人资料</p>
-          <div className="mt-2 flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <h1 className="font-serif text-[28px] leading-[1.15] tracking-[-0.03em] text-ink md:text-[42px]">{user.name}</h1>
-            <p className="pb-1 text-[16px] text-muted">
+            <p className="pb-1 text-[15px] text-muted">
               Lv.{user.level} {LEVEL_NAMES[user.level] ?? "表达学徒"} · 加入 {joinedDays} 天
             </p>
           </div>
@@ -64,8 +63,7 @@ export default async function ProfilePage({
         <div className="space-y-5">
           <section className="card px-6 py-6 text-center">
             <AvatarUpload name={user.name} initialUrl={user.avatarUrl ?? null} />
-            <h2 className="mt-4 font-serif text-[22px] text-ink">{user.name}</h2>
-            <p className="mt-1 text-[16px] text-muted">
+            <p className="mt-3 text-[14px] text-muted">
               {user.school ?? "未填写学校"} · {user.major ?? "未填写专业"} · {user.grade ?? "未填写年级"}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">

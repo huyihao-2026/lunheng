@@ -21,7 +21,14 @@
     "db:seed:demo": "tsx prisma/seed-demo.ts",
     "db:reset:demo": "tsx prisma/seed-demo.ts",
     "db:reset": "prisma migrate reset --force",
-    "rag:eval": "tsx scripts/rag-eval.ts"
+    "rag:eval": "tsx scripts/rag-eval.ts",
+    "cf:prepare": "node scripts/cf/prepare.mjs prepare",
+    "cf:restore": "node scripts/cf/prepare.mjs restore",
+    "cf:build": "node scripts/cf/prepare.mjs prepare && opennextjs-cloudflare build && node scripts/cf/prepare.mjs restore",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:db:local": "wrangler d1 execute lunheng --local --file prisma/d1/0001_init.sql",
+    "cf:db:remote": "wrangler d1 execute lunheng --remote --file prisma/d1/0001_init.sql"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
