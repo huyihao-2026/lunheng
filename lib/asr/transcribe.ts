@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { asrHealthUrl, getAsrConfig } from "./config";
+import { guardTranscript } from "@/lib/voice/guard";
 
 export type AsrErrorCode =
   | "ASR_NOT_CONFIGURED"
   | "ASR_TIMEOUT"
   | "ASR_FAILED"
+  | "ASR_HALLUCINATION"
   | "AUDIO_TOO_LARGE"
   | "AUDIO_TYPE"
   | "NO_AUDIO"
@@ -51,6 +53,10 @@ export async function transcribeAudio(
   outbound.append("model", config.model);
   outbound.append("language", options.language ?? "zh");
   outbound.append("response_format", "json");
+  // 本地 faster-whisper 支持这些扩展参数；OpenAI 兼容服务会忽略未知字段。
+  outbound.append("vad_filter", "true");
+  outbound.append("condition_on_previous_text", "false");
+  outbound.append("no_speech_threshold", "0.6");
 
   try {
     const response = await fetch(`${config.baseUrl}/audio/transcriptions`, {
@@ -68,7 +74,15 @@ export async function transcribeAudio(
     if (!parsed.success) {
       throw new AsrError("ASR_FAILED", "转写服务返回格式异常。", 502);
     }
-    return { text: parsed.data.text.trim(), provider: "whisper", durationMs: Date.now() - started };
+    const guarded = guardTranscript(parsed.data.text);
+    if (!guarded.ok) {
+      throw new AsrError(
+        "ASR_HALLUCINATION",
+        guarded.reason === "repeated" ? "检测到重复的幻听文本，请重新录音。" : "没有识别到有效语音，请重新录音。",
+        422,
+      );
+    }
+    return { text: guarded.text, provider: "whisper", durationMs: Date.now() - started };
   } catch (error) {
     if (error instanceof AsrError) throw error;
     const name = error instanceof Error ? error.name : "";
