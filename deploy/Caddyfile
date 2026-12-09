@@ -1,0 +1,29 @@
+# 生产入口：Caddy 自动申请 Let's Encrypt 证书。
+# DOMAIN 由 deploy/.env 提供，例如 lunheng.example.com。
+{$DOMAIN} {
+	encode zstd gzip
+
+	# SSE（面试追问）、大模型流式响应不能被反代缓冲。
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "microphone=(self), camera=()"
+		-Server
+	}
+
+	@static path /_next/static/* /themes/* /fonts/*
+	header @static Cache-Control "public, max-age=31536000, immutable"
+
+	log {
+		output file /data/access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+		format console
+	}
+}

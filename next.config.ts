@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["@prisma/client", "bcryptjs", "@opennextjs/cloudflare", "@prisma/adapter-d1"],
+  serverExternalPackages: ["@prisma/client", "bcryptjs"],
   eslint: { ignoreDuringBuilds: false },
   async headers() {
     return [

@@ -45,3 +45,9 @@ Thumbs.db
 
 # V10 本地离线 Docker 验证上下文（构建产物，不入库）
 _docker_v10/
+
+# Cloudflare build/cache & local worker secrets
+.open-next/
+.wrangler/
+.dev.vars
+deploy/.env

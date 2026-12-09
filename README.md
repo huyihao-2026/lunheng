@@ -6,6 +6,9 @@
 
 - 竞赛：传智杯国赛 · 应用赛道
 - 技术：Next.js 15 App Router + React 19 + TypeScript strict + Tailwind 3.4 + Prisma 6 / SQLite
+- 线上演示：<https://lunheng.lunheng.workers.dev>（Cloudflare Workers + D1，历史入口）
+- 国内预览：<https://lunheng-gateway.pages.dev>（Pages 反代，仅预览；国内 4G 未全量实测，不作为正式参赛地址）
+- 正式参赛地址：待香港 VPS + 域名（当前 `BLOCKED_DEPLOY`，见 `deploy/PURCHASE.md`）
 - 原则：**零密钥可完整演示**；有 Key 时走真实模型；录音默认不落盘、不上传
 
 ---
@@ -37,6 +40,18 @@ pnpm dev
 演示账号「演示账号01」：Lv.7、连续 12 天、812 分、排行榜第 128 名，含 12 条历史训练 / 模拟记录、4 篇笔记、120 词词书、24 枚徽章中的 7 枚。落地页与登录页的演示按钮都会**直接提交登录表单**跳到 `/practice`，不再经过 `/login`。执行 `pnpm db:seed:demo` 时会额外生成 440 位演示赛季学员，只在演示账号的「演示数据」语境下出现，不会混入真实用户的排行榜。
 
 > `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
+
+## 一点、V11：手机端可用，正式入口不伪造
+
+V11 只修国内入口与手机端，不改选题、七 Agent、评分和演示数据：
+
+- `/simulation/[id]` 手机端聊天优先：面试官/模式可折叠，textarea 300px（390），提交完整可见；360/430 实测无横向滚动。
+- `/training` 查询瘦身（`select` + `take 60`，不拉 360 条 `contentJson`），新增 loading/error；10 次刷新 0.07–0.40s、0 报错。
+- Cloudflare Pages 反代 `https://lunheng-gateway.pages.dev` 已通登录/Server Action/Cookie/SSE；AI 在该入口仍是 `mock-fallback`，不宣传为真实 AI 上线。
+- 香港 VPS + Caddy 部署包在 `deploy/`；无服务器/域名，M4 为 `BLOCKED_DEPLOY`。需要我提供的 4 个值见 `deploy/PURCHASE.md`。
+- 验证：typecheck、lint、63 单测、12 项 Playwright、19/19 build；截图 `shots/v11/`。
+
+详见 [V11_AUDIT.md](docs/V11_AUDIT.md)、[V11_CHANGELOG.md](docs/V11_CHANGELOG.md)、[DEPLOY_HK.md](docs/DEPLOY_HK.md)。
 
 ## 一点〇、V9：先证明麦克风收到人声，再相信转写
 

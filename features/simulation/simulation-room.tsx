@@ -56,6 +56,19 @@ export function SimulationRoom({
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const answerCount = messages.filter((m) => m.role === "user").length;
   const followUpCount = Math.max(0, messages.filter((m) => m.role === "interviewer").length - 1);
+  const inputStatus =
+    recorder.error ||
+    (inputMode === "voice"
+      ? recorder.transcriptState === "no-speech"
+        ? "没有检测到人声，请检查麦克风或直接输入"
+        : recorder.transcriptState === "finalizing"
+          ? "正在整理文字…"
+          : recorder.transcriptState === "listening"
+            ? recorder.chunkCount > 0
+              ? `正在听写 · 第 ${recorder.chunkCount} 段`
+              : "正在听写…"
+            : "录音只用于转写，不保存音频"
+      : "Ctrl/⌘ + Enter 发送");
 
   useEffect(() => {
     const timer = window.setInterval(() => setRemaining((v) => Math.max(0, v - 1)), 1000);
@@ -179,32 +192,32 @@ export function SimulationRoom({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1560px] px-5 pb-10 pt-7 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto w-full max-w-[1560px] px-4 pb-24 pt-4 md:px-8 md:pb-10 md:pt-7">
+      <div className="flex flex-wrap items-end justify-between gap-2 md:gap-4">
         <div>
-          <p className="label-caps text-muted">SIMULATION / 面试房间</p>
-          <div className="mt-2 flex flex-wrap items-baseline gap-3">
-            <h1 className="font-serif text-[38px] leading-tight md:text-[46px]">
+          <p className="label-caps hidden text-muted sm:block">SIMULATION / 面试房间</p>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:mt-2">
+            <h1 className="font-serif text-[28px] leading-tight md:text-[46px]">
               {scenario.mode}面 · {scenario.title.split("·")[0]?.trim()}
             </h1>
-            <span className="text-[16px] text-muted">
+            <span className="text-[14px] text-muted md:text-[16px]">
               第 {round} 题 / 共 {questionsTotal(scenario)} 题 · {scenario.role}
             </span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white/60 px-3 py-1.5 font-mono text-[16px] text-ink-soft">
+          <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white/60 px-3 py-1.5 font-mono text-[14px] text-ink-soft md:text-[16px]">
             <Timer className="h-3.5 w-3.5" /> 剩余 {formatClock(remaining)}
           </span>
-          <span className="rounded-pill bg-accent/10 px-3 py-1.5 text-[16px] text-accent-deep">
+          <span className="hidden rounded-pill bg-accent/10 px-3 py-1.5 text-[16px] text-accent-deep sm:inline-flex">
             {scenario.mode}面
           </span>
           <form action={finishSimulationSession}>
             <input type="hidden" name="sessionId" value={sessionId} />
             <button
               type="submit"
-              disabled={streaming || answerCount === 0}
-              className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white/70 px-4 py-2 text-[16px] text-ink-soft transition hover:border-accent/40 hover:text-accent-deep disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={streaming || (answerCount === 0 && remaining > 0)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white/70 px-3 text-[14px] text-ink-soft transition hover:border-accent/40 hover:text-accent-deep disabled:cursor-not-allowed disabled:opacity-40 md:h-auto md:px-4 md:py-2 md:text-[16px]"
             >
               结束面试 <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
@@ -212,8 +225,8 @@ export function SimulationRoom({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)_304px]">
-        <aside className="space-y-4">
+      <div className="mt-4 grid gap-4 md:mt-6 xl:grid-cols-[280px_minmax(0,1fr)_304px]">
+        <aside className="order-2 hidden space-y-4 xl:order-none xl:block">
           <div className="card p-5">
             <div className="flex items-center gap-3">
               <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#5E5347] font-serif text-[26px] text-white">
@@ -274,8 +287,59 @@ export function SimulationRoom({
           </div>
         </aside>
 
-        <section className="card flex min-h-[620px] flex-col overflow-hidden xl:max-h-[660px]">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3 text-[16px] text-muted">
+        <section className="card order-1 flex h-[calc(100dvh-300px)] min-h-[460px] flex-col overflow-hidden xl:order-none xl:h-[600px] xl:min-h-[600px] xl:max-h-[600px]">
+          <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 xl:hidden">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5E5347] font-serif text-[16px] text-white">
+              {scenario.persona.slice(0, 1)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[16px] text-ink">
+                {scenario.persona.split(/[，,。]/)[0]} · {scenario.mode}面
+              </p>
+              <p className="truncate text-[12px] text-muted">
+                {scenario.role} · {aiProvider === "openai" ? "AI 面试官" : aiProvider === "mock-fallback" ? "AI 回退" : "规则面试官"}
+              </p>
+            </div>
+            <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">
+              <span className={cn("h-1.5 w-1.5 rounded-full", recorder.status === "recording" ? "animate-pulse bg-danger" : "bg-muted-2")} />
+              {recorder.status === "recording" ? "录音中" : "麦克风"}
+            </span>
+          </div>
+
+          <details className="border-b border-line px-4 py-2 text-[14px] xl:hidden">
+            <summary className="cursor-pointer text-muted">面试官与模式</summary>
+            <p className="mt-2 leading-6 text-ink-soft">{scenario.persona}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {MODES.map((mode) => (
+                <span
+                  key={mode.key}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1",
+                    scenario.mode === mode.key ? "border-accent/40 bg-accent/10 text-accent-deep" : "border-line text-muted",
+                  )}
+                >
+                  {mode.label}
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-2">
+              {[
+                { label: "逻辑", value: scores.logic },
+                { label: "抗压", value: scores.stability },
+                { label: "表达", value: scores.clarity },
+              ].map((item) => (
+                <div key={item.label}>
+                  <p className="text-[11px] text-muted-2">{item.label}</p>
+                  <p className="font-mono text-[15px] text-ink">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            <p className={cn("mt-2 rounded-inner px-2 py-1.5 text-[12px] leading-5", scores.stability < 65 ? "bg-danger/10 text-danger" : "bg-sage/10 text-sage")}>
+              {scores.stability < 65 ? "抗压偏低" : "状态稳定"} · {scores.risk}
+            </p>
+          </details>
+
+          <div className="hidden items-center justify-between border-b border-line px-5 py-3 text-[16px] text-muted xl:flex">
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent-deep">{scenario.mode}面</span>
               <span>追问 {followUpCount} 次</span>
@@ -346,15 +410,77 @@ export function SimulationRoom({
             <div ref={bottomRef} />
           </div>
 
-          <div className="border-t border-line px-5 py-3">
+          <div className="border-t border-line px-3 py-2.5 md:px-5 md:py-3">
             {hintVisible && hint ? (
-              <div className="mb-2 flex items-start gap-2 rounded-inner bg-sage/10 px-3 py-2 text-[16px] leading-5 text-sage">
+              <div className="mb-2 flex items-start gap-2 rounded-inner bg-sage/10 px-3 py-2 text-[14px] leading-5 text-sage md:text-[16px]">
                 <Waves className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {hint}
               </div>
             ) : null}
-            {error ? <p className="mb-2 text-[16px] text-danger">{error}</p> : null}
-            <div className="flex items-end gap-2">
+            {error ? <p className="mb-2 text-[14px] text-danger md:text-[16px]">{error}</p> : null}
+
+            <div className="sm:hidden">
+              <textarea
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send(answer);
+                }}
+                rows={2}
+                placeholder={recorder.status === "recording" ? "正在听…也可以直接改文字" : "输入你的回答，或点麦克风说话"}
+                className="input-base min-h-[72px] w-full resize-none py-2.5 text-[16px] leading-6"
+              />
+              <p className="mt-1 truncate text-[11px] text-muted-2">{inputStatus}</p>
+              <div className="mt-2 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
+                  onClick={toggleMic}
+                  disabled={streaming}
+                  className={cn(
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition",
+                    recorder.status === "recording"
+                      ? "border-danger/30 bg-danger text-white"
+                      : "border-line bg-white/70 text-ink-soft",
+                  )}
+                >
+                  {recorder.status === "recording" ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                {recorder.retryable ? (
+                  <button type="button" onClick={recorder.retryTranscription} className="shrink-0 text-[12px] text-accent-deep underline underline-offset-4">
+                    重试
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setHintVisible((v) => !v)}
+                  disabled={!hint}
+                  className="shrink-0 rounded-full border border-line px-2 py-1 text-[12px] text-muted disabled:opacity-40"
+                >
+                  提示
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void send("这个问题我暂时没有例子，想先换一个角度。")}
+                  disabled={streaming}
+                  className="shrink-0 text-[12px] text-muted disabled:opacity-40"
+                >
+                  跳过
+                </button>
+                <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-2">{answer.length} 字</span>
+                <button
+                  type="button"
+                  onClick={() => void send(answer)}
+                  disabled={streaming || answer.trim().length < 6}
+                  className="flex h-11 shrink-0 items-center gap-1 rounded-pill bg-accent px-3 text-[14px] font-medium text-white shadow-soft transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  提交
+                </button>
+              </div>
+            </div>
+
+            <div className="hidden items-end gap-2 sm:flex">
               <button
                 type="button"
                 aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
@@ -380,28 +506,11 @@ export function SimulationRoom({
                   placeholder={recorder.status === "recording" ? "正在听…也可以直接改文字" : "输入你的回答，或点左侧麦克风说话"}
                   className="input-base min-h-[48px] w-full resize-none py-2.5 text-[16px] leading-6"
                 />
-                <div className="mt-1 flex items-center justify-between text-[16px] text-muted-2">
-                  <span>
-                    {recorder.error ||
-                      (inputMode === "voice"
-                        ? recorder.transcriptState === "no-speech"
-                          ? "没有检测到人声，请检查麦克风或直接输入"
-                          : recorder.transcriptState === "finalizing"
-                            ? "正在整理文字…"
-                            : recorder.transcriptState === "listening"
-                              ? recorder.chunkCount > 0
-                                ? `正在听写 · 第 ${recorder.chunkCount} 段`
-                                : "正在听写…"
-                              : "录音只用于转写，不保存音频"
-                        : "Ctrl/⌘ + Enter 发送")}
-                  </span>
-                  <span className="flex items-center gap-2">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[16px] text-muted-2">
+                  <span className="min-w-0 flex-1 truncate">{inputStatus}</span>
+                  <span className="flex shrink-0 items-center gap-2">
                     {recorder.retryable ? (
-                      <button
-                        type="button"
-                        onClick={recorder.retryTranscription}
-                        className="text-[16px] text-accent-deep underline underline-offset-4"
-                      >
+                      <button type="button" onClick={recorder.retryTranscription} className="text-accent-deep underline underline-offset-4">
                         重试转写
                       </button>
                     ) : null}
@@ -409,7 +518,7 @@ export function SimulationRoom({
                       type="button"
                       onClick={() => setHintVisible((v) => !v)}
                       disabled={!hint}
-                      className="rounded-full border border-line px-2 py-0.5 text-[16px] text-muted transition hover:text-accent-deep disabled:opacity-40"
+                      className="rounded-full border border-line px-2 py-0.5 text-muted transition hover:text-accent-deep disabled:opacity-40"
                     >
                       提示 1/1
                     </button>
@@ -417,7 +526,7 @@ export function SimulationRoom({
                       type="button"
                       onClick={() => void send("这个问题我暂时没有例子，想先换一个角度。")}
                       disabled={streaming}
-                      className="text-[16px] text-muted hover:text-ink disabled:opacity-40"
+                      className="text-muted hover:text-ink disabled:opacity-40"
                     >
                       跳过
                     </button>
@@ -437,8 +546,8 @@ export function SimulationRoom({
           </div>
         </section>
 
-        <aside className="space-y-4">
-          <div className="card p-5">
+        <aside className="order-3 space-y-4 xl:order-none">
+          <div className="card hidden p-5 xl:block">
             <div className="flex items-center justify-between">
               <p className="label-caps text-muted">LIVE SCORE / 实时评估</p>
               <span className="text-[16px] text-muted-2">随回答更新</span>
@@ -472,7 +581,7 @@ export function SimulationRoom({
             </div>
           </div>
 
-          <div className="card-flat p-4">
+          <div className="card-flat hidden p-4 xl:block">
             <p className="label-caps text-muted">AGENT / 轨迹</p>
             <ul className="mt-3 space-y-2 text-[16px] leading-5 text-muted">
               <li className="flex items-center gap-2"><span className="h-1 w-1 rounded-full bg-sage" /> 已读取场景卡与评分 rubric</li>
@@ -481,7 +590,7 @@ export function SimulationRoom({
             </ul>
           </div>
 
-          <div className="card-flat p-4">
+          <div className="card-flat hidden p-4 xl:block">
             <p className="label-caps text-muted">RUBRIC / 本场看什么</p>
             <ul className="mt-3 space-y-1.5 text-[16px] leading-5 text-ink-soft">
               {scenario.rubric.slice(0, 5).map((item) => (

@@ -17,13 +17,25 @@ export async function startSimulationSession(formData: FormData) {
   if (!row) throw new Error("面试场景不存在。");
   const scenario = scenarioFromRow(row);
 
+  const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+  await prisma.session.updateMany({
+    where: {
+      userId: user.id,
+      scenarioId,
+      mode: "simulation",
+      status: "in_progress",
+      startedAt: { lt: cutoff },
+    },
+    data: { status: "failed", endedAt: new Date() },
+  });
+
   const recent = await prisma.session.findFirst({
     where: {
       userId: user.id,
       scenarioId,
       mode: "simulation",
       status: "in_progress",
-      startedAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) },
+      startedAt: { gte: cutoff },
     },
     orderBy: { startedAt: "desc" },
   });

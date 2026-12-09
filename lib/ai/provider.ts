@@ -117,6 +117,11 @@ export async function generateJson<T>(options: {
     }
     return { data: parsed.data, provider: "openai", model, latencyMs: Date.now() - started };
   } catch (error) {
+    console.error(
+      "[ai-provider] request failed",
+      options.agent,
+      error instanceof Error ? error.message.slice(0, 200) : "unknown",
+    );
     return {
       data: mockValue(),
       provider: "mock-fallback",

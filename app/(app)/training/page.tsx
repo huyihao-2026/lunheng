@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Compass, RotateCcw, Sparkles, Target } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Compass, RotateCcw, Sparkles, Target } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { DOMAINS } from "@/lib/constants";
@@ -16,18 +16,68 @@ export default async function TrainingPage({
   const user = await requireUser();
   const { domain } = await searchParams;
 
-  const [concepts, progress, dueCount, weekSessions] = await Promise.all([
-    prisma.concept.findMany({ orderBy: { order: "asc" } }),
-    prisma.conceptProgress.findMany({ where: { userId: user.id } }),
-    prisma.conceptProgress.count({ where: { userId: user.id, nextReviewAt: { lte: new Date() } } }),
-    prisma.session.count({
-      where: {
-        userId: user.id,
-        status: "completed",
-        startedAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-      },
-    }),
-  ]);
+  let concepts: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    oneLiner: string;
+    domain: string;
+    difficulty: string;
+    depth: string;
+    order: number;
+  }> = [];
+  let progress: Array<{
+    conceptId: string;
+    mastery: number;
+    practiceCount: number;
+    nextReviewAt: Date | null;
+  }> = [];
+  let dueCount = 0;
+  let weekSessions = 0;
+  let totalConcepts = 0;
+  let deepTotal = 0;
+  let briefTotal = 0;
+  let queryError = false;
+
+  try {
+    [concepts, progress, dueCount, weekSessions, totalConcepts, deepTotal, briefTotal] = await Promise.all([
+      prisma.concept.findMany({
+        where: domain ? { domain } : undefined,
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          oneLiner: true,
+          domain: true,
+          difficulty: true,
+          depth: true,
+          order: true,
+        },
+        orderBy: { order: "asc" },
+        take: 60,
+      }),
+      prisma.conceptProgress.findMany({
+        where: { userId: user.id },
+        select: { conceptId: true, mastery: true, practiceCount: true, nextReviewAt: true },
+      }),
+      prisma.conceptProgress.count({ where: { userId: user.id, nextReviewAt: { lte: new Date() } } }),
+      prisma.session.count({
+        where: {
+          userId: user.id,
+          status: "completed",
+          startedAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        },
+      }),
+      prisma.concept.count(),
+      prisma.concept.count({ where: { depth: "deep" } }),
+      prisma.concept.count({ where: { depth: { not: "deep" } } }),
+    ]);
+  } catch (error) {
+    queryError = true;
+    console.error("[training] query failed", {
+      message: error instanceof Error ? error.message : "unknown",
+    });
+  }
 
   const progressMap = new Map(progress.map((p) => [p.conceptId, p]));
   const filtered = domain ? concepts.filter((c) => c.domain === domain) : concepts;
@@ -35,7 +85,6 @@ export default async function TrainingPage({
   const brief = filtered.filter((c) => c.depth !== "deep");
   const practiced = progress.filter((p) => p.practiceCount > 0);
   const completed = practiced.length;
-  const totalConcepts = concepts.length;
   const avgMastery = practiced.length
     ? Math.round(practiced.reduce((s, p) => s + p.mastery, 0) / practiced.length)
     : 0;
@@ -48,6 +97,19 @@ export default async function TrainingPage({
         </div>
         <TrainingTabs active="concept" />
       </div>
+
+      {queryError ? (
+        <div role="alert" className="mb-5 flex items-start gap-3 rounded-inner border border-line bg-card/80 p-4 text-[16px] leading-6 text-ink-soft">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+          <div>
+            <p className="font-medium text-ink">训练数据暂时没有加载完整</p>
+            <p className="mt-1 text-muted">练习记录还在，刷新页面或回到今日练习都可以继续。</p>
+            <Link href="/training" className="mt-2 inline-flex text-accent-deep underline underline-offset-4">
+              重新加载
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
@@ -83,7 +145,7 @@ export default async function TrainingPage({
                 <div className="label-caps">DEEP DIVE / 深度精讲</div>
                 <h2 className="mt-1 heading-serif text-[24px]">值得读满 15 分钟的深度精讲</h2>
               </div>
-              <span className="text-[16px] text-muted">共 {concepts.filter((c) => c.depth === "deep").length} 篇 · 每篇 1200–1500 字</span>
+              <span className="text-[16px] text-muted">共 {deepTotal} 篇 · 每篇 1200–1500 字</span>
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
@@ -140,7 +202,7 @@ export default async function TrainingPage({
           <section className="card hidden p-6 md:block">
             <div className="flex items-end justify-between gap-3">
               <div className="label-caps">QUICK CARDS / 概念速览</div>
-              <span className="text-[16px] text-muted">共 {brief.length} 张 · 350–600 字</span>
+              <span className="text-[16px] text-muted">共 {briefTotal} 张 · 350–600 字</span>
             </div>
             <div className="mt-4 divide-y divide-line">
               {brief.slice(0, 8).map((c) => (

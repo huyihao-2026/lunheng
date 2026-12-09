@@ -148,7 +148,7 @@ export function MobileTabBar({ pathname }: { pathname: string }) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur-xl xl:hidden"
-      aria-label="移动端导航"
+      aria-label="底部导航"
     >
       <div className="mx-auto flex h-[60px] max-w-[560px] items-stretch justify-around px-1">
       {primaryNav.map((item) => {

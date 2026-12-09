@@ -1,0 +1,92 @@
+name: lunheng-prod
+
+services:
+  asr:
+    image: fedirz/faster-whisper-server:latest-cpu
+    container_name: lunheng-asr
+    init: true
+    environment:
+      WHISPER__MODEL: "/models"
+      WHISPER__INFERENCE_DEVICE: "cpu"
+      WHISPER__COMPUTE_TYPE: "int8"
+    volumes:
+      - ../asr-models/faster-whisper-small:/models:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 20s
+      timeout: 5s
+      start_period: 180s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: lunheng:v11
+    container_name: lunheng
+    init: true
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: "production"
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      DATABASE_URL: "file:/app/data/app.db"
+      NEXT_PUBLIC_APP_URL: "https://${DOMAIN}"
+      AUTH_SECRET: "${AUTH_SECRET}"
+      AI_API_KEY: "${AI_API_KEY}"
+      AI_BASE_URL: "${AI_BASE_URL:-https://api.deepseek.com/v1}"
+      AI_MODEL_FAST: "${AI_MODEL_FAST:-deepseek-chat}"
+      AI_MOCK: "auto"
+      ASR_PROVIDER: "whisper"
+      WHISPER_BASE_URL: "http://asr:8000/v1"
+      WHISPER_API_KEY: "local"
+      WHISPER_MODEL: "whisper-1"
+    volumes:
+      - lunheng-data:/app/data
+    depends_on:
+      asr:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 20s
+      timeout: 5s
+      start_period: 60s
+      retries: 8
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    container_name: lunheng-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: "${DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  lunheng-data:
+  caddy-data:
+  caddy-config:

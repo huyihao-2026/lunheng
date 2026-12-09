@@ -1,9 +1,8 @@
 /**
  * 读取 Cloudflare Workers 绑定（D1 / R2 / Workers AI）。
  *
- * 本地 `next dev` / Docker / VM 里没有 `@opennextjs/cloudflare`，动态 import 会失败，
- * 于是返回 null，调用方回退到本地实现。该包已在 next.config.ts 的
- * `serverExternalPackages` 中声明为外部依赖，所以本地构建不会因为缺少它而失败。
+ * 本地 `next dev` / Docker / VM 里 `getCloudflareContext()` 会抛错，
+ * 捕获后返回 null，调用方回退到本地实现；Cloudflare Worker 内返回真实绑定。
  */
 
 export type D1Like = { prepare: (sql: string) => unknown };
@@ -32,19 +31,12 @@ export type CfEnv = {
   [key: string]: unknown;
 };
 
-// 用变量拼出包名：本地没有安装 @opennextjs/cloudflare，静态 import 会让 typecheck/打包失败。
-// 该包已在 next.config.ts 的 serverExternalPackages 中声明为外部依赖。
-const OPEN_NEXT_MODULE = ["@opennextjs", "cloudflare"].join("/");
-
-type CloudflareModule = {
-  getCloudflareContext?: (options?: unknown) => { env?: CfEnv } | Promise<{ env?: CfEnv }>;
-};
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export async function getCfEnv(): Promise<CfEnv | null> {
   try {
-    const mod = (await import(/* webpackIgnore: true */ OPEN_NEXT_MODULE)) as CloudflareModule;
-    const context = await mod.getCloudflareContext?.({ async: true });
-    return context?.env ?? null;
+    const context = await getCloudflareContext({ async: true });
+    return (context.env as unknown as CfEnv) ?? null;
   } catch {
     return null;
   }
@@ -53,10 +45,7 @@ export async function getCfEnv(): Promise<CfEnv | null> {
 /** 同步读取绑定：D1 客户端需要在模块初始化时同步拿到 env。非 CF 环境返回 null。 */
 export function getCfEnvSync(): CfEnv | null {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require(OPEN_NEXT_MODULE) as CloudflareModule;
-    const context = mod.getCloudflareContext?.({ async: false }) as { env?: CfEnv } | undefined;
-    return context?.env ?? null;
+    return (getCloudflareContext().env as unknown as CfEnv) ?? null;
   } catch {
     return null;
   }

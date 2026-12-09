@@ -55,7 +55,7 @@ test("390 宽主操作在首屏且不被底栏遮挡", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginDemo(page);
 
-  const tabTop = await page.locator("nav[aria-label='移动端导航']").evaluate((el) => el.getBoundingClientRect().top);
+  const tabTop = await page.locator("nav[aria-label='底部导航']").evaluate((el) => el.getBoundingClientRect().top);
 
   const cases = [
     { path: "/practice", name: /开始这 15 分钟/, label: "practice" },

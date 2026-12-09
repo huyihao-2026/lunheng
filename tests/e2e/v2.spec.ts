@@ -21,7 +21,7 @@ test("新用户看到的是真实空态", async ({ page }) => {
   await page.waitForURL("**/practice**");
 
   await expect(page.getByText("今天还没开始")).toBeVisible();
-  await expect(page.getByText("暂无趋势")).toBeVisible();
+  await expect(page.getByText("本周完成")).toBeVisible();
 
   await page.goto("/leaderboard");
   await expect(page.getByRole("heading", { name: "未上榜" })).toBeVisible();

@@ -15,14 +15,8 @@
     {
       "binding": "DB",
       "database_name": "lunheng",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "46aed881-89aa-48b7-b2d7-aefdc7908b53",
       "migrations_dir": "prisma/d1"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "AVATARS",
-      "bucket_name": "lunheng-avatars"
     }
   ],
   "ai": {
@@ -32,6 +26,8 @@
   "vars": {
     "ASR_PROVIDER": "workers-ai",
     "ASR_MODEL": "@cf/openai/whisper-large-v3-turbo",
+    "AI_BASE_URL": "https://api.deepseek.com/v1",
+    "AI_MODEL_FAST": "deepseek-chat",
     "AI_MOCK": "auto",
     "NEXT_PUBLIC_ALLOW_ASR_FALLBACK": "1"
   }

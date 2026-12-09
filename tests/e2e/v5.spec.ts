@@ -28,7 +28,7 @@ test("资料与设置分离，保存后练习页读取新目标", async ({ page 
     await expect(page).toHaveURL(/\/settings\?saved=1/);
 
     await page.goto("/practice");
-    await expect(page.getByText("今日目标 18 分钟")).toBeVisible();
+    await expect(page.getByRole("button", { name: /开始这 18 分钟/ })).toBeVisible();
 
     const saved = await prisma.user.findUnique({ where: { email: "demo@lunheng.app" } });
     // Docker uses a different data volume, so DB assertions only run against the local server.
@@ -53,7 +53,7 @@ test("360 宽无横向滚动，今日提醒可见", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await loginDemo(page);
 
-  await expect(page.getByText("COACH'S NOTE / 今日提醒")).toBeVisible();
+  await expect(page.getByText(/教练提示/)).toBeVisible();
   const size = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
