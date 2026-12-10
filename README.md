@@ -49,7 +49,7 @@ V11 只修国内入口与手机端，不改选题、七 Agent、评分和演示�
 - `/training` 查询瘦身（`select` + `take 60`，不拉 360 条 `contentJson`），新增 loading/error；10 次刷新 0.07–0.40s、0 报错。
 - Cloudflare Pages 反代 `https://lunheng-gateway.pages.dev` 已通登录/Server Action/Cookie/SSE；AI 在该入口仍是 `mock-fallback`，不宣传为真实 AI 上线。
 - 香港 VPS + Caddy 部署包在 `deploy/`；无服务器/域名，M4 为 `BLOCKED_DEPLOY`。需要我提供的 4 个值见 `deploy/PURCHASE.md`。
-- 验证：typecheck、lint、63 单测、12 项 Playwright、19/19 build；截图 `shots/v11/`。
+- 验证：typecheck、lint、63 单测、12 项 Playwright、19/19 build；Docker `lunheng:v11` + ASR healthy（3000），截图 `shots/v11/`。
 
 详见 [V11_AUDIT.md](docs/V11_AUDIT.md)、[V11_CHANGELOG.md](docs/V11_CHANGELOG.md)、[DEPLOY_HK.md](docs/DEPLOY_HK.md)。
 

@@ -9,6 +9,10 @@ coverage
 .git
 .env
 .env.local
+.open-next
+.wrangler
+deploy
+prisma/d1/seed
 *.log
 *.tsbuildinfo
 

@@ -31,7 +31,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v9
+    image: lunheng:v11
     container_name: lunheng
     init: true
     ports:

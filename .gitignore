@@ -51,3 +51,6 @@ _docker_v10/
 .wrangler/
 .dev.vars
 deploy/.env
+
+# temporary pnpm/codex checks
+.tmp-*/

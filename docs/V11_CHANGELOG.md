@@ -56,6 +56,7 @@
 - `pnpm lint`：通过。
 - `pnpm test`：63 项通过。
 - `pnpm build`：19/19 页面通过，BUILD_ID `CISxlylsuypttj9tNLSWI`。
+- Docker：`lunheng:v11` + `lunheng-asr` 双服务 healthy，`http://localhost:3000/login` 200；390/360/430 手机审计与 build 一致（textarea 300/270/340，无 tabbar 遮挡，console 0）。
 - Playwright：12/12 通过（含 360/390 宽无横向滚动、主操作首屏、资料/设置流程）。桌面 + 390/360/430 手机截图；`shots/v11/`。
 - 训练页 10 次刷新：HTTP 200，0.07–0.40s，页面高 2475–2480；console error 0。
 - Git：本文件所在提交。
