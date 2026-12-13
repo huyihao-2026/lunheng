@@ -37,14 +37,19 @@ function toBase64(bytes: Uint8Array): string {
 export async function transcribeWithWorkersAi(
   ai: AiLike,
   bytes: Uint8Array,
-  options: { language?: string; timeoutMs?: number } = {},
+  options: { language?: string; timeoutMs?: number; model?: string } = {},
 ): Promise<{ text: string; model: string; durationMs: number }> {
   const started = Date.now();
   const audio = toBase64(bytes);
   const timeoutMs = options.timeoutMs ?? 60_000;
   let lastError: unknown = null;
 
-  for (const model of WORKERS_AI_MODELS) {
+  const preferred = options.model?.startsWith("@cf/") ? options.model : "";
+  const models = preferred
+    ? [preferred, ...WORKERS_AI_MODELS.filter((model) => model !== preferred)]
+    : [...WORKERS_AI_MODELS];
+
+  for (const model of models) {
     try {
       const output = await Promise.race([
         ai.run(model, {

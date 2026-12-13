@@ -14,11 +14,14 @@ export type LeaderRow = {
   streak: number;
   weeklyScore: number;
   isMe: boolean;
+  isDemo: boolean;
+  badges: string[];
 };
 
 export type LeaderboardData = {
   scope: LeaderboardScope;
   isDemoSeason: boolean;
+  demoCount: number;
   rank: number | null;
   total: number;
   percentile: number | null;
@@ -97,6 +100,13 @@ export async function getLeaderboard(
   const myRank = myIndex >= 0 ? myIndex + 1 : null;
   const previous = myIndex > 0 ? pool[myIndex - 1] : undefined;
 
+  const badgesFor = (user: { streak: number; level: number }, rank: number | null) => {
+    const badges: string[] = [];
+    if (rank !== null && rank <= 8) badges.push("本季前 8");
+    if (user.streak >= 30) badges.push("全勤 30 天");
+    return badges;
+  };
+
   const toRow = (u: (typeof users)[number], rank: number | null): LeaderRow => ({
     id: u.id,
     rank,
@@ -108,6 +118,8 @@ export async function getLeaderboard(
     streak: u.streak,
     weeklyScore: u.weeklyScore,
     isMe: u.id === userId,
+    isDemo: u.isDemo,
+    badges: badgesFor(u, rank),
   });
 
   const meRow: LeaderRow = {
@@ -121,6 +133,8 @@ export async function getLeaderboard(
     streak: me.streak,
     weeklyScore: me.weeklyScore,
     isMe: true,
+    isDemo: me.isDemo,
+    badges: badgesFor(me, myRank),
   };
 
   const top = pool.slice(0, 8).map((u, i) => toRow(u, i + 1));
@@ -180,9 +194,11 @@ export async function getLeaderboard(
   const pausePerMin = latestMetrics.pausePerMin ?? 0;
   const hasSessions = sessions.length > 0;
   const observation = hasSessions
-    ? pausePerMin >= 3
-      ? `你的短板不是不练，是「停顿没有落对地方」：最近一次每分钟停 ${pausePerMin} 次。`
-      : "你的表达已经能站住，下一步不是加内容，而是把「结论 → 例子 → 代价」固定成顺序。"
+    ? me.isDemo
+      ? `演示观察 · 这是一个用于展示的示例账号，最近一次每分钟停 ${pausePerMin} 次。`
+      : pausePerMin >= 3
+        ? `你的短板不是不练，是「停顿没有落对地方」：最近一次每分钟停 ${pausePerMin} 次。`
+        : "你的表达已经能站住，下一步不是加内容，而是把「结论 → 例子 → 代价」固定成顺序。"
     : null;
   const observationAction = hasSessions
     ? pausePerMin >= 3
@@ -192,7 +208,8 @@ export async function getLeaderboard(
 
   return {
     scope,
-    isDemoSeason: includeDemo,
+    isDemoSeason: includeDemo && users.some((u) => u.isDemo),
+    demoCount: users.filter((u) => u.isDemo).length,
     rank: myRank,
     total: pool.length,
     percentile: myRank

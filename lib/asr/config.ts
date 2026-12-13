@@ -14,11 +14,13 @@ export function getAsrConfig(): AsrConfig {
     raw === "whisper" || raw === "mock" || raw === "workers-ai" ? raw : "browser";
   const baseUrl = (process.env.WHISPER_BASE_URL ?? "http://localhost:8000/v1").replace(/\/$/, "");
   const apiKey = process.env.WHISPER_API_KEY ?? "";
+  const defaultModel = provider === "workers-ai" ? "@cf/openai/whisper-large-v3-turbo" : "whisper-1";
+  const model = process.env.ASR_MODEL?.trim() || process.env.WHISPER_MODEL?.trim() || defaultModel;
   return {
     provider,
     baseUrl,
     apiKey,
-    model: process.env.WHISPER_MODEL ?? (provider === "workers-ai" ? "@cf/openai/whisper-large-v3-turbo" : "whisper-1"),
+    model,
     configured:
       provider === "whisper"
         ? Boolean(apiKey && baseUrl)

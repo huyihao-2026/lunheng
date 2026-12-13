@@ -43,26 +43,38 @@ export async function reviewWord(input: { wordId: string; quality: 0 | 3 | 5 }):
   const { ease, interval, reps, lapses, status } = next;
   const dueAt = addDays(new Date(), next.dueInDays);
 
-  await prisma.$transaction([
-    prisma.wordProgress.upsert({
+  try {
+    await prisma.wordProgress.upsert({
       where: { userId_wordId: { userId: user.id, wordId: word.id } },
       create: { userId: user.id, wordId: word.id, status, ease, interval, dueAt, reps, lapses },
       update: { status, ease, interval, dueAt, reps, lapses },
-    }),
-    prisma.review.create({
-      data: {
-        userId: user.id,
-        wordId: word.id,
-        dueAt,
-        interval,
-        ease,
-        reps,
-        lapses,
-        lastQuality: quality,
-      },
-    }),
-  ]);
+    });
+    // D1 不支持 Prisma 交互式事务；进度落库后再写审计记录，失败也不回滚已学进度。
+    await prisma.review
+      .create({
+        data: {
+          userId: user.id,
+          wordId: word.id,
+          dueAt,
+          interval,
+          ease,
+          reps,
+          lapses,
+          lastQuality: quality,
+        },
+      })
+      .catch((error) => {
+        console.error("review log failed", error);
+      });
+  } catch (error) {
+    console.error("word progress failed", error);
+    return { ok: false, error: "保存失败，请重试" };
+  }
 
-  revalidatePath("/english/vocabulary");
+  try {
+    revalidatePath("/english/vocabulary");
+  } catch (error) {
+    console.error("vocabulary revalidate failed", error);
+  }
   return { ok: true, status, dueAt: dueAt.toISOString(), interval };
 }

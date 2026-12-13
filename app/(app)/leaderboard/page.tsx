@@ -22,23 +22,38 @@ function Row({ row, compact = false }: { row: LeaderRow; compact?: boolean }) {
         "grid items-center gap-3 rounded-inner px-3 py-1.5 transition",
         compact ? "grid-cols-[36px_1fr_auto] bg-accent/10" : "grid-cols-[36px_1fr_auto]",
         row.isMe ? "ring-1 ring-accent/30" : "hover:bg-white/35",
+        row.isDemo && "border-l-2 border-dashed border-accent/25 bg-white/15",
       )}
     >
       <span className={cn("num text-center text-[16px]", row.isMe ? "text-accent-deep" : "text-muted")}>{row.rank ?? "—"}</span>
       <div className="flex min-w-0 items-center gap-3">
         <Avatar name={row.name} src={row.avatarUrl} size={30} />
         <div className="min-w-0">
-          <p className="truncate text-[16px] text-ink">
-            {row.name}
-            {row.isMe ? <span className="ml-1.5 text-[16px] text-accent-deep">（你）</span> : null}
-          </p>
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <span className="truncate text-[16px] text-ink">
+              {row.name}
+              {row.isMe ? <span className="ml-1.5 text-[16px] text-accent-deep">（你）</span> : null}
+            </span>
+            {row.isDemo ? (
+              <span className="shrink-0 rounded-pill border border-dashed border-accent/30 bg-accent/5 px-1.5 py-0.5 text-[11px] text-accent-deep">
+                演示
+              </span>
+            ) : null}
+            {row.badges.slice(0, 2).map((badge) => (
+              <span key={badge} className="shrink-0 rounded-pill border border-line bg-white/40 px-1.5 py-0.5 text-[11px] text-muted-2">
+                {badge}
+              </span>
+            ))}
+          </div>
           <p className="mt-0.5 truncate text-[16px] text-muted">
             连续 {row.streak} 天{row.school ? ` · ${row.school}` : ""}
           </p>
         </div>
       </div>
       <div className="text-right">
-        <p className="num text-[16px] text-ink">{row.weeklyScore.toLocaleString("zh-CN")}</p>
+        <p className="num text-[16px] text-ink">
+          {row.weeklyScore.toLocaleString("zh-CN")} <span className="text-[12px] text-muted">分</span>
+        </p>
       </div>
     </div>
   );
@@ -62,7 +77,7 @@ export default async function LeaderboardPage({
       {data.isDemoSeason ? (
         <div className="flex items-start gap-2 rounded-inner border border-accent/25 bg-accent/10 px-4 py-2.5 text-[16px] leading-5 text-accent-deep">
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          演示赛季 · 以下 {data.total} 位为演示学员，仅用于功能展示，不构成真实排名。
+          演示赛季 · 以下 {data.demoCount} 位均为演示学员，数据用于功能展示，不构成真实排名。
         </div>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-5">
@@ -114,9 +129,11 @@ export default async function LeaderboardPage({
           <div className="mt-2 space-y-0.5">
             {data.top.length === 0 ? (
               <div className="px-4 py-12 text-center">
-                <p className="font-serif text-[18px] text-ink">还没有可排行的学习者</p>
+                <p className="font-serif text-[18px] text-ink">
+                  {data.isDemoSeason ? "演示赛季暂时为空" : "还没有真实学习者，完成一次训练后进入榜单"}
+                </p>
                 <p className="mx-auto mt-2 max-w-[300px] text-[16px] leading-5 text-muted">
-                  完成一次完整训练，你的连续与完成质量才会进入榜单。演示数据不会混入真实排行。
+                  真实账号的榜单只显示真实完成记录，演示数据不会混入真实排行。
                 </p>
                 <Link href="/practice" className="btn-primary mt-4 inline-flex h-9 px-4 text-[16px]">
                   去完成第一次训练 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -149,9 +166,20 @@ export default async function LeaderboardPage({
             ) : null}
           </div>
 
+          <details className="mt-4 rounded-inner border border-line bg-white/20 px-3 py-2 text-[16px] text-muted">
+            <summary className="cursor-pointer text-ink">数据说明</summary>
+            <p className="mt-2 leading-5">
+              {data.isDemoSeason
+                ? `演示赛季使用 ${data.demoCount} 位虚拟学员，分数为功能演示数据，会随每次重置种子数据更新；切换真实账号后不会混入。`
+                : "真实账号只显示真实完成记录；演示赛季单独标注，不混入本榜。"}
+            </p>
+          </details>
+
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[16px] text-muted">
             <span>
-              共 {data.total} 位学习者 · 你的连续 {data.streak} 天
+              {data.isDemoSeason
+                ? `共 ${data.demoCount} 位演示学员 · 你的连续 ${data.streak} 天`
+                : `共 ${data.total} 位真实学习者 · 你的连续 ${data.streak} 天`}
             </span>
             <Link href="/practice" className="inline-flex items-center gap-1 text-accent-deep transition hover:underline">
               去练一次，明天往上挪 <ArrowUpRight className="h-3 w-3" />

@@ -367,20 +367,20 @@ async function main() {
 
   const includeDemoPopulation = process.env.SEED_DEMO === "1";
   if (includeDemoPopulation) {
-  const totalUsers = 440;
+  const totalUsers = 20;
   const names = makeNames(totalUsers + 20);
   const demoName = "演示账号01";
   const TOP8 = [
-    { name: "林知远", score: 1284, streak: 41 },
-    { name: "周慕之", score: 1196, streak: 33 },
-    { name: "苏晚", score: 1142, streak: 28 },
-    { name: "程一鸣", score: 1038, streak: 25 },
-    { name: "何以宁", score: 986, streak: 22 },
-    { name: "顾清", score: 942, streak: 19 },
-    { name: "许未", score: 908, streak: 17 },
-    { name: "江照", score: 874, streak: 15 },
+    { name: "林知远", score: 920, streak: 34 },
+    { name: "周慕之", score: 900, streak: 31 },
+    { name: "苏晚", score: 880, streak: 28 },
+    { name: "程一鸣", score: 850, streak: 24 },
+    { name: "何以宁", score: 830, streak: 19 },
+    { name: "顾清", score: 760, streak: 17 },
+    { name: "许未", score: 720, streak: 15 },
+    { name: "江照", score: 680, streak: 12 },
   ];
-  const reserved = new Set([demoName, ...TOP8.map((t) => t.name), "柯言"]);
+  const reserved = new Set([demoName, ...TOP8.map((t) => t.name)]);
   const otherNames = names.filter((n) => !reserved.has(n)).slice(0, totalUsers - 1);
 
   const usersData: Prisma.UserCreateManyInput[] = [];
@@ -389,30 +389,24 @@ async function main() {
     let weeklyScore: number;
     if (rank <= 8) {
       weeklyScore = TOP8[rank - 1]?.score ?? 860;
-    } else if (rank < 127) {
-      weeklyScore = Math.round(862 - ((862 - 831) * (rank - 9)) / 118 + (rand() - 0.5) * 4);
-    } else if (rank === 127) {
-      weeklyScore = 829;
     } else {
-      weeklyScore = Math.min(809, Math.round(806 - (rank - 128) * 1.9 + (rand() - 0.5) * 10));
+      weeklyScore = Math.max(480, Math.round(660 - (rank - 9) * 18 + (rand() - 0.5) * 6));
     }
     const streak =
       rank <= 8
         ? TOP8[rank - 1]?.streak ?? 10
-        : rank === 127
-          ? 11
-          : Math.max(0, Math.round(12 + (rand() - 0.35) * 16));
+        : Math.max(0, Math.round(12 + (rand() - 0.35) * 16));
     usersData.push({
       id: `u_${rank.toString().padStart(3, "0")}`,
       email: `learner${rank}@lunheng.app`,
-      name: rank <= 8 ? (TOP8[rank - 1]?.name ?? otherNames[i] ?? `学习者${rank}`) : rank === 127 ? "柯言" : (otherNames[i] ?? `学习者${rank}`),
+      name: rank <= 8 ? (TOP8[rank - 1]?.name ?? otherNames[i] ?? `学习者${rank}`) : (otherNames[i] ?? `学习者${rank}`),
       passwordHash,
       avatarSeed: "",
       school: rank % 7 === 0 ? "中山大学" : null,
       goalsJson: JSON.stringify(["表达"]),
       level: Math.max(1, Math.min(9, Math.round(weeklyScore / 150))),
       streak,
-      longestStreak: Math.max(streak, Math.round(streak * 1.6)),
+      longestStreak: Math.min(60, Math.max(streak, Math.round(streak * 1.6))),
       xp: weeklyScore * 5,
       weeklyScore,
       englishLevel: "CET4",
@@ -426,7 +420,7 @@ async function main() {
   await prisma.user.createMany({ data: usersData });
 
   await prisma.friend.createMany({
-    data: ["u_001", "u_002", "u_003", "u_005", "u_007", "u_010", "u_014", "u_021"].map((friendId) => ({
+    data: ["u_002", "u_003", "u_005", "u_007", "u_010", "u_014", "u_019"].map((friendId) => ({
       userId: demo.id,
       friendId,
     })),

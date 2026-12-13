@@ -37,6 +37,7 @@ export async function transcribeAudio(
     const result = await transcribeWithWorkersAi(env.AI, bytes, {
       language: options.language ?? "zh",
       timeoutMs: options.timeoutMs,
+      model: config.model,
     });
     return { text: result.text, provider: "workers-ai", durationMs: result.durationMs };
   }
@@ -95,13 +96,46 @@ export async function checkAsrHealth(): Promise<{
   model: string;
   ok: boolean;
   latencyMs: number;
+  error?: string;
+  simulated?: boolean;
 }> {
   const config = getAsrConfig();
+  if (config.provider === "mock") {
+    return {
+      provider: config.provider,
+      model: config.model,
+      ok: true,
+      latencyMs: 0,
+      simulated: true,
+    };
+  }
+  if (config.provider === "workers-ai") {
+    const started = Date.now();
+    try {
+      const env = await getCfEnv();
+      const ok = hasWorkersAi(env);
+      return {
+        provider: config.provider,
+        model: config.model,
+        ok,
+        latencyMs: Date.now() - started,
+        ...(ok ? {} : { error: "WORKERS_AI_UNAVAILABLE" }),
+      };
+    } catch {
+      return {
+        provider: config.provider,
+        model: config.model,
+        ok: false,
+        latencyMs: Date.now() - started,
+        error: "WORKERS_AI_UNAVAILABLE",
+      };
+    }
+  }
   if (!config.configured || config.provider !== "whisper") {
-    return { provider: config.provider, model: config.model, ok: false, latencyMs: 0 };
+    return { provider: config.provider, model: config.model, ok: false, latencyMs: 0, error: "ASR_UNCONFIGURED" };
   }
   const url = asrHealthUrl(config.baseUrl);
-  if (!url) return { provider: config.provider, model: config.model, ok: false, latencyMs: 0 };
+  if (!url) return { provider: config.provider, model: config.model, ok: false, latencyMs: 0, error: "ASR_BASE_URL_INVALID" };
   const started = Date.now();
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(2_500) });
@@ -110,9 +144,16 @@ export async function checkAsrHealth(): Promise<{
       model: config.model,
       ok: response.ok,
       latencyMs: Date.now() - started,
+      ...(response.ok ? {} : { error: `WHISPER_HTTP_${response.status}` }),
     };
   } catch {
-    return { provider: config.provider, model: config.model, ok: false, latencyMs: Date.now() - started };
+    return {
+      provider: config.provider,
+      model: config.model,
+      ok: false,
+      latencyMs: Date.now() - started,
+      error: "WHISPER_UNREACHABLE",
+    };
   }
 }
 

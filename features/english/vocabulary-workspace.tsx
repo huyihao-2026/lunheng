@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { BookOpen, Check, ChevronRight, Flame, HelpCircle, MoreHorizontal, Sparkles, Star, Volume2, X } from "lucide-react";
 import { ScoreRing, Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
@@ -99,6 +99,8 @@ export function VocabularyWorkspace({
   );
   const [starred, setStarred] = useState<Record<string, boolean>>({});
   const [pending, startTransition] = useTransition();
+  const inFlight = useRef(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [lastInterval, setLastInterval] = useState<number | null>(null);
   const [quiz, setQuiz] = useState<ReturnType<typeof buildQuiz> | null>(() => (autoQuiz ? buildQuiz(words) : null));
   const [quizIndex, setQuizIndex] = useState(0);
@@ -118,16 +120,29 @@ export function VocabularyWorkspace({
 
   function handleReview(quality: 0 | 3 | 5) {
     const word = words[index];
-    if (!word || pending) return;
+    if (!word || pending || inFlight.current) return;
+    inFlight.current = true;
+    setReviewError(null);
+    const before = statuses[word.id] ?? "new";
     setStatuses((prev) => ({
       ...prev,
       [word.id]: quality === 0 ? "new" : quality === 5 ? "review" : "review",
     }));
     startTransition(async () => {
-      const res = await reviewWord({ wordId: word.id, quality });
-      if (res.ok) {
-        setLastInterval(res.interval ?? null);
-        if (res.status) setStatuses((prev) => ({ ...prev, [word.id]: res.status as Status }));
+      try {
+        const res = await reviewWord({ wordId: word.id, quality });
+        if (res.ok) {
+          setLastInterval(res.interval ?? null);
+          if (res.status) setStatuses((prev) => ({ ...prev, [word.id]: res.status as Status }));
+        } else {
+          setStatuses((prev) => ({ ...prev, [word.id]: before }));
+          setReviewError(res.error ?? "保存失败，请重试");
+        }
+      } catch {
+        setStatuses((prev) => ({ ...prev, [word.id]: before }));
+        setReviewError("网络连接中断，进度已回滚，请重试");
+      } finally {
+        inFlight.current = false;
       }
     });
     if (index + 1 < words.length) setIndex(index + 1);
@@ -151,7 +166,12 @@ export function VocabularyWorkspace({
     const quality: 0 | 5 = correct ? 5 : 0;
     setStatuses((prev) => ({ ...prev, [q.word.id]: correct ? "review" : "new" }));
     startTransition(async () => {
-      await reviewWord({ wordId: q.word.id, quality });
+      try {
+        const res = await reviewWord({ wordId: q.word.id, quality });
+        if (!res.ok) setReviewError(res.error ?? "保存失败，请重试");
+      } catch {
+        setReviewError("网络连接中断，请重试");
+      }
     });
     window.setTimeout(() => {
       if (quizIndex + 1 >= quiz.length) {
@@ -308,16 +328,21 @@ export function VocabularyWorkspace({
                 中式英语提醒：{current.chinglishTip}
               </p>
             ) : null}
+            {reviewError ? (
+              <p role="alert" className="mt-3 rounded-inner border border-danger/20 bg-danger/5 px-3 py-2 text-[14px] text-danger">
+                {reviewError}
+              </p>
+            ) : null}
           </div>
 
-          <div className="mt-8 grid grid-cols-3 gap-3 xl:absolute xl:inset-x-7 xl:bottom-6 xl:mt-0">
-            <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(0)} className="h-11 gap-2">
+          <div className="mt-4 grid grid-cols-3 gap-3 xl:absolute xl:inset-x-7 xl:bottom-6 xl:mt-0">
+            <Button type="button" variant="outline" disabled={pending} aria-busy={pending} onClick={() => handleReview(0)} className="h-11 gap-2">
               <X className="h-4 w-4" /> 不认识
             </Button>
-            <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(3)} className="h-11 gap-2">
+            <Button type="button" variant="outline" disabled={pending} aria-busy={pending} onClick={() => handleReview(3)} className="h-11 gap-2">
               <HelpCircle className="h-4 w-4" /> 模糊
             </Button>
-            <Button type="button" disabled={pending} onClick={() => handleReview(5)} className="h-11 gap-2 bg-accent text-white hover:bg-accent-deep">
+            <Button type="button" disabled={pending} aria-busy={pending} onClick={() => handleReview(5)} className="h-11 gap-2 bg-accent text-white hover:bg-accent-deep">
               <Check className="h-4 w-4" /> 认识
             </Button>
           </div>
@@ -480,16 +505,23 @@ export function VocabularyWorkspace({
       <div className="h-20 lg:hidden" />
 
       {!quiz ? (
-        <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 grid grid-cols-3 gap-2 border-t border-line bg-card/95 px-3 py-2.5 shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur lg:hidden">
-          <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(0)} className="h-12 gap-1 px-2 text-[16px]">
-            <X className="h-4 w-4" /> 不认识
-          </Button>
-          <Button type="button" variant="outline" disabled={pending} onClick={() => handleReview(3)} className="h-12 gap-1 px-2 text-[16px]">
-            <HelpCircle className="h-4 w-4" /> 模糊
-          </Button>
-          <Button type="button" disabled={pending} onClick={() => handleReview(5)} className="h-12 gap-1 bg-accent px-2 text-[16px] text-white hover:bg-accent-deep">
-            <Check className="h-4 w-4" /> 认识
-          </Button>
+        <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-card/95 px-3 py-2.5 shadow-[0_-8px_24px_rgb(var(--shadow-rgb)/0.12)] backdrop-blur lg:hidden">
+          {reviewError ? (
+            <p role="alert" className="mb-2 rounded-inner bg-danger/10 px-3 py-1.5 text-[13px] text-danger">
+              {reviewError}
+            </p>
+          ) : null}
+          <div className="grid grid-cols-3 gap-2">
+            <Button type="button" variant="outline" disabled={pending} aria-busy={pending} onClick={() => handleReview(0)} className="h-12 gap-1 px-2 text-[16px]">
+              <X className="h-4 w-4" /> 不认识
+            </Button>
+            <Button type="button" variant="outline" disabled={pending} aria-busy={pending} onClick={() => handleReview(3)} className="h-12 gap-1 px-2 text-[16px]">
+              <HelpCircle className="h-4 w-4" /> 模糊
+            </Button>
+            <Button type="button" disabled={pending} aria-busy={pending} onClick={() => handleReview(5)} className="h-12 gap-1 bg-accent px-2 text-[16px] text-white hover:bg-accent-deep">
+              <Check className="h-4 w-4" /> 认识
+            </Button>
+          </div>
         </div>
       ) : null}
 

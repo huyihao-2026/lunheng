@@ -31,7 +31,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v11
+    image: lunheng:v12
     container_name: lunheng
     init: true
     ports:
@@ -48,6 +48,7 @@ services:
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
       ASR_PROVIDER: "whisper"
+      SEED_DEMO: "1"
       WHISPER_BASE_URL: "http://asr:8000/v1"
       WHISPER_API_KEY: "local"
       WHISPER_MODEL: "whisper-1"

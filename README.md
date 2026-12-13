@@ -37,9 +37,22 @@ pnpm dev
 - 邮箱：`demo@lunheng.app`
 - 密码：`Lunheng2026!`
 
-演示账号「演示账号01」：Lv.7、连续 12 天、812 分、排行榜第 128 名，含 12 条历史训练 / 模拟记录、4 篇笔记、120 词词书、24 枚徽章中的 7 枚。落地页与登录页的演示按钮都会**直接提交登录表单**跳到 `/practice`，不再经过 `/login`。执行 `pnpm db:seed:demo` 时会额外生成 440 位演示赛季学员，只在演示账号的「演示数据」语境下出现，不会混入真实用户的排行榜。
+演示账号「演示账号01」：Lv.7、连续 12 天、812 分、20 人演示赛季第 6 名，含 12 条历史训练 / 模拟记录、4 篇笔记、120 词词书、24 枚徽章中的 7 枚。落地页与登录页的演示按钮都会**直接提交登录表单**跳到 `/practice`，不再经过 `/login`。`pnpm db:seed:demo` 会生成 20 位演示赛季学员；V12 起他们带「演示」徽章，不会混入真实用户的排行榜。
 
-> `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 440 位演示学员，用于复现参考图的排行榜。两者都会清空并重建学习记录。
+> `pnpm db:seed` 只重置官方内容与 Demo 账号；`pnpm db:seed:demo` 额外生成 20 位演示学员，用于演示排行榜与徽章。两者都会清空并重建学习记录。
+
+## 最新、V12：词汇写不丢、语音健康可解释、排行不再混演示
+
+V12 只修三处真实问题，不改选题与整体视觉：
+
+1. **词汇保存**：`reviewWord` 改顺序写、失败回滚提示、`pendingRef` 防连点；新增 `loading.tsx` 与 `error.tsx`，错误页可重试/回词汇。
+2. **语音健康**：health 返回真实 `provider/model/ok/latencyMs/error/simulated`；ASR model 读取 `ASR_MODEL`；Workers AI 不可用时返回 503，不再伪装成功。模拟室底部显示真实状态，默认文字输入。
+3. **演示排行**：20 人演示赛季（最高 920、最低 480），演示账号 812 分第 6；列表行有「演示」徽章与虚线，页头明确“20 位均为演示学员”，新用户空榜。
+4. **验收**：66 单测、16 条 Playwright、20/20 build 全过；Docker `lunheng:v12` + ASR healthy（3000）已实跑，Docker 内 16/16 亦全过；词汇 10 连点/5 连点、失败 toast、错误页、390 模拟与真实 ASR 均留证据在 `shots/v12/`。
+
+> Pages 的 Workers AI 仍返回 `WORKERS_AI_UNAVAILABLE`，不声明真实语音上线；本地 Docker + faster-whisper 可验收。
+
+详见 [V12_AUDIT.md](docs/V12_AUDIT.md)、[V12_CHANGELOG.md](docs/V12_CHANGELOG.md)。
 
 ## 一点、V11：手机端可用，正式入口不伪造
 
@@ -200,7 +213,7 @@ pnpm lint           # next lint
 pnpm test           # Vitest 单元测试（49 项）
 pnpm test:e2e       # Playwright 端到端（12 条，生产模式）
 pnpm db:seed        # 官方内容 + Demo 账号
-pnpm db:seed:demo   # 官方内容 + 440 位演示赛季学员
+pnpm db:seed:demo   # 官方内容 + 20 位演示赛季学员
 pnpm db:reset       # prisma migrate reset（会清库）
 ```
 
@@ -214,7 +227,7 @@ docker compose up -d          # 启动；entrypoint 自动 db push + 首次播�
 docker compose ps             # 等待 healthy
 ```
 
-访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号（不生成 440 演示学员），已有数据则跳过。
+访问 <http://localhost:3000>。数据库在命名卷 `lunheng-data`（容器内 `/app/data/app.db`）；`AUTH_SECRET` 请通过 `.env` 覆盖为随机值。容器首次启动时 `scripts/docker-bootstrap.mjs` 会在空库上写入官方内容 + Demo 账号；`docker-compose.yml` 的 `SEED_DEMO=1` 会生成 20 人演示赛季，已有数据则跳过。
 
 V9 已在 Docker Engine 29.10.1 上真实 `build` / `up`：`lunheng:v9`（manifest `c731b5f038b9…`）与 `lunheng-asr`（faster-whisper-small CPU）均 healthy，登录页 HTTP 200；删除 `window.SpeechRecognition` 后 11 秒静音不产生文本、20 秒正常语音仍可转写并提交。模型文件不进入镜像，按 [ASR.md](docs/ASR.md) 挂载；完整日志、镜像 ID 与失败修复见 [DOCKER.md](docs/DOCKER.md)、[DEPLOYMENT.md](docs/DEPLOYMENT.md)。
 

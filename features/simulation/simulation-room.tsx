@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Loader2, Mic, Send, Square, Timer, Waves } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Loader2, Mic, RefreshCw, Send, Square, Timer, Waves } from "lucide-react";
 import type { SimulationScenario, SimulationTurn } from "@/lib/simulation/engine";
 import { useRecorder } from "@/features/training/use-recorder";
 import { finishSimulationSession } from "@/features/simulation/actions";
@@ -9,6 +9,17 @@ import { cn } from "@/lib/utils";
 
 type Scores = { logic: number; stability: number; clarity: number; risk: string };
 type ChatMessage = { id: string; role: "interviewer" | "user"; text: string; durationSec?: number };
+type AsrHealth = { provider: string; model: string; ok: boolean; latencyMs: number };
+
+async function fetchAsrHealth(): Promise<AsrHealth | null> {
+  try {
+    const response = await fetch("/api/asr/health", { cache: "no-store" });
+    const data = (await response.json().catch(() => null)) as AsrHealth | null;
+    return data && typeof data.provider === "string" ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 const MODES = [
   { key: "行为", label: "行为面", desc: "讲经历、讲选择" },
@@ -52,23 +63,22 @@ export function SimulationRoom({
   const [error, setError] = useState("");
   const [inputMode, setInputMode] = useState<"voice" | "text">("text");
   const [aiProvider, setAiProvider] = useState<"mock" | "openai" | "mock-fallback">("mock");
+  const [asrHealth, setAsrHealth] = useState<AsrHealth | null>(null);
+  const [healthLoading, setHealthLoading] = useState(true);
   const recorder = useRecorder();
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const answerCount = messages.filter((m) => m.role === "user").length;
   const followUpCount = Math.max(0, messages.filter((m) => m.role === "interviewer").length - 1);
-  const inputStatus =
-    recorder.error ||
-    (inputMode === "voice"
-      ? recorder.transcriptState === "no-speech"
-        ? "没有检测到人声，请检查麦克风或直接输入"
-        : recorder.transcriptState === "finalizing"
-          ? "正在整理文字…"
-          : recorder.transcriptState === "listening"
-            ? recorder.chunkCount > 0
-              ? `正在听写 · 第 ${recorder.chunkCount} 段`
-              : "正在听写…"
-            : "录音只用于转写，不保存音频"
-      : "Ctrl/⌘ + Enter 发送");
+  const refreshAsrHealth = useCallback(async () => {
+    setHealthLoading(true);
+    const health = await fetchAsrHealth();
+    setAsrHealth(health);
+    setHealthLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void refreshAsrHealth();
+  }, [refreshAsrHealth]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setRemaining((v) => Math.max(0, v - 1)), 1000);
@@ -184,11 +194,85 @@ export function SimulationRoom({
   async function toggleMic() {
     if (recorder.status === "recording") {
       recorder.stop();
-      setInputMode("text");
     } else {
       setInputMode("voice");
       await recorder.start();
     }
+  }
+
+  const asrLabel = healthLoading
+    ? "检查中"
+    : asrHealth
+      ? asrHealth.ok
+        ? `${asrHealth.provider} · ${asrHealth.model} · ${asrHealth.latencyMs}ms`
+        : `${asrHealth.provider} · 不可用`
+      : "状态未知";
+  const micLabel =
+    recorder.status === "recording"
+      ? `录音 ${formatClock(recorder.elapsed)} · 已转写 ${answer.length} 字`
+      : recorder.transcriptState === "finalizing"
+        ? "正在整理文字…"
+        : recorder.transcriptState === "no-speech"
+          ? "没有检测到人声"
+          : recorder.error
+            ? "麦克风异常"
+            : recorder.transcriptState === "listening"
+              ? `正在听写 · ${recorder.chunkCount} 段`
+              : inputMode === "voice"
+                ? "麦克风待命"
+                : "文字输入";
+  const healthTone =
+    recorder.status === "recording"
+      ? "bg-danger animate-pulse"
+      : recorder.transcriptState === "no-speech" || recorder.error || (asrHealth && !asrHealth.ok)
+        ? "bg-danger"
+        : asrHealth?.ok
+          ? "bg-sage"
+          : "bg-muted-2";
+
+  function voiceBar(compact: boolean) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 leading-5 text-muted-2",
+          compact ? "text-[11px]" : "text-[13px] md:text-[14px]",
+        )}
+      >
+        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", healthTone)} />
+        <span className="shrink-0 text-ink-soft">{micLabel}</span>
+        <span className="shrink-0">·</span>
+        <span className="min-w-0 max-w-[220px] truncate" title={asrLabel}>
+          ASR {asrLabel}
+        </span>
+        {!healthLoading && !asrHealth?.ok ? (
+          <button type="button" onClick={() => void refreshAsrHealth()} className="inline-flex shrink-0 items-center gap-0.5 text-accent-deep underline underline-offset-4">
+            <RefreshCw className="h-3 w-3" /> 重试检查
+          </button>
+        ) : null}
+        {recorder.retryable ? (
+          <button type="button" onClick={recorder.retryTranscription} className="shrink-0 text-accent-deep underline underline-offset-4">
+            重试转写
+          </button>
+        ) : null}
+        {recorder.status !== "recording" ? (
+          <button
+            type="button"
+            onClick={() => void recorder.testMicrophone()}
+            disabled={recorder.testingMic}
+            className="shrink-0 text-muted underline underline-offset-4 disabled:opacity-50"
+          >
+            {recorder.testingMic ? "检查中…" : "检查麦克风"}
+          </button>
+        ) : null}
+        {inputMode === "voice" ? (
+          <button type="button" onClick={() => setInputMode("text")} className="shrink-0 text-muted underline underline-offset-4">
+            改用文字
+          </button>
+        ) : null}
+      </div>
+    );
   }
 
   return (
@@ -430,7 +514,7 @@ export function SimulationRoom({
                 placeholder={recorder.status === "recording" ? "正在听…也可以直接改文字" : "输入你的回答，或点麦克风说话"}
                 className="input-base min-h-[72px] w-full resize-none py-2.5 text-[16px] leading-6"
               />
-              <p className="mt-1 truncate text-[11px] text-muted-2">{inputStatus}</p>
+              {voiceBar(true)}
               <div className="mt-2 flex items-center gap-1.5">
                 <button
                   type="button"
@@ -506,14 +590,9 @@ export function SimulationRoom({
                   placeholder={recorder.status === "recording" ? "正在听…也可以直接改文字" : "输入你的回答，或点左侧麦克风说话"}
                   className="input-base min-h-[48px] w-full resize-none py-2.5 text-[16px] leading-6"
                 />
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[16px] text-muted-2">
-                  <span className="min-w-0 flex-1 truncate">{inputStatus}</span>
+                {voiceBar(false)}
+                <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[14px] text-muted-2">
                   <span className="flex shrink-0 items-center gap-2">
-                    {recorder.retryable ? (
-                      <button type="button" onClick={recorder.retryTranscription} className="text-accent-deep underline underline-offset-4">
-                        重试转写
-                      </button>
-                    ) : null}
                     <button
                       type="button"
                       onClick={() => setHintVisible((v) => !v)}

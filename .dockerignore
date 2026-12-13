@@ -2,6 +2,7 @@ node_modules
 .next
 data
 .tools
+.tmp-*
 shots
 test-results
 playwright-report
