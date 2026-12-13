@@ -49,7 +49,7 @@
 | Vitest | 9 文件 / 66 项全过 |
 | Playwright | 16/16（含 V12 4 条） |
 | typecheck / lint | 均 0 |
-| `next build` | 20/20，宿主 `BUILD_ID = 28cABY0y1AMAWlS6WcG_x`；Docker `9cfDymv5OxKnQH3HqNZel` |
+| `next build` | 20/20，宿主 `BUILD_ID = DYseh8vlygOe2ea2J8s9a`；Docker `EX5rGACy67tQBWECsizbSSun` |
 | 词汇 10 连点 | 11 个不同词，10 POST，console 0 |
 | 词汇 5 连点 | 仅 1 POST，无崩溃 |
 | 失败注入 | toast 出现，词条前进，可继续 |
@@ -57,7 +57,7 @@
 | 模拟 390 | 输入 300px，提交可见，页面 960，ASR 状态真实，console 0（网络中断探针除外） |
 | 演示排行 | 20 人、812 分第 6、920 最高、演示徽章、`shots/v12/leaderboard-demo-1440.png` |
 | 新用户排行 | 未上榜，空态，`shots/v12/leaderboard-new-1440.png` |
-| Docker v12 | `lunheng:v12` + `lunheng-asr` healthy（3000），Docker 内 16/16 全过；登录 200 |
+| Docker v12 | `lunheng:v12` 镜像 `4d472e746df8` + `lunheng-asr` healthy（3000，TZ Asia/Shanghai），Docker 内 16/16 全过；登录 200 |
 
 ## 4. 真实 ASR（本机 faster-whisper）
 

@@ -36,6 +36,7 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
+    TZ=Asia/Shanghai \
     DATABASE_URL="file:/app/data/app.db"
 
 # Prisma 的查询引擎依赖 OpenSSL；bookworm-slim 不保证自带，显式安装。

@@ -44,7 +44,13 @@ export async function getPracticeHome(userId: string, preferredSlug?: string) {
       select: { id: true, startedAt: true, overall: true, metricsJson: true, mode: true },
     }),
     prisma.session.findFirst({
-      where: { userId, mode: "training", conceptId: { not: null }, status: "completed" },
+      where: {
+        userId,
+        mode: "training",
+        conceptId: { not: null },
+        status: "completed",
+        startedAt: { lte: now },
+      },
       orderBy: { startedAt: "desc" },
       include: { concept: true },
     }),
@@ -61,7 +67,11 @@ export async function getPracticeHome(userId: string, preferredSlug?: string) {
   monday.setDate(now.getDate() - mondayOffset);
 
   const todaySession = sessions.find(
-    (s) => dateKeyShanghai(s.startedAt) === todayKey && s.status !== "failed" && Boolean(s.conceptId),
+    (s) =>
+      s.startedAt <= now &&
+      dateKeyShanghai(s.startedAt) === todayKey &&
+      s.status !== "failed" &&
+      Boolean(s.conceptId),
   );
 
   const dueNow = due.filter((d) => !d.nextReviewAt || d.nextReviewAt <= now);

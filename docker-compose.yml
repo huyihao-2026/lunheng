@@ -47,6 +47,7 @@ services:
       NODE_ENV: "production"
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
+      TZ: "Asia/Shanghai"
       ASR_PROVIDER: "whisper"
       SEED_DEMO: "1"
       WHISPER_BASE_URL: "http://asr:8000/v1"

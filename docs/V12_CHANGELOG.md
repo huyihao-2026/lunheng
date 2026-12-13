@@ -31,6 +31,7 @@
 
 ## Docker
 
-- `lunheng:v12` 镜像 `6a746392494e`（2.31GB），容器 `lunheng` healthy，ASR `lunheng-asr` healthy。
-- 容器内 BUILD_ID `9cfDymv5OxKnQH3HqNZel`；登录 200，Docker 内 Playwright 16/16 全过。
-- `docker-compose.yml` 增加 `SEED_DEMO: "1"`，空库自动生成 20 人演示赛季；已重建容器卷并复核 812 分第 6。
+- `lunheng:v12` 镜像 `4d472e746df8`（2.31GB），容器 `lunheng` healthy，ASR `lunheng-asr` healthy。
+- 容器内 BUILD_ID `EX5rGACy67tQBWECsizbSSun`；登录 200；Docker 内 Playwright 16/16（45.4s）。
+- `docker-compose.yml` 增加 `SEED_DEMO: "1"` 与 `TZ: Asia/Shanghai`；Dockerfile runner 同步固定时区，空库自动生成 20 人演示赛季。
+- 时区修复后清卷重建，390 演示首页确认“今天还没开始 / 开始这 15 分钟”，排行确认 812 分第 6。
