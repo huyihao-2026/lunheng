@@ -77,12 +77,9 @@ export function LoginForm() {
         <FieldError messages={state?.fieldErrors?.email} />
       </div>
       <div>
-        <div className="mb-1.5 flex items-center justify-between">
-          <label htmlFor="password" className="block text-[16px] text-muted">
-            密码
-          </label>
-          <span className="text-[16px] text-muted-2">演示账号可一键进入</span>
-        </div>
+        <label htmlFor="password" className="mb-1.5 block text-[16px] text-muted">
+          密码
+        </label>
         <PasswordInput name="password" placeholder="至少 6 位" />
         <FieldError messages={state?.fieldErrors?.password} />
       </div>
@@ -90,7 +87,7 @@ export function LoginForm() {
       <p className="pt-1 text-center text-[16px] text-muted">
         还没有账号？{" "}
         <Link href="/register" className="text-accent-deep underline-offset-4 hover:underline">
-          免费开始
+          注册
         </Link>
       </p>
     </form>
@@ -108,7 +105,7 @@ export function RegisterForm() {
       ) : null}
       <div>
         <label htmlFor="name" className="mb-1.5 block text-[16px] text-muted">
-          怎么称呼你
+          昵称
         </label>
         <div className="relative">
           <UserRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -143,7 +140,7 @@ export function RegisterForm() {
       </div>
       <div>
         <label htmlFor="password" className="mb-1.5 block text-[16px] text-muted">
-          设置密码
+          密码
         </label>
         <PasswordInput name="password" placeholder="至少 8 位" />
         <FieldError messages={state?.fieldErrors?.password} />
@@ -152,7 +149,7 @@ export function RegisterForm() {
       <p className="pt-1 text-center text-[16px] text-muted">
         已有账号？{" "}
         <Link href="/login" className="text-accent-deep underline-offset-4 hover:underline">
-          直接登录
+          登录
         </Link>
       </p>
     </form>

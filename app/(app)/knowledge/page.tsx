@@ -54,8 +54,6 @@ export default async function KnowledgePage({
             <h1 className="font-serif text-[30px] font-semibold leading-tight text-ink md:text-[44px]">
               {data.total} 个概念
             </h1>
-            <span className="text-[16px] text-muted">已练 {data.practiced} · 平均掌握 {data.avgMastery}%</span>
-            <span className="text-[14px] text-muted-2">本周新增 {data.weeklyNew} · 待复习 {data.due.length}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -138,7 +136,7 @@ export default async function KnowledgePage({
         </aside>
 
         <div className="order-1 min-w-0 xl:order-2">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
               {(
                 [
@@ -158,9 +156,6 @@ export default async function KnowledgePage({
                 </Link>
               ))}
             </div>
-            <span className="text-[16px] text-muted-2">
-              共 {data.concepts.length} 个 · 已内化 {data.practiced}
-            </span>
           </div>
 
           {!data.concepts.length ? (
@@ -248,11 +243,8 @@ export default async function KnowledgePage({
           <section className="mt-4 rounded-card border border-line bg-white/35 px-5 py-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2">
-                  <SparklesIcon />
-                  <span className="font-serif text-[16px] font-semibold text-ink">不确定某个概念？先问你的资料</span>
-                </div>
-                <p className="mt-1 text-[16px] text-muted">Librarian 只检索你的笔记与 128 张概念卡，回答带引用；空库不会编。</p>
+                <h2 className="font-serif text-[18px] font-semibold text-ink">检索知识库</h2>
+                <p className="mt-1 text-[16px] text-muted">从你的笔记与 {data.total} 张概念卡中检索，回答带引用。</p>
               </div>
             </div>
             <div className="mt-3"><KnowledgeAsk /></div>
@@ -272,10 +264,8 @@ export default async function KnowledgePage({
             ) : (
               <div className="flex min-h-[220px] flex-col items-center justify-center rounded-inner border border-dashed border-line/80 px-5 text-center">
                 <GitBranch className="h-6 w-6 text-muted-2" strokeWidth={1.4} />
-                <p className="mt-3 font-serif text-[16px] text-ink">图谱从你的练习里长出来</p>
-                <p className="mt-1.5 max-w-[200px] text-[16px] leading-5 text-muted">
-                  练完第一张概念卡后，这里会以你掌握最好的概念为中心，连起相关概念。
-                </p>
+                <p className="mt-3 font-serif text-[16px] text-ink">暂无图谱数据</p>
+                <p className="mt-1.5 max-w-[200px] text-[16px] leading-5 text-muted">完成练习后生成。</p>
               </div>
             )}
           </section>
@@ -303,13 +293,5 @@ export default async function KnowledgePage({
         </aside>
       </div>
     </div>
-  );
-}
-
-function SparklesIcon() {
-  return (
-    <span className="grid h-7 w-7 place-items-center rounded-full bg-accent/10 text-[16px] text-accent-deep">
-      ✦
-    </span>
   );
 }

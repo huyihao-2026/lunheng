@@ -87,12 +87,8 @@ export function AppHeader({ user }: { user: HeaderUser }) {
               >
                 <p className="label-caps">通知</p>
                 <div className="mt-3 space-y-3 text-[16px] leading-6 text-ink-soft">
-                  <p>{user.todayTrained ? "今天已经练过。想再练一次，随时开始。" : "今天还没有练。15 分钟就够了。"}</p>
-                  <p className="text-muted">
-                    {user.todayTrained
-                      ? `连续第 ${user.streak} 天已记录，明天同一时间见。`
-                      : "今天完成一次训练，就会开始记录连续天数。"}
-                  </p>
+                  <p className="font-medium">{user.todayTrained ? "今日训练已完成" : "今日尚未训练"}</p>
+                  <p className="text-muted">{user.todayTrained ? `连续 ${user.streak} 天` : "完成训练后记录连续天数。"}</p>
                 </div>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>

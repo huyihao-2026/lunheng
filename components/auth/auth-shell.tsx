@@ -13,7 +13,7 @@ export function AuthShell({
   subtitle,
 }: {
   children: React.ReactNode;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle: string;
 }) {
@@ -28,8 +28,8 @@ export function AuthShell({
             </Link>
           </div>
 
-          <p className="mt-8 label-caps text-accent-deep">{eyebrow}</p>
-          <h1 className="mt-3 font-serif text-[32px] font-semibold leading-[1.25] tracking-[0.01em] text-ink sm:text-[36px]">
+          {eyebrow ? <p className="mt-8 label-caps text-accent-deep">{eyebrow}</p> : null}
+          <h1 className={eyebrow ? "mt-3 font-serif text-[32px] font-semibold leading-[1.25] tracking-[0.01em] text-ink sm:text-[36px]" : "mt-8 font-serif text-[32px] font-semibold leading-[1.25] tracking-[0.01em] text-ink sm:text-[36px]"}>
             {title}
           </h1>
           <p className="mt-3 text-[16px] leading-7 text-muted">{subtitle}</p>
@@ -37,15 +37,9 @@ export function AuthShell({
           <div className="mt-7">{children}</div>
 
           <section aria-label="演示账号" className="mt-7 rounded-inner border border-line bg-surface/60 p-4">
-            <p className="text-[16px] font-medium text-ink-soft">没有账号？直接体验演示账号</p>
-            <p className="mt-1 text-[16px] leading-6 text-muted">演示账号01 已准备完整训练数据，可浏览全部页面。</p>
-            <DemoLoginButton className="mt-3 h-11 w-full px-5 text-[16px]" />
+            <DemoLoginButton className="h-11 w-full px-5 text-[16px]" />
           </section>
         </div>
-
-        <p className="mt-5 text-center text-[16px] leading-6 text-muted-2">
-          登录即表示同意仅将数据用于本机演示 · 录音默认不落盘
-        </p>
       </main>
     </div>
   );

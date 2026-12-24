@@ -114,22 +114,8 @@ export default async function VocabularyPage({
 
       <VocabularyWorkspace
         words={data.words}
-        level={data.target}
-        levelLabel={data.targetLabel}
         bookLabel={data.targetLabel}
-        groupNo={data.groupNo}
-        groupCount={data.groupCount}
-        groupSize={data.groupSize}
-        learned={data.learned}
-        dueCount={data.dueCount}
         weak={data.weak}
-        retention={data.retention}
-        retentionDelta={data.retentionDelta}
-        totalWords={data.totalWords}
-        todayReviewed={data.todayReviewed}
-        weeklyCounts={data.weeklyCounts}
-        consecutiveWrong={data.consecutiveWrong}
-        streak={data.streak}
         autoQuiz={sp.quiz === "1"}
       />
     </div>

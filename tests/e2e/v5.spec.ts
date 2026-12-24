@@ -53,7 +53,7 @@ test("360 宽无横向滚动，今日提醒可见", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await loginDemo(page);
 
-  await expect(page.getByText(/教练提示/)).toBeVisible();
+  await expect(page.getByText("今天要回答")).toBeVisible();
   const size = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,

@@ -29,12 +29,13 @@ test("新用户看到的是真实空态", async ({ page }) => {
 
   await page.goto("/english/vocabulary");
   await expect(page.getByRole("heading", { name: /第 1 组/ })).toBeVisible();
-  await expect(page.getByText("今天该复习 0 个")).toBeVisible();
-  await expect(page.getByText("暂无连续错词")).toBeVisible();
+  await expect(page.getByText("本组词表").last()).toBeVisible();
+  await expect(page.getByRole("link", { name: /开始测试/ })).toBeVisible();
+  await expect(page.getByText("RETENTION")).toHaveCount(0);
 
   await page.goto("/knowledge");
-  await expect(page.getByText("本周新增 0")).toBeVisible();
-  await expect(page.getByText("图谱从你的练习里长出来")).toBeVisible();
+  await expect(page.getByText("检索知识库")).toBeVisible();
+  await expect(page.getByText("暂无图谱数据")).toBeVisible();
 });
 
 test("主题切换写入 html 并在刷新后保持", async ({ page }) => {

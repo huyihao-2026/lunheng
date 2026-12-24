@@ -84,10 +84,6 @@ export function openingFor(scenario: SimulationScenario, candidateName: string) 
   return `${candidateName}，你好。我是${company}的${name}，${profile?.interviewerTitle ?? scenario.role}，今天负责这轮${position}面试。大约 15 分钟，我会顺着你的回答追问，不用背标准答案。第一个问题：${q}`;
 }
 
-function clip(text: string, n = 18) {
-  return text.replace(/\s+/g, "").slice(0, n);
-}
-
 export function nextInterviewerReply(
   scenario: SimulationScenario,
   userAnswers: string[],

@@ -21,7 +21,7 @@ export default async function OnboardingPage() {
           换个账号
         </Link>
       </header>
-      <OnboardingFlow name={user.name} />
+      <OnboardingFlow />
     </main>
   );
 }

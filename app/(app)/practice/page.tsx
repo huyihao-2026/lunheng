@@ -12,21 +12,6 @@ import { isAiConfigured } from "@/lib/ai/provider";
 
 type Source = { title?: string; author?: string };
 
-function greeting(date: Date) {
-  const h = Number(
-    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(date),
-  );
-  if (h < 6) return "夜深了";
-  if (h < 11) return "上午好";
-  if (h < 14) return "中午好";
-  if (h < 18) return "下午好";
-  return "晚上好";
-}
-
-function dateLabel(date: Date) {
-  return new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric", weekday: "long" }).format(date);
-}
-
 function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) {
     return <div className="h-[42px] rounded-xl bg-ink/[0.035]" />;
@@ -61,7 +46,6 @@ export default async function PracticePage() {
   const curated = data.candidateConcepts.length > 1 && isAiConfigured()
     ? await curateToday(user.id, data.curatorCandidates, after)
     : null;
-  const now = new Date();
   const concept = (curated?.provider === "openai" && data.candidateConcepts.find((c) => c.slug === curated.slug)) || data.todayConcept;
 
   if (!concept) {
@@ -85,35 +69,20 @@ export default async function PracticePage() {
   const trend = data.expression.trend.map((t) => t.score).filter((n) => n > 0);
   const trendUp = trend.length >= 2 ? Math.round(((trend[trend.length - 1]! - trend[0]!) / Math.max(1, trend[0]!)) * 100) : null;
   const status = data.todaySessionId ? (data.todayReportId ? "今天已完成" : "进行中") : "今天还没开始";
-  const coachLine = !data.todaySessionId
-    ? "先读一遍，合上笔记再讲；卡住时先给结论，再补理由。"
-    : !data.todayReportId
-      ? "先给判断，再补理由；不需要逐字背定义。"
-      : "下次只改一件事：先给结论，再举一个具体例子。";
   const prompt =
     safeParseJson<{ prompts?: string[] }>(concept.contentJson, {}).prompts?.[0] ??
     `用自己的话解释「${concept.title}」，并举一个生活里的例子。`;
 
   return (
     <div className="mx-auto max-w-[1080px] space-y-5 pb-10">
-      <header className="pt-2">
-        <h1 className="font-serif text-[26px] font-semibold leading-[1.3] tracking-[0.005em] text-ink md:text-[34px]">
-          {greeting(now)}，{user.name}。
-        </h1>
-        <p className="mt-2 text-[15px] leading-6 text-muted">
-          {dateLabel(now)} · 今天只练一个概念：读 {user.dailyMinutes} 分钟，复述 3–5 分钟，结束自动复盘。
-        </p>
-      </header>
-
       <section className="card relative overflow-hidden p-5 md:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="label-caps">今天的概念</p>
+        <div className="flex justify-end">
           <span className="rounded-pill border border-accent/25 bg-accent/10 px-2.5 py-1 text-[13px] font-medium text-accent-deep">
             {status}
           </span>
         </div>
 
-        <h2 className="mt-6 font-serif text-[30px] font-semibold leading-[1.15] tracking-[0.01em] text-ink md:text-[46px]">
+        <h2 className="mt-3 font-serif text-[30px] font-semibold leading-[1.15] tracking-[0.01em] text-ink md:text-[46px]">
           「{concept.title}」
         </h2>
         <p className="mt-4 max-w-[680px] text-[16px] leading-7 text-ink-soft/90">{concept.oneLiner}</p>
@@ -154,17 +123,6 @@ export default async function PracticePage() {
         <div className="mt-8 border-t border-line pt-5">
           <p className="label-caps">今天要回答</p>
           <p className="mt-2 max-w-[680px] font-serif text-[17px] leading-8 text-ink-soft">{prompt}</p>
-          <p className="mt-3 max-w-[680px] text-[14px] leading-6 text-muted">教练提示：{coachLine}</p>
-          <details className="group mt-2">
-            <summary className="cursor-pointer list-none text-[14px] text-muted transition hover:text-ink [&::-webkit-details-marker]:hidden">
-              三条练习原则 <span className="inline-block transition group-open:rotate-45">＋</span>
-            </summary>
-            <ul className="mt-2 space-y-1.5 text-[14px] leading-6 text-muted">
-              <li>读的时候不跳读，遇到不熟的例子先停一下。</li>
-              <li>讲的时候不写稿，卡住的地方就是下次要补的地方。</li>
-              <li>复盘只改一件事，改完再练一遍。</li>
-            </ul>
-          </details>
         </div>
       </section>
 

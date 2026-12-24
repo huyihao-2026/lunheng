@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Clock3, GraduationCap, Sparkles, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, GraduationCap, Target } from "lucide-react";
 import { GOAL_OPTIONS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { completeOnboardingAction, type OnboardingState } from "./actions";
@@ -14,7 +14,7 @@ const TARGETS = [
 const DIFFICULTIES = ["入门", "严肃", "学术"] as const;
 const REMINDERS = ["08:00", "12:30", "19:00", "21:00", "22:00"] as const;
 
-export function OnboardingFlow({ name }: { name: string }) {
+export function OnboardingFlow() {
   const [state, formAction, pending] = useActionState<OnboardingState, FormData>(
     completeOnboardingAction,
     null,
@@ -45,37 +45,8 @@ export function OnboardingFlow({ name }: { name: string }) {
   const summaryGoal = GOAL_OPTIONS.find((g) => g.id === goals[0])?.label ?? "把话说清楚";
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-2rem)] max-w-[1180px] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_520px]">
-      <div className="hidden lg:block">
-        <p className="label-caps">WELCOME / 第一次见面</p>
-        <h1 className="mt-4 font-serif text-[52px] leading-[1.16] tracking-[-0.03em] text-ink">
-          先定一个目标，
-          <br />
-          再开始练。
-        </h1>
-        <p className="mt-5 max-w-[430px] text-[16px] leading-7 text-muted">
-          {name}，论衡不替你写答案。它给你一个概念、一段安静的时间、一次复述，然后逐句告诉你哪里虚、哪里绕。
-        </p>
-        <div className="mt-10 space-y-4">
-          {[
-            { icon: Target, title: "一次只练一件事", desc: "每天 15 分钟，读完、复述、复盘。" },
-            { icon: Clock3, title: "节奏由你定", desc: "10 分钟起步也可以，不追求打卡。" },
-            { icon: Sparkles, title: "零密钥也能完整跑", desc: "本地规则评测，结果可复现。" },
-          ].map((item) => (
-            <div key={item.title} className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white/40 text-accent-deep">
-                <item.icon className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-[16px] text-ink">{item.title}</p>
-                <p className="mt-0.5 text-[16px] text-muted">{item.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <form action={formAction} className="card overflow-hidden">
+    <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-[560px] items-center py-10">
+      <form action={formAction} className="card w-full overflow-hidden">
         {goals.map((goal) => (
           <input key={goal} type="hidden" name="goals" value={goal} />
         ))}
@@ -85,7 +56,7 @@ export function OnboardingFlow({ name }: { name: string }) {
               {step + 1}
             </span>
             <div>
-              <p className="label-caps">SETUP / 三步开始</p>
+              <p className="label-caps">设置 {step + 1} / 3</p>
               <p className="mt-0.5 text-[16px] text-muted">
                 {step === 0 ? "你想先解决什么？" : step === 1 ? "每天留多少时间？" : "什么时候提醒你？"}
               </p>
@@ -252,7 +223,7 @@ export function OnboardingFlow({ name }: { name: string }) {
             </div>
 
             <div className="mt-6 rounded-inner border border-line bg-paper/50 p-4">
-              <p className="label-caps">YOUR FIRST WEEK / 你的第一周</p>
+              <p className="label-caps">设置汇总</p>
               <ul className="mt-3 space-y-2 text-[16px] text-ink-soft">
                 <li className="flex items-center gap-2"><Target className="h-3.5 w-3.5 text-accent" /> 先围绕「{summaryGoal}」练 3 个概念</li>
                 <li className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5 text-accent" /> 每天 {minutes} 分钟，精讲 + 复述 + 复盘</li>
