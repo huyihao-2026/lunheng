@@ -1,4 +1,4 @@
-# 论衡 · AI 设计（V7）
+# 论衡 · AI 设计
 
 > 核心主张：**分数由确定性指标决定，模型负责解释、改写、追问与选题；任何模型失败都回退到规则结果。**  
 > V7 已把 7 个 Agent 全部接入真实 DeepSeek（有 Key 时），并在页面标明 `AI / 规则 / 规则回退`。
@@ -9,7 +9,7 @@
 页面 / Server Action / Route Handler
         │
         ▼
-HeadCoach（流程编排，不是第 8 个模型角色）
+应用层流程编排（不是第 8 个模型角色）
         │
         ▼
 runAgent(agent, schema, mock, userKey) ──► Guardian（除自身外）

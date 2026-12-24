@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820">
+  <defs>
+    <style>
+      .title { font: 700 24px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #1e1b17; }
+      .sub { font: 400 15px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #55514a; }
+      .box { fill: #fbfaf7; stroke: #cfc8bc; stroke-width: 1.5; rx: 14; }
+      .box-accent { fill: #f5efe4; stroke: #b9a98d; stroke-width: 1.5; rx: 14; }
+      .box-dark { fill: #2e3a35; stroke: #2e3a35; stroke-width: 1.5; rx: 14; }
+      .box-ai { fill: #f2efe8; stroke: #8e9f93; stroke-width: 1.5; rx: 14; }
+      .h { font: 700 18px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #1e1b17; }
+      .h-light { font: 700 18px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #ffffff; }
+      .t { font: 400 14px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #3f3b34; }
+      .t-light { font: 400 14px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #e7eee9; }
+      .small { font: 400 12.5px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #6b665d; }
+      .arrow { stroke: #9b9282; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L9,5 L0,10 z" fill="#9b9282"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="40" y="42" class="title">论衡 Lunheng · 系统架构</text>
+  <text x="40" y="68" class="sub">Next.js 15 App Router · 7 Agent 编排 · 本地 ASR · 确定性评分 · 可降级部署</text>
+
+  <rect x="40" y="92" width="1120" height="118" class="box"/>
+  <text x="62" y="122" class="h">用户端：桌面 / 手机浏览器</text>
+  <text x="62" y="150" class="t">今日 · 训练 · 模拟 · 英语 · 知识库 · 排行｜MediaRecorder + AudioWorklet｜SSE 流式追问｜主题/底图本地存储</text>
+  <text x="62" y="178" class="t">隐私边界：音频只在本次页面内存中，默认不落盘；AI Key 只存在服务端环境变量；真实 ASR 通过 HTTPS 使用麦克风。</text>
+  <path d="M600 210 L600 242" class="arrow"/>
+
+  <rect x="40" y="244" width="1120" height="112" class="box-accent"/>
+  <text x="62" y="274" class="h">应用层：Next.js 15 App Router（Node / Docker）</text>
+  <text x="62" y="302" class="t">Server Components / Pages：/practice · /training · /simulation · /english · /knowledge · /leaderboard · /profile · /settings</text>
+  <text x="62" y="330" class="t">Server Actions + Route Handlers：登录注册 / 训练提交 / 面试 SSE / 英语口语 / RAG 问答 / 报告导出 / 头像上传｜Jose JWT + HttpOnly Cookie + Zod</text>
+  <path d="M600 356 L600 386" class="arrow"/>
+
+  <rect x="40" y="388" width="355" height="188" class="box"/>
+  <text x="62" y="418" class="h">训练与评估</text>
+  <text x="62" y="446" class="t">15 分钟精讲计时</text>
+  <text x="62" y="470" class="t">3–5 分钟复述 · 流式 ASR</text>
+  <text x="62" y="494" class="t">确定性四维 / 六维评分</text>
+  <text x="62" y="518" class="t">停顿、口头禅、语速、结构证据</text>
+  <text x="62" y="542" class="t">报告：问题清单 + 逐句改写 + 下一步</text>
+
+  <rect x="422" y="388" width="356" height="188" class="box-ai"/>
+  <text x="444" y="418" class="h">AI 编排：7 Agent + Guardian</text>
+  <text x="444" y="446" class="t">Curator · Coach · Interviewer · Judge</text>
+  <text x="444" y="470" class="t">Tutor · Librarian · Guardian（安全审查）</text>
+  <text x="444" y="494" class="t">runAgent：Zod → 模型 → 校验 → 缓存</text>
+  <text x="444" y="518" class="t">无 Key / 超时 / 非法 JSON → 规则回退</text>
+  <text x="444" y="542" class="t">页面明确标记：AI / 规则 / 规则回退</text>
+
+  <rect x="805" y="388" width="355" height="188" class="box"/>
+  <text x="827" y="418" class="h">语音与知识</text>
+  <text x="827" y="446" class="t">AudioWorklet → /api/asr → faster-whisper</text>
+  <text x="827" y="470" class="t">VAD 静音门控 · 简体/标点后处理 · 防幻觉</text>
+  <text x="827" y="494" class="t">笔记切块 · 256 维轻量向量 + 关键词</text>
+  <text x="827" y="518" class="t">Top-K 检索 → 抽取式兜底 → 引用编号</text>
+  <text x="827" y="542" class="t">Librarian 只基于给定资料回答</text>
+
+  <path d="M217 576 L217 612" class="arrow"/>
+  <path d="M600 576 L600 612" class="arrow"/>
+  <path d="M982 576 L982 612" class="arrow"/>
+
+  <rect x="40" y="614" width="355" height="86" class="box"/>
+  <text x="62" y="644" class="h">Prisma 6 + SQLite</text>
+  <text x="62" y="670" class="t">User / Session / Turn / ConceptProgress / Note / Badge</text>
+
+  <rect x="422" y="614" width="356" height="86" class="box-dark"/>
+  <text x="444" y="644" class="h-light">可选外部模型</text>
+  <text x="444" y="670" class="t-light">DeepSeek（OpenAI 兼容）· 无 Key 时 mock</text>
+
+  <rect x="805" y="614" width="355" height="86" class="box"/>
+  <text x="827" y="644" class="h">部署运行时</text>
+  <text x="827" y="670" class="t">Windows Docker（应用 + ASR）→ VPS Caddy + SSH 隧道</text>
+
+  <text x="40" y="742" class="small">数据流：浏览器 → App Router / Server Actions → 领域模块 → runAgent / evaluation / RAG → Prisma → 报告与进度。</text>
+  <text x="40" y="764" class="small">评分边界：分数与证据来自规则指标；大模型只负责选题、提示、追问、改写与口语反馈，不直接决定分数。</text>
+  <text x="40" y="786" class="small">降级边界：AI Key、ASR 或外部网络不可用时，核心训练闭环、规则评分与文字输入仍可用；页面如实展示当前提供方。</text>
+</svg>

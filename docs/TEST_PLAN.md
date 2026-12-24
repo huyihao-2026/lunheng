@@ -1,116 +1,66 @@
-# 论衡 · 测试计划与结果（V9）
+# 论衡 · 测试计划与结果（当前版 V13）
 
-> 原则：确定性优先；能在单测/无头浏览器锁住的行为，不靠手工截图。  
-> 重点：先证明麦克风真的收到人声，再相信 ASR；静音必须返回空文本。
+> 同步日期：2026-12-24。旧 V9 版本的 49 项单测 / 12 条 E2E 数字已作废，由本文与根目录 README 取代；历史记录见 Git 与 `docs/V9_*`。
 
-## 1. 范围
+## 1. 当前基线
 
-| 层级 | 工具 | 覆盖 |
+| 层级 | 当前结果 | 说明 |
 |---|---|---|
-| 单元 | Vitest | 评测指标、RAG 切块、SM-2、跟读评分、Zod、录音状态机、7 Agent、ASR 合并/guard |
-| 回归 E2E | Playwright | 登录、六个一级页、报告、模拟、知识库、新用户空态、主题、手机、资料设置、加载更多 |
-| ASR E2E | Playwright | 20s 正常语音；11s 静音；ASR 503 回退 |
-| 视觉 | 截图 + 人工比对 | V9 静音 1440/390、V8 语音、V7 AI、V6 手机矩阵 |
-| 构建 | `next build` | 类型、静态生成、路由、自托管字体 |
-| 数据 | seed | 360/60/30/8/120、52×5+50×2 |
-| 容器 | Docker 29.10.1 | app + asr build/up/healthy、模型挂载、登录 200、静音/正常语音 |
+| 单元测试 | **66 passed / 9 files** | Vitest；确定性评测、RAG 切块、SM-2、跟读、录音状态机、ASR 合并/guard、7 Agent、ASR 健康检查、V12 回归 |
+| 回归 E2E | **16 passed / 5 specs** | Playwright（`playwright.prod.config.ts`）；今日/训练/模拟/报告/英语/知识库/排行/新用户/主题/移动端/设置 |
+| 构建 | `next build` 通过（20 routes） | 类型、静态生成、路由、字体 |
+| 生产环境 | 本机 Docker + ASR healthy；公网 `/login` 200 | 2026-12-24 复核 |
+| 文档版式 | 技术文档 PDF 22 页（≤30） | 已抽查封面、摘要、表格、图片、附录 |
 
-## 2. 命令
+## 2. 单元测试文件
+
+- `tests/unit/evaluation.test.ts`：评测指标与确定性
+- `tests/unit/chunk.test.ts`：RAG 切块与重叠
+- `tests/unit/srs.test.ts`：SM-2 间隔与边界
+- `tests/unit/shadowing.test.ts`：跟读评分
+- `tests/unit/voice.test.ts`：录音状态机与设备错误
+- `tests/unit/agents.test.ts`：7 Agent、Zod、mock、Guardian
+- `tests/unit/asr.test.ts`：ASR 合并、去重、静音/幻听 guard
+- `tests/unit/asr-health.test.ts`：ASR 健康与配置
+- `tests/unit/recorder-issue.test.ts`：录音问题回归
+
+## 3. 回归 E2E 文件
+
+- `tests/e2e/smoke.spec.ts`：登录、六个一级页面、核心路径
+- `tests/e2e/v2.spec.ts`：概念/报告/学习闭环
+- `tests/e2e/v5.spec.ts`：主题、移动端、资料设置
+- `tests/e2e/v6.spec.ts`：保存反馈、错误态与布局回归
+- `tests/e2e/v12.spec.ts`：ASR/面试/排行等后续回归
+
+## 4. 命令
 
 ```bash
-node node_modules/typescript/bin/tsc --noEmit
-node node_modules/next/dist/bin/next lint
-node node_modules/vitest/vitest.mjs run
-BASE_URL=http://localhost:3002 npx playwright test -c playwright.prod.config.ts
-BASE_URL=http://localhost:3002 npx playwright test -c playwright.asr.config.ts
-node node_modules/next/dist/bin/next build
-pnpm db:seed
-pnpm db:seed:demo
+pnpm exec tsc --noEmit
+pnpm lint
+pnpm test
+BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts
+pnpm build
 ```
 
-> pnpm 包装层可能因 ignored builds 返回 exit 1；以实际输出为准。生产 E2E 使用独立 `.next`，不能与 dev 共用。
+- 生产 E2E 使用独立构建与独立端口，不与 dev server 共用。
+- ASR 真实转写另用本地音频/真实麦克风与 `/api/asr/health` 验证；单元测试覆盖合并与 guard，不替代真实设备验收。
+- 若 pnpm 包装层因 ignored builds 返回非零，以实际测试输出与退出码为准；不要只看包装提示。
 
-## 3. 单元测试（49 项，7 文件）
+## 5. 本轮已覆盖的关键行为
 
-| 文件 | 数量 | 覆盖 |
-|---|---:|---|
-| `tests/unit/evaluation.test.ts` | 5 | 空/短文、口头禅、停顿估算、结构分、确定性 |
-| `tests/unit/chunk.test.ts` | 3 | 单块、300–500 + 70 重叠、空段 |
-| `tests/unit/srs.test.ts` | 5 | 升级、间隔、lapse、ease 上下限、365 天 |
-| `tests/unit/shadowing.test.ts` | 4 | 准确度、缺词、时长惩罚、0–100 |
-| `tests/unit/validation.test.ts` | 2 | 邮箱/密码、登录错误 |
-| `tests/unit/voice.test.ts` | 9 | 录音状态机、权限/无设备/占用、no-speech、stop final、重录 URL、formatBytes |
-| `tests/unit/agents.test.ts` | 10 | 7 Agent 配置/prompt、Zod、无 Key mock、Guardian 批准/拒绝、坏 JSON |
-| `tests/unit/asr.test.ts` | 11 | merge 去重、strip 尾重复、WAV、限流、空文本、guard 幻听/重复 |
+- 新用户注册后：概念/会话/进度/排行/英语/知识库均为 0；演示账号数据不泄漏到真实榜。
+- 今日概念：计时从 `startedAt` 恢复；切页/刷新不重置；只读不打卡；完成 15 分钟 + ≥3 分钟复述才计有效。
+- ASR：静音不返回幻听、不自动提交；转写为简体中文并带标点；失败时给出设备/文字输入回退。
+- 模拟面试：8 场景、候选人档案（优势/短板）、4 轮追问后自动收尾、报告可查看。
+- 英语：CET4/CET6、组大小 5–50 自定义、SM-2 一次评分事务、空数据从 0 开始。
+- 移动端：390px 无横向滚动；首屏主操作可达；底部保存条/导航不遮挡输入。
+- 主题：默认纯白；10 套主题单列全宽、滚轮切换；自定义底图与本地存储隔离。
+- 资料/设置：保存按钮 pending 结束、toast 自动消失、非法设置不白屏。
 
-结果：**49 passed**。
+## 6. 已知缺口
 
-## 4. 回归 E2E（12 条）
-
-1. 演示账号：登录 → 练习 → 报告 → 模拟 → 知识库 → 排行 → 资料。
-2. 未登录访问受保护页 → 登录。
-3. 新用户注册 → onboarding → 练习空态。
-4. 主题切换写入 html，刷新保持。
-5. 390 无横向滚动。
-6. 资料保存后 `?saved` 清理、刷新无残留。
-7. 学习设置保存 18 分钟，练习页同步。
-8. 学习设置非法值不白屏。
-9. 资料/设置 tabs 与菜单 href。
-10. 话题页首屏 CTA 可见。
-11. 词汇/设置/跟读固定操作条不挡 tabbar。
-12. 知识库首屏 12 条，加载更多 24 条。
-
-结果：**12 passed**（Docker v8 基线；V9 变更后 ASR 单独验，回归在 3001 上通过）。
-
-## 5. ASR E2E（3 条）
-
-### 5.1 streaming（20s 正常）
-
-- Chrome fake mic + `tests/fixtures/asr-zh-20s.wav`。
-- 删除 `window.SpeechRecognition` / `webkitSpeechRecognition`。
-- 训练 → 复述 → 麦克风 → 20s → 停止。
-- 断言：计时、`no-speech` 的反面、转写 > 10 字、audio、提交报告。
-
-结果：**1 passed / 26.8s**；73 字，无尾重复。
-
-### 5.2 silence（11s 静音）
-
-- fake mic 使用 `shots/asr-silence-11s.wav`。
-- 录音 12s，停止。
-- 断言：`已录 > 0`、`人声 0.0s`、`输入峰值 0%`、`已跳过静音`、textarea 0 字、无「我只想要你和我一起去」、无「转写完成」、提交 disabled；切文字输入可提交。
-
-结果：**1 passed / 18.9s**。
-
-### 5.3 fallback（ASR 503）
-
-- 拦截 `/api/asr**` 返回 503。
-- 录音 4s 停止。
-- 断言：状态「转写待重试」、audio 保留、重试/改文字；文字提交成功。
-
-结果：**1 passed / 14.9s**。
-
-## 6. 视觉与截图
-
-- `shots/v9-asr/silence-recording-1440.png`
-- `shots/v9-asr/silence-blocked-1440.png`
-- `shots/v9-asr/silence-text-fallback-1440.png`
-- `shots/v9-asr/silence-blocked-390.png`
-- `shots/v9-asr/silence-text-fallback-390.png`
-- `shots/v8-acceptance/`：20s 正常语音、报告
-- `shots/v7-acceptance/`：7 Agent 页面
-- `shots/v6-acceptance/`：手机矩阵
-
-## 7. 构建与容器
-
-- `next build`：19/19，`ICE9IdxN9kQpRCLwC73vN`。
-- Docker app：`lunheng:v9`，manifest `sha256:c731b5f038b9…`，容器 BUILD_ID `2DcInf5Xc8MpJewZqfIcQ`。
-- Docker ASR：`lunheng-asr`，faster-whisper-small（约 484MB），模型挂载 `/models`。
-- 两服务 healthy，`/login` 200。
-
-## 8. 已知缺口
-
-- faster-whisper-small 是 CPU 小模型，长句/口音准确率有限；转写文本可编辑。
-- 静音幻听从模型层无法 100% 根除；本版用 VAD 门控 + guard 双重拦截，并如实显示“没有检测到人声”。
-- 真实手机麦克风需要 HTTPS；本机用 Chrome fake mic 验收。
-- 真实手机 Safari 未覆盖。
-- 外部公网部署（GitHub/VPS/Coolify）未执行；不写“已上线”。
+- 真实手机 Safari 与部分运营商网络仍需手工复测。
+- 本地 faster-whisper 是 CPU 小模型，长句/口音准确率有限；结果可编辑。
+- 静音幻听由 VAD 门控 + guard 双重拦截，不能承诺 100%。
+- 没有 MCP/Function Calling、视觉多模态；RAG 为轻量哈希向量 + 关键词混合，不夸大为训练型语义检索。
+- 在线演示仍依赖本机 Docker、VPS 隧道与 Caddy；本机关机将不可用。

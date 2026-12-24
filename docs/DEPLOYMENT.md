@@ -1,140 +1,69 @@
-# 论衡 · 部署手册（V7）
+# 论衡 · 部署与上线（当前版 V13）
 
-> 目标拓扑：GitHub 个人仓库 → 香港/新加坡 Ubuntu VPS → Coolify → Docker Compose → HTTPS。  
-> **当前事实：本机 Docker 已验证；GitHub 远程、VPS、域名、Coolify 尚未提供，因此本文不声称“已上线”。**
+> 同步日期：2026-12-24。旧 V7「Coolify 未部署」手册已由 Git 历史保留；当前实际拓扑与状态以本文为准。
 
-## 1. 当前状态
+## 1. 当前在线拓扑
 
-| 项 | 状态 |
-|---|---|
-| 本机 Docker | `lunheng` 容器，Compose + SQLite 命名卷，`/login` 200 |
-| GitHub CLI | 本机无 `gh`，仓库无 remote |
-| GitHub 仓库 | 未创建（用户账号：`HUYIHAO-2026`） |
-| VPS | 未提供 IP / SSH / 地域 |
-| 域名 / HTTPS | 未提供 |
-| Coolify | 未安装/未连接 |
-| AI Key | 仅在本机 `.env.local`，未提交；服务器需在 Coolify Secret 中配置 |
+```text
+Windows 本机 Docker：app（Next.js :3000）+ asr（faster-whisper :8000）
+        │  SSH 反向隧道（自动重连）
+        ▼
+香港 VPS（后浪云 HK-2H4G-3M，Ubuntu 24.04）
+        │  Caddy（80/443，自动 HTTPS，反代到 127.0.0.1:3000）
+        ▼
+https://lunhengspeech.xyz
+```
 
-## 2. 本机 Docker
+- 域名：`lunhengspeech.xyz`；A 记录 `@` 与 `www` 指向 VPS 公网 IP。
+- 演示账号：`demo@lunheng.app / Lunheng2026!`；也可在落地页/登录页点击「直接体验演示账号」。
+- 当前线上健康入口：`https://lunhengspeech.xyz/login`。
+- **重要边界**：当前生产流量仍依赖本机 Docker 与隧道；本机关机、断网或休眠会导致公网不可用。完整迁移到 VPS 的脚本与步骤见 [VPS_TUNNEL_DEPLOY.md](VPS_TUNNEL_DEPLOY.md) 和 `deploy/`。
+- 本机隧道脚本：`deploy/start-vps-tunnel.ps1`（带自动重连）；VPS 侧 Caddy 配置与证书由 `docs/VPS_TUNNEL_DEPLOY.md` 记录。
+
+## 2. 本机启动与检查
 
 ```powershell
-pnpm build
-docker compose build
+# 在仓库根目录
 docker compose up -d
 docker compose ps
+
+# 隧道（如尚未启动）
+powershell -ExecutionPolicy Bypass -File deploy/start-vps-tunnel.ps1
+
+# 本机与公网检查
+curl.exe -I http://localhost:3000/login
+curl.exe -I https://lunhengspeech.xyz/login
 ```
 
-- 端口：3000。
-- 镜像：`lunheng:v7`，`sha256:45ccc89560aa3fc1a0b72b21c2bd502521b37b543e3d14213762f40d9454fdf4`。
-- 容器 BUILD_ID：`FJkPy8cedf_bebt90TPoT200`；healthy，登录 200；容器内 practice AI 选题 / settings「DeepSeek 已连接」。
-- 数据：命名卷 `lunheng_lunheng-data` → `/app/data/app.db`。
-- 健康检查：`/login`。
-- 重启：`docker compose restart`，数据保留。
-- 不要执行 `docker compose down -v`，除非确认要清空数据。
+- 应用与 ASR 容器应处于 `healthy`；本机 `3000` 与 `8000` 端口可访问。
+- 不要把 `.env`、`.env.local`、真实 API Key、数据库文件提交到仓库。
+- 不要在未备份时执行 `docker compose down -v`（会删除 SQLite 命名卷）。
 
-首次空库可播种官方内容：
+## 3. 环境变量
 
-```powershell
-docker compose exec app node node_modules/prisma/build/index.js db push
-docker compose exec app node node_modules/tsx/dist/cli.mjs prisma/seed.ts
-# 需要 440 人演示赛季时：
-docker compose exec app node node_modules/tsx/dist/cli.mjs prisma/seed-demo.ts
-```
+以 `.env.example` 和 `docker-compose.yml` 为准；服务端关键项：
 
-## 3. GitHub 新仓库
-
-用户账号：`HUYIHAO-2026`。推荐私有仓库 `lunheng`。
-
-```bash
-# 1) 安装并登录 GitHub CLI（或网页创建空仓库）
-gh auth login
-
-# 2) 在项目根目录创建并推送
-gh repo create HUYIHAO-2026/lunheng --private --source=. --remote=origin --push
-```
-
-如果仓库已存在：
-
-```bash
-git remote add origin https://github.com/HUYIHAO-2026/lunheng.git
-git push -u origin main
-```
-
-公开仓库前必须执行 §7 密钥扫描。
-
-## 4. VPS 准备
-
-- 地域：香港/新加坡，2 vCPU / 4GB RAM / ≥40GB SSD，Ubuntu 22.04。
-- 安全组：22、80、443；Coolify 安装端口 8000 仅临时开放。
-- 域名 A 记录指向 VPS 公网 IP（香港/新加坡无需备案）。
-
-```bash
-ssh root@<VPS_IP>
-apt update && apt upgrade -y
-curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash
-```
-
-访问 `http://<VPS_IP>:8000` 创建管理员，连接 GitHub App。
-
-## 5. Coolify 项目
-
-1. New Project → `lunheng`。
-2. Resource → Docker Compose → GitHub repo → branch `main` → `docker-compose.yml`。
-3. 域名：`https://<你的域名>`，开启 HTTPS（Let’s Encrypt）。
-4. 卷：`lunheng-data:/app/data`（保留 SQLite）。
-5. 实例数：**1**（SQLite 单写，不能多副本）。
-6. Healthcheck：`/login`。
-7. Auto Deploy：开启，复制 Webhook 到 GitHub（Coolify GitHub App 通常自动配置）。
-
-## 6. 环境变量（Coolify Secret）
-
-| Key | 值 |
+| 变量 | 用途 |
 |---|---|
-| `DATABASE_URL` | `file:/app/data/app.db` |
-| `AUTH_SECRET` | 随机 32 字节 Base64 |
-| `NEXT_PUBLIC_APP_URL` | `https://<域名>` |
-| `NODE_ENV` | `production` |
-| `AI_MOCK` | `0`（有 Key）/ `1`（演示） |
-| `AI_API_KEY` | DeepSeek Key（只放 Secret） |
-| `AI_BASE_URL` | `https://api.deepseek.com/v1` |
-| `AI_MODEL_FAST` / `AI_MODEL_DEEP` | `deepseek-chat` |
-| `ASR_PROVIDER` | `browser`（未配 Whisper）或 `whisper` |
-| `WHISPER_API_KEY` / `WHISPER_BASE_URL` / `WHISPER_MODEL` | 可选 |
+| `DATABASE_URL` | SQLite 路径（容器内 `/app/data/app.db`） |
+| `AUTH_SECRET` | 会话签名密钥（只放服务端/Secret） |
+| `NEXT_PUBLIC_APP_URL` | 对外站点地址（如 `https://lunhengspeech.xyz`） |
+| `AI_MOCK` | 无 Key 演示 / 有 Key 真实模型开关 |
+| `AI_API_KEY` / `AI_BASE_URL` | OpenAI 兼容模型配置；Key 不进入前端 |
+| `ASR_PROVIDER` | `whisper`（本地）或 `browser`；生产当前使用本地 faster-whisper |
+| `WHISPER_BASE_URL` | ASR 服务地址（本机 Docker 内 `http://asr:8000` 等） |
 
-`docker-compose.yml` 已将 `NEXT_PUBLIC_APP_URL` 改为 `${NEXT_PUBLIC_APP_URL:-http://localhost:3000}`，`.env` / `.env.local` 均为可选挂载，服务器只依赖 Coolify 注入的环境变量。
+## 4. 迁移到 VPS 的备用路径
 
-## 7. 自动部署验收
+如果国赛评审期间本机无法持续开机，按 [VPS_TUNNEL_DEPLOY.md](VPS_TUNNEL_DEPLOY.md) 在 VPS 上运行应用与 ASR（需要额外准备数据卷、模型与构建环境）。当前没有把“本机隧道”描述成全量云端托管。
 
-1. 修改一个页面文案，commit + push `main`。
-2. Coolify Deployments 出现新记录并成功。
-3. 线上刷新能看到新文案。
-4. `docker compose ps` 为 healthy。
-5. 训练一条记录，重启容器后记录仍在（SQLite 卷）。
-6. 回滚：Coolify 选择上一 deployment 重新部署。
+## 5. 仓库与提交
 
-## 8. 备份与恢复
+当前仓库仍在本地 `main`，尚未配置远程；推送 GitHub/Gitee、权限与密钥扫描步骤见 [submission/REPO_PUSH.md](submission/REPO_PUSH.md)。团队信息与最终提交清单见 [submission/SUBMISSION_CHECKLIST.md](submission/SUBMISSION_CHECKLIST.md)。
 
-```bash
-# 备份（宿主机）
-docker run --rm \
-  -v lunheng_lunheng-data:/data \
-  -v /root/backup:/backup \
-  alpine sh -c 'cp /data/app.db /backup/app-$(date +%F-%H%M).db'
+## 6. 已知边界
 
-# 恢复：先停容器，覆盖 app.db，再启动
-```
-
-Schema 变更前必须备份；不要在未备份时执行破坏性迁移。
-
-## 9. HTTPS 与麦克风
-
-- production cookie `secure` 依赖 HTTPS。
-- 浏览器麦克风只在 `https://` 或 `localhost` 可用；公网必须 HTTPS。
-- 语音 ASR 若用浏览器 Web Speech，Chrome 需要网络；未配置 Whisper 时页面会明确降级。
-
-## 10. 已知边界
-
-- 没有 GitHub/VPS/域名时，只完成本地 Docker 与 compose 配置，**不能**写成已部署。
-- SQLite 单实例；扩容需换 Postgres 并迁移，V7 不做。
-- Docker 默认空库播种官方 360 概念 + 1 demo；440 演示赛季需显式执行 `seed-demo.ts`。
-- 生产密钥只在 Coolify Secret；本机 `.env.local` 不提交。
+- SQLite 适合单机演示，不适合多实例写入。
+- 公网依赖本机开机、联网和隧道；Caddy 证书续期与 VPS 安全组（22/80/443）需保持。
+- 真实手机网络、不同运营商/校园网可达性仍需在提交前用移动网络复测；不以单次本机访问代替评审网络验证。
+- 真实密钥和隧道私钥只在受控位置保存，不写入文档或仓库。

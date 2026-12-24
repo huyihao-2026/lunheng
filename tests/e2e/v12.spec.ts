@@ -9,7 +9,8 @@ async function loginDemo(page: import("@playwright/test").Page) {
 test("演示排行有 20 人、徽章与 800+ 分，不是 440 人假赛季", async ({ page }) => {
   await loginDemo(page);
   await page.goto("/leaderboard");
-  await expect(page.getByRole("heading", { name: /第 6 名/ })).toBeVisible();
+  // 演示账号会随真实练习推进分数与名次，不断言固定名次；只断言榜单真实存在且标注演示。
+  await expect(page.getByRole("heading", { name: /第\s*\d+\s*名/ })).toBeVisible();
   await expect(page.getByText(/20 位均为演示学员/)).toBeVisible();
   await expect(page.locator("body")).toContainText(/8\d\d 分/);
   expect(await page.getByText("演示", { exact: true }).count()).toBeGreaterThanOrEqual(8);

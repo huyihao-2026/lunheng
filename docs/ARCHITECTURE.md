@@ -1,6 +1,8 @@
-# 论衡 · 架构设计
+# 论衡 · 架构设计（当前版本 V13）
 
 > 目标不是做一个「聊天框套壳」，而是一个可复现、可验收、无 Key 也能完整跑通的表达训练系统。
+>
+> 同步日期：2026-12-24。当前规模与测试数字以根目录 [README](../README.md) 和 [技术文档](submission/TECHNICAL_DOC.md) 为准；历史版本见 Git 提交记录。
 
 ## 1. 约束与取舍
 
@@ -34,7 +36,7 @@
 | `/login` `/register` | 公开 | 登录 / 注册；Demo 一键登录 |
 | `/onboarding` | 登录 | 三步：目标、时长/水平、提醒 |
 | `/practice` | 登录 | 首页：今日概念、15 分钟说明、周/月/连续、表达指标 |
-| `/training` | 登录 | 训练入口：24 深度 + 104 速览 + 待复习 |
+| `/training` | 登录 | 训练入口：360 概念（60 深读 + 300 速览）+ 随机话题 + 待复习 |
 | `/training/[conceptId]` | 登录 | 精讲/复述/复盘三步（`conceptId` 为 slug） |
 | `/training/topic` | 登录 | 随机话题 30 秒准备 + 3 分钟陈述 |
 | `/simulation` | 登录 | 8 个面试场景选择 |
@@ -48,6 +50,7 @@
 | `/knowledge/new` | 登录 | 自建概念 |
 | `/leaderboard` | 登录 | 排行 + 连续 + 周对比 |
 | `/profile` | 登录 | 资料、学习设置、徽章、导出 |
+| `/settings` | 登录 | 学习设置：目标级别、每日目标、提醒、词书组大小、主题 |
 | `/sessions/[id]` | 登录 | 统一报告；按 mode 渲染概念/话题/面试 |
 | `/api/knowledge/ask` | 登录 | RAG 问答 |
 | `/api/simulation/sessions/[id]/turn` | 登录 | 面试 SSE 追问 |
