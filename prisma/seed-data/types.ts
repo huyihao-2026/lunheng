@@ -33,6 +33,8 @@ export type ConceptSection = {
 export type ConceptContent = {
   minutes: number;
   definition: string;
+  /** 用生活化例子讲清概念的一段“大白话”；没有时页面会用 oneLiner 兜底。 */
+  plain?: string;
   why: string;
   sections: ConceptSection[];
   example: string;

@@ -1,4 +1,9 @@
 node_modules
+.pnpm-store
+backups
+dist
+.dev.vars
+.env.*
 .next
 data
 .tools

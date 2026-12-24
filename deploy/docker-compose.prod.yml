@@ -2,13 +2,14 @@ name: lunheng-prod
 
 services:
   asr:
-    image: fedirz/faster-whisper-server:latest-cpu
+    image: ${ASR_IMAGE:-fedirz/faster-whisper-server@sha256:760e5e43d427dc6cfbbc4731934b908b7de9c7e6d5309c6a1f0c8c923a5b6030}
     container_name: lunheng-asr
     init: true
     environment:
       WHISPER__MODEL: "/models"
       WHISPER__INFERENCE_DEVICE: "cpu"
       WHISPER__COMPUTE_TYPE: "int8"
+      OMP_NUM_THREADS: "2"
     volumes:
       - ../asr-models/faster-whisper-small:/models:ro
     healthcheck:
@@ -29,7 +30,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: lunheng:v11
+    image: lunheng:budget
     container_name: lunheng
     init: true
     env_file:
@@ -40,8 +41,10 @@ services:
       HOSTNAME: "0.0.0.0"
       DATABASE_URL: "file:/app/data/app.db"
       NEXT_PUBLIC_APP_URL: "https://${DOMAIN}"
-      AUTH_SECRET: "${AUTH_SECRET}"
-      AI_API_KEY: "${AI_API_KEY}"
+      AUTH_SECRET: "${AUTH_SECRET:?请配置 AUTH_SECRET}"
+      DEMO_USER_PASSWORD: "${DEMO_PASSWORD:?请配置 DEMO_PASSWORD}"
+      SEED_DEMO: "1"
+      AI_API_KEY: "${AI_API_KEY:-}"
       AI_BASE_URL: "${AI_BASE_URL:-https://api.deepseek.com/v1}"
       AI_MODEL_FAST: "${AI_MODEL_FAST:-deepseek-chat}"
       AI_MOCK: "auto"
@@ -51,9 +54,6 @@ services:
       WHISPER_MODEL: "whisper-1"
     volumes:
       - lunheng-data:/app/data
-    depends_on:
-      asr:
-        condition: service_healthy
     healthcheck:
       test:
         [
@@ -69,14 +69,15 @@ services:
     restart: unless-stopped
 
   caddy:
-    image: caddy:2.8.4-alpine
+    image: caddy:2.11.9-alpine
     container_name: lunheng-caddy
     ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
     environment:
-      DOMAIN: "${DOMAIN}"
+      DOMAIN: "${DOMAIN:?请配置 DOMAIN}"
+      TLS_POLICY: "${TLS_POLICY:-domain_tls}"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

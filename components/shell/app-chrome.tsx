@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { AppHeader, MobileTabBar } from "@/components/shell/app-header";
+import { AmbientAudio } from "@/components/shell/ambient-audio";
 
 export function AppChrome({
   user,
@@ -22,6 +23,7 @@ export function AppChrome({
         {children}
       </main>
       <MobileTabBar pathname={pathname} />
+      <AmbientAudio />
     </>
   );
 }

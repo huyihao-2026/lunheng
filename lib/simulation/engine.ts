@@ -1,5 +1,6 @@
 import type { Evaluation } from "@/lib/evaluation/types";
 import { evaluateTranscript } from "@/lib/evaluation/evaluate";
+import { profileFor, type ScenarioProfile } from "@/lib/simulation/profiles";
 
 export type SimulationQuestion = { q: string; followUps: string[]; lookingFor: string };
 export type SimulationRubric = { key: string; label: string; desc: string };
@@ -17,6 +18,7 @@ export type SimulationScenario = {
   pressureMoves: string[];
   rubric: SimulationRubric[];
   closing: string;
+  profile?: ScenarioProfile;
 };
 
 export type SimulationTurn = { id: string; role: string; text: string; seq: number; createdAt: string };
@@ -50,6 +52,7 @@ export function scenarioFromRow(row: ScenarioRow): SimulationScenario {
     pressureMoves: parseJson<string[]>(row.pressureMovesJson, []),
     rubric: parseJson<SimulationRubric[]>(row.rubricJson, []),
     closing: row.closing,
+    profile: profileFor(row.slug),
   };
 }
 
@@ -69,9 +72,16 @@ export function interviewerName(persona: string, role: string) {
 }
 
 export function openingFor(scenario: SimulationScenario, candidateName: string) {
-  const name = interviewerName(scenario.persona, scenario.role);
+  const profile = scenario.profile;
+  const name = profile?.interviewerName ?? interviewerName(scenario.persona, scenario.role);
+  const company = profile?.company ?? scenario.orgStyle;
+  const position = profile?.position ?? scenario.title;
   const q = scenario.questions[0]?.q ?? "先做一个两分钟的自我介绍。";
-  return `${candidateName}，你好。我是${name}，${scenario.role}。今天大约 15 分钟，我会顺着你的回答追问，不用背标准答案。第一个问题：${q}`;
+  if (scenario.language === "en") {
+    const modeLabel = scenario.mode === "压力" ? "pressure" : scenario.mode === "温和" ? "conversational" : "standard";
+    return `Hi ${candidateName}, I'm ${name}, ${profile?.interviewerTitle ?? scenario.role} at ${company}. This is a ${modeLabel} interview for the ${position} role. We'll keep it to about 15 minutes and a few questions, and I'll follow up on your answers. Let's start: ${q}`;
+  }
+  return `${candidateName}，你好。我是${company}的${name}，${profile?.interviewerTitle ?? scenario.role}，今天负责这轮${position}面试。大约 15 分钟，我会顺着你的回答追问，不用背标准答案。第一个问题：${q}`;
 }
 
 function clip(text: string, n = 18) {
@@ -84,7 +94,15 @@ export function nextInterviewerReply(
   latest: string,
 ): { text: string; isFollowUp: boolean; hint: string; round: number } {
   const index = userAnswers.length - 1;
-  const budget = Math.max(1, scenario.questions.length);
+  const budget = Math.max(1, Math.min(scenario.questions.length, scenario.profile?.rounds ?? 4));
+  if (index >= budget - 1) {
+    return {
+      text: scenario.closing || "时间差不多了。最后用一句话总结：如果只能改一个地方，你改什么？",
+      isFollowUp: false,
+      hint: "收尾给判断，不要开新话题。",
+      round: budget,
+    };
+  }
   const short = latest.replace(/\s/g, "").length < 45;
   const hasNumbers = /\d|百分之|成|倍/.test(latest);
   const pressure = scenario.mode === "压力";
@@ -95,7 +113,7 @@ export function nextInterviewerReply(
 
   if (short) {
     return {
-      text: `${clip(latest, 10) ? `「${clip(latest, 10)}」这句话太短了。` : ""}先别急着给结论，我要听过程：你当时具体做了什么，结果怎么验证？`,
+      text: "先别急着给结论。我想听具体一点：你当时做了什么，结果怎么验证？",
       isFollowUp: true,
       hint: "先把情境讲清楚，再给动作和结果。",
       round,
@@ -133,7 +151,7 @@ export function nextInterviewerReply(
   if (current && followIndex < 2) {
     const follow = current.followUps[followIndex];
     if (follow) {
-      const bridge = index === 0 ? `好。${clip(latest, 12)}，先记下。` : `你刚才说「${clip(latest, 14)}」。`;
+      const bridge = index === 0 ? "好，我记下了。" : "嗯，明白了。";
       return {
         text: `${bridge}${follow}`,
         isFollowUp: true,
@@ -153,7 +171,7 @@ export function nextInterviewerReply(
     };
   }
 
-  const bridge = latest.length > 25 ? `你刚才说「${clip(latest, 16)}」。顺着这个，` : "";
+  const bridge = latest.length > 25 ? "好，这块先聊到这。" : "";
   const follow = next.followUps[0] ?? "";
   return {
     text: `${bridge}${next.q}${follow ? ` ${follow}` : ""}`,

@@ -1,18 +1,40 @@
 name: lunheng
 
 services:
+  # Windows 的共享目录在大文件读取时可能间歇失败。只在初始化时复制到 Linux 卷。
+  asr-model:
+    image: fedirz/faster-whisper-server:latest-cpu
+    volumes:
+      - ./asr-models/faster-whisper-small:/source:ro
+      - whisper-small:/models
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        cd /models
+        verify() { echo '3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671  model.bin' | sha256sum -c -; }
+        if ! verify 2>/dev/null; then
+          cp /source/model.bin model.bin.tmp
+          mv model.bin.tmp model.bin
+          verify
+        fi
+        cp /source/config.json /source/tokenizer.json /source/vocabulary.txt .
+
   asr:
     image: fedirz/faster-whisper-server:latest-cpu
     container_name: lunheng-asr
     init: true
+    depends_on:
+      asr-model:
+        condition: service_completed_successfully
     ports:
       - "8000:8000"
     environment:
       WHISPER__MODEL: "/models"
       WHISPER__INFERENCE_DEVICE: "cpu"
       WHISPER__COMPUTE_TYPE: "int8"
+      OMP_NUM_THREADS: "2"
     volumes:
-      - ./asr-models/faster-whisper-small:/models:ro
+      - whisper-small:/models:ro
     healthcheck:
       test:
         [
@@ -31,7 +53,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: lunheng:v12
+    image: lunheng:budget
     container_name: lunheng
     init: true
     ports:
@@ -74,3 +96,5 @@ services:
 
 volumes:
   lunheng-data:
+  whisper-small:
+    name: lunheng-whisper-small-v1

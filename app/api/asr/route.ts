@@ -69,6 +69,8 @@ export async function POST(request: Request) {
     const result = await transcribeAudio(file, {
       timeoutMs: isChunk ? 30_000 : 60_000,
       language: typeof form.get("language") === "string" ? String(form.get("language")) : "zh",
+      // 分块先保留原始标点/空格，合并由客户端统一补标点，避免重叠去重被标点干扰。
+      punctuate: !isChunk,
     });
     return NextResponse.json({
       text: result.text,

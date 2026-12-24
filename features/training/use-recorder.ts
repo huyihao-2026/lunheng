@@ -20,13 +20,14 @@ import {
 import { dedupeTranscript, guardTranscript } from "@/lib/voice/guard";
 import { mergeTranscript, stripTrailingRepeat } from "@/lib/voice/merge";
 import { encodeWav } from "@/lib/voice/wav";
+import { normalizeZhTranscript } from "@/lib/asr/postprocess";
 
 export type InputMode = "voice" | "text";
 export type { RecorderStatus, SpeechStats, TranscriptState, AudioInputDevice, MicTestResult };
 
 const SILENCE_MIN_SEC = 1.2;
 const MAX_SEC = 300;
-const VOICE_CHUNK_MS = 300;
+const VOICE_CHUNK_MS = 180;
 
 type AsrResponse = {
   text?: string;
@@ -263,7 +264,7 @@ export function useRecorder(options?: { lang?: string }) {
         const text = guarded.text.trim();
         if (!text) return;
         chunkTextRef.current = dedupeTranscript(mergeTranscript(chunkTextRef.current, text));
-        setTranscript(chunkTextRef.current);
+        setTranscript(normalizeZhTranscript(chunkTextRef.current));
         if (!stoppingRef.current) setTranscriptState("listening");
         setTranscriptMessage(
           stoppingRef.current ? `已转写 ${seq + 1} 段，正在整理…` : `已转写 ${seq + 1} 段，继续听…`,
@@ -316,7 +317,7 @@ export function useRecorder(options?: { lang?: string }) {
         if (!response.ok) {
           if (data.code === "ASR_HALLUCINATION") {
             if (chunkTextRef.current.trim()) {
-              setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
+              setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
               setTranscriptState("done");
               setTranscriptMessage("完整转写被拦截，已保留分块转写；可以修改后提交。");
               return;
@@ -327,7 +328,7 @@ export function useRecorder(options?: { lang?: string }) {
             return;
           }
           if (chunkTextRef.current.trim()) {
-            setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
+            setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
             setTranscriptState("done");
             setTranscriptMessage("完整转写未成功，已保留分块转写；可以继续修改。");
             return;
@@ -341,11 +342,11 @@ export function useRecorder(options?: { lang?: string }) {
         const guarded = guardTranscript((data.text ?? "").trim());
         const text = guarded.ok ? stripTrailingRepeat(guarded.text) : "";
         if (text) {
-          setTranscript(dedupeTranscript(text));
+          setTranscript(normalizeZhTranscript(stripTrailingRepeat(text)));
           setTranscriptState("done");
           setTranscriptMessage("转写完成，可以修改后提交。");
         } else if (chunkTextRef.current.trim()) {
-          setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
+          setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
           setTranscriptState("done");
           setTranscriptMessage("已使用分块转写，可以修改后提交。");
         } else {
@@ -356,7 +357,7 @@ export function useRecorder(options?: { lang?: string }) {
       } catch {
         if (sessionRef.current !== sessionId) return;
         if (chunkTextRef.current.trim()) {
-          setTranscript(dedupeTranscript(stripTrailingRepeat(chunkTextRef.current)));
+          setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
           setTranscriptState("done");
           setTranscriptMessage("完整转写失败，已保留分块转写；可以继续修改。");
           return;
@@ -391,7 +392,8 @@ export function useRecorder(options?: { lang?: string }) {
         await transcribeBlob(blob);
         // 兜底：分块转写可能在 final 之后覆盖状态，统一再清一次尾重启片段。
         const cleaned = stripTrailingRepeat(committedRef.current);
-        if (cleaned !== committedRef.current) setTranscript(cleaned);
+        const normalized = normalizeZhTranscript(cleaned);
+        if (normalized !== committedRef.current) setTranscript(normalized);
       } else if (chunkTextRef.current.trim()) {
         setTranscriptState("done");
         setTranscriptMessage("已使用分块转写，可以修改后提交。");

@@ -76,6 +76,7 @@ export default async function ConceptTrainingPage({
         sessionId={session.id}
         initialNote={session.notes[0]?.contentMd ?? ""}
         initialStudySec={session.studySec}
+        sessionStartedAt={session.startedAt.toISOString()}
         demoMode={process.env.AI_MOCK !== "0"}
       />
     );

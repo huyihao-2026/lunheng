@@ -285,7 +285,10 @@ export function SimulationRoom({
               {scenario.mode}面 · {scenario.title.split("·")[0]?.trim()}
             </h1>
             <span className="text-[14px] text-muted md:text-[16px]">
-              第 {round} 题 / 共 {questionsTotal(scenario)} 题 · {scenario.role}
+              第 {round} 题 / 共 {questionsTotal(scenario)} 题 ·{" "}
+              {scenario.profile
+                ? `${scenario.profile.company} · ${scenario.profile.position}`
+                : scenario.role}
             </span>
           </div>
         </div>
@@ -314,11 +317,15 @@ export function SimulationRoom({
           <div className="card p-5">
             <div className="flex items-center gap-3">
               <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#5E5347] font-serif text-[26px] text-white">
-                {scenario.persona.slice(0, 1)}
+                {(scenario.profile?.interviewerName ?? scenario.persona).slice(0, 1)}
               </div>
               <div>
-                <p className="font-serif text-[20px]">{scenario.persona.split(/[，,。]/)[0]}</p>
-                <p className="mt-0.5 text-[16px] text-muted">{scenario.role}</p>
+                <p className="font-serif text-[20px]">
+                  {scenario.profile?.interviewerName ?? scenario.persona.split(/[，,。]/)[0]}
+                </p>
+                <p className="mt-0.5 text-[16px] text-muted">
+                  {scenario.profile?.interviewerTitle ?? scenario.role}
+                </p>
                 <p className="mt-1 flex items-center gap-1.5 text-[16px] text-sage">
                   <span className="h-1.5 w-1.5 rounded-full bg-sage" /> AI 面试官 · 已就绪
                 </p>
@@ -362,12 +369,32 @@ export function SimulationRoom({
             </div>
           </div>
 
+          {scenario.profile ? (
+            <div className="card-flat p-4">
+              <p className="label-caps text-muted">CANDIDATE / 候选人卡</p>
+              <p className="mt-2 text-[16px] leading-6 text-ink-soft">
+                {scenario.profile.company} · {scenario.profile.position}
+              </p>
+              <p className="mt-1 text-[15px] leading-6 text-muted">{scenario.profile.candidate.background}</p>
+              <p className="mt-3 text-[15px] leading-6 text-sage">
+                你的优势：{scenario.profile.candidate.strengths.join("、")}
+              </p>
+              <p className="mt-1 text-[15px] leading-6 text-accent-deep">
+                这场要补的：{scenario.profile.candidate.gaps.join("、")}
+              </p>
+            </div>
+          ) : null}
+
           <div className="card-flat p-4">
             <p className="label-caps text-muted">JOB / 岗位</p>
             <p className="mt-2 text-[16px] leading-6 text-ink-soft">
-              {candidateName} · 校招 · {scenario.language === "en" ? "英文" : "中文"}
+              {scenario.profile
+                ? `${scenario.profile.company} · ${scenario.profile.position}`
+                : `${candidateName} · ${scenario.orgStyle}`}
             </p>
-            <p className="mt-1 text-[16px] leading-5 text-muted-2">面试官已读取你的场景卡，不会问与岗位无关的问题。</p>
+            <p className="mt-1 text-[16px] leading-5 text-muted-2">
+              面试官已读取公司、岗位、你的优势与短板，不会问与这轮面试无关的问题。
+            </p>
           </div>
         </aside>
 
@@ -378,10 +405,11 @@ export function SimulationRoom({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[16px] text-ink">
-                {scenario.persona.split(/[，,。]/)[0]} · {scenario.mode}面
+                {scenario.profile?.interviewerName ?? scenario.persona.split(/[，,。]/)[0]} · {scenario.mode}面
               </p>
               <p className="truncate text-[12px] text-muted">
-                {scenario.role} · {aiProvider === "openai" ? "AI 面试官" : aiProvider === "mock-fallback" ? "AI 回退" : "规则面试官"}
+                {scenario.profile?.interviewerTitle ?? scenario.role} ·{" "}
+                {aiProvider === "openai" ? "AI 面试官" : aiProvider === "mock-fallback" ? "AI 回退" : "规则面试官"}
               </p>
             </div>
             <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">
@@ -390,8 +418,31 @@ export function SimulationRoom({
             </span>
           </div>
 
+          {scenario.profile ? (
+            <div className="border-b border-line px-4 py-2 text-[13px] leading-5 text-muted xl:hidden">
+              <span className="text-ink">
+                {scenario.profile.company} · {scenario.profile.position}
+              </span>
+              <br />
+              你的优势：{scenario.profile.candidate.strengths.join("、")}；要补：
+              {scenario.profile.candidate.gaps.join("、")}
+            </div>
+          ) : null}
+
           <details className="border-b border-line px-4 py-2 text-[14px] xl:hidden">
             <summary className="cursor-pointer text-muted">面试官与模式</summary>
+            {scenario.profile ? (
+              <div className="mt-2 rounded-inner bg-white/50 p-3 text-[14px] leading-6 text-ink-soft">
+                <p>
+                  {scenario.profile.company} · {scenario.profile.position}
+                </p>
+                <p className="text-muted">
+                  面试官：{scenario.profile.interviewerName}，{scenario.profile.interviewerTitle}
+                </p>
+                <p className="mt-1 text-sage">你的优势：{scenario.profile.candidate.strengths.join("、")}</p>
+                <p className="text-accent-deep">要补的：{scenario.profile.candidate.gaps.join("、")}</p>
+              </div>
+            ) : null}
             <p className="mt-2 leading-6 text-ink-soft">{scenario.persona}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {MODES.map((mode) => (
@@ -442,11 +493,12 @@ export function SimulationRoom({
               message.role === "interviewer" ? (
                 <div key={message.id} className="flex items-start gap-2.5">
                   <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#5E5347] font-serif text-[16px] text-white">
-                    {scenario.persona.slice(0, 1)}
+                    {(scenario.profile?.interviewerName ?? scenario.persona).slice(0, 1)}
                   </span>
                   <div className="max-w-[86%]">
                     <p className="mb-1 text-[16px] text-muted">
-                      面试官 · {scenario.persona.split(/[，,。]/)[0]} <span className="ml-2 text-muted-2">刚刚</span>
+                      面试官 · {scenario.profile?.interviewerName ?? scenario.persona.split(/[，,。]/)[0]}{" "}
+                      <span className="ml-2 text-muted-2">刚刚</span>
                     </p>
                     <div className="rounded-[18px] rounded-tl-md bg-white/75 px-4 py-3 text-[16px] leading-7 text-ink-soft shadow-soft">
                       {message.text}
@@ -473,7 +525,7 @@ export function SimulationRoom({
             {streamText ? (
               <div className="flex items-start gap-2.5">
                 <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#5E5347] font-serif text-[16px] text-white">
-                  {scenario.persona.slice(0, 1)}
+                  {(scenario.profile?.interviewerName ?? scenario.persona).slice(0, 1)}
                 </span>
                 <div className="max-w-[86%] rounded-[18px] rounded-tl-md bg-white/75 px-4 py-3 text-[16px] leading-7 text-ink-soft shadow-soft">
                   {streamText}
@@ -687,5 +739,5 @@ export function SimulationRoom({
 }
 
 function questionsTotal(scenario: SimulationScenario) {
-  return Math.max(6, scenario.questions.length);
+  return scenario.profile?.rounds ?? Math.max(4, Math.min(5, scenario.questions.length));
 }

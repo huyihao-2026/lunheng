@@ -14,7 +14,7 @@ type SessionMetrics = {
 
 export type PracticeHomeData = Awaited<ReturnType<typeof getPracticeHome>>;
 
-export async function getPracticeHome(userId: string, preferredSlug?: string) {
+export async function getPracticeHome(userId: string) {
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
 
@@ -25,10 +25,16 @@ export async function getPracticeHome(userId: string, preferredSlug?: string) {
       orderBy: [{ nextReviewAt: "asc" }, { mastery: "asc" }],
       take: 12,
     }),
-    prisma.concept.findFirst({
-      where: { depth: "deep", reviewed: true },
-      orderBy: { order: "asc" },
-    }),
+    // 新用户的第一课从生活里能观察到的概念开始，而不是最抽象的正义理论。
+    prisma.concept
+      .findFirst({ where: { slug: "survivorship-bias", depth: "deep", reviewed: true } })
+      .then((starter) =>
+        starter ??
+        prisma.concept.findFirst({
+          where: { depth: "deep", reviewed: true },
+          orderBy: { order: "asc" },
+        }),
+      ),
     prisma.session.findMany({
       where: { userId, startedAt: { gte: weekAgo } },
       select: { id: true, startedAt: true, status: true, conceptId: true, mode: true },
@@ -75,8 +81,7 @@ export async function getPracticeHome(userId: string, preferredSlug?: string) {
   );
 
   const dueNow = due.filter((d) => !d.nextReviewAt || d.nextReviewAt <= now);
-  const preferred = preferredSlug ? due.find((d) => d.concept.slug === preferredSlug) : undefined;
-  const candidate = preferred ?? dueNow[0] ?? due[0];
+  const candidate = dueNow[0] ?? due[0];
   const todayTraining =
     todayFull && dateKeyShanghai(todayFull.startedAt) === todayKey ? todayFull : null;
   const todayConcept = todayTraining?.concept || candidate?.concept || fallback;
@@ -112,6 +117,8 @@ export async function getPracticeHome(userId: string, preferredSlug?: string) {
 
   return {
     todayConcept,
+    // 当天已练过时保持原题，否则可从本次查询的候选中直接选题。
+    candidateConcepts: todayTraining?.concept ? [] : due.slice(0, 10).map((item) => item.concept),
     todaySessionId: todaySession?.id ?? null,
     todayReportId: todaySession?.status === "completed" ? todaySession.id : null,
     completedTrainingCount,

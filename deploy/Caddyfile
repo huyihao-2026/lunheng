@@ -1,6 +1,22 @@
-# 生产入口：Caddy 自动申请 Let's Encrypt 证书。
-# DOMAIN 由 deploy/.env 提供，例如 lunheng.example.com。
+{
+	# 浏览器访问 IP 时通常不发 SNI。此实例只托管一个站点。
+	default_sni {$DOMAIN}
+}
+
+(ip_tls) {
+	tls {
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			profile shortlived
+		}
+	}
+}
+
+(domain_tls) {
+	# 自有域名使用默认自动 HTTPS。
+}
+
 {$DOMAIN} {
+	import {$TLS_POLICY:domain_tls}
 	encode zstd gzip
 
 	# SSE（面试追问）、大模型流式响应不能被反代缓冲。

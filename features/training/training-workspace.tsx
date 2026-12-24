@@ -29,6 +29,7 @@ type Props = {
   sessionId: string;
   initialNote: string;
   initialStudySec: number;
+  sessionStartedAt: string;
   demoMode: boolean;
   coachTip?: {
     brief: string;
@@ -46,14 +47,18 @@ function fmt(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, coachTip }: Props) {
+export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, sessionStartedAt, demoMode, coachTip }: Props) {
   const content = concept.content;
   const [step, setStep] = useState<"read" | "record">("read");
   const [note, setNote] = useState(initialNote);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [noteOpen, setNoteOpen] = useState(true);
-  const [activeSec, setActiveSec] = useState(initialStudySec);
+  const startedAtMs = useRef(new Date(sessionStartedAt).getTime()).current;
+  const [activeSec, setActiveSec] = useState(() => {
+    const elapsed = Number.isFinite(startedAtMs) ? Math.floor((Date.now() - startedAtMs) / 1000) : 0;
+    return Math.min(7200, Math.max(initialStudySec, elapsed));
+  });
   const [textTranscript, setTextTranscript] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, startSubmit] = useTransition();
@@ -72,11 +77,14 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveSec((s) => Math.min(7200, s + 1));
-    }, 1000);
+    const tick = () => {
+      const elapsed = Number.isFinite(startedAtMs) ? Math.floor((Date.now() - startedAtMs) / 1000) : 0;
+      setActiveSec(Math.min(7200, Math.max(initialStudySec, elapsed)));
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [startedAtMs, initialStudySec]);
 
   const persistNote = async (value: string) => {
     setSaving(true);
@@ -135,6 +143,9 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   };
 
   const remaining = Math.max(0, 900 - activeSec);
+  const plainExplanation =
+    content.plain?.trim() ||
+    `${concept.oneLiner} 换成生活里的话：${(content.oneExample || content.example || "").split("。")[0]}。`;
   const liveTranscript = recorder.inputMode === "voice" ? recorder.transcript : textTranscript;
   const recorderStatusText =
     recorder.status === "recording"
@@ -204,6 +215,10 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 {content.definition}
               </p>
               <p className="mt-3 max-w-3xl text-[16px] leading-7 text-ink-soft">{content.why}</p>
+              <div className="mt-5 rounded-inner border border-accent/25 bg-accent/[0.07] p-4 md:p-5">
+                <div className="label-caps mb-2 text-accent-deep">先用大白话说一遍</div>
+                <p className="text-[16px] leading-7 text-ink">{plainExplanation}</p>
+              </div>
             </div>
 
             <div className="space-y-6 px-7 pb-6 md:px-9">

@@ -4,6 +4,7 @@
  */
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { DEMO_PASSWORD } from "../lib/constants";
 import { mockEmbedding } from "../lib/rag/embedding";
 import { deepConceptsA } from "./seed-data/concepts-deep-a";
 import { deepConceptsB } from "./seed-data/concepts-deep-b";
@@ -334,7 +335,7 @@ async function main() {
   });
 
   console.log("写入用户与排行…");
-  const passwordHash = await bcrypt.hash("Lunheng2026!", 8);
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const demo = await prisma.user.create({
     data: {
       id: "u_demo",

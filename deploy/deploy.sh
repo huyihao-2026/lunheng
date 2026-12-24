@@ -4,12 +4,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 COMPOSE=(docker compose --env-file "$SCRIPT_DIR/.env" -f "$SCRIPT_DIR/docker-compose.prod.yml")
+if [[ -f "$SCRIPT_DIR/offline" ]]; then export ASR_IMAGE=lunheng:whisper-760e5e43; fi
 
 usage() {
   cat <<'EOF'
-用法: ./deploy/deploy.sh <up|down|logs|ps|check|backup|restore> [备份文件]
+用法: bash deploy/deploy.sh <init|up|down|logs|ps|check|backup|restore> [参数]
 
-  up       首次初始化 deploy/.env（如不存在）、校验 compose、构建并启动
+  init     生成 deploy/.env；可追加公网 IPv4 或域名，不覆盖已有文件
+  up       校验 compose、构建并启动；已导入镜像时使用 up --no-build
   down     停止容器（保留数据卷）
   logs     跟踪 app 日志
   ps       查看容器状态与健康
@@ -26,49 +28,59 @@ need_docker() {
 
 init_env() {
   if [[ -f "$SCRIPT_DIR/.env" ]]; then
-    return
+    echo 'deploy/.env 已存在，请编辑该文件。' >&2
+    return 1
   fi
-  cp "$SCRIPT_DIR/env.example" "$SCRIPT_DIR/.env"
-  local secret
+  local secret password host="${1:-lunheng.example.com}"
+  [[ "$host" =~ ^[a-zA-Z0-9.-]+$ ]] || { echo '请只填公网 IPv4 或域名' >&2; exit 1; }
   secret="$(openssl rand -hex 32)"
-  # 兼容 GNU/BSD sed
-  sed -i.bak "s|^AUTH_SECRET=.*|AUTH_SECRET=${secret}|" "$SCRIPT_DIR/.env"
-  rm -f "$SCRIPT_DIR/.env.bak"
-  chmod 600 "$SCRIPT_DIR/.env"
-  echo "已生成 deploy/.env；请填写 DOMAIN、AI_API_KEY（可选）后重新运行 up。"
-  echo "AUTH_SECRET 已自动生成，未打印。"
-  exit 0
+  password="$(openssl rand -hex 16)"
+  (umask 077; set -C; sed -e "s|^DOMAIN=.*|DOMAIN=$host|" -e "s|^AUTH_SECRET=.*|AUTH_SECRET=$secret|" \
+    -e "s|^DEMO_PASSWORD=.*|DEMO_PASSWORD=$password|" "$SCRIPT_DIR/env.example" > "$SCRIPT_DIR/.env")
+  echo '已生成 deploy/.env 和随机密钥。确认 DOMAIN，按需填写 AI_API_KEY，再运行 up。'
 }
 
-require_domain() {
-  local domain
-  domain="$(grep -E '^DOMAIN=' "$SCRIPT_DIR/.env" | head -1 | cut -d= -f2- | tr -d '\r')"
-  if [[ -z "$domain" || "$domain" == "lunheng.example.com" ]]; then
-    echo "请先在 deploy/.env 填写已解析到本机的 DOMAIN" >&2
+configure_host() {
+  DOMAIN="$(sed -n 's/^DOMAIN=//p' "$SCRIPT_DIR/.env" | tr -d '\r')"
+  if [[ ! "$DOMAIN" =~ ^[a-zA-Z0-9.-]+\.[a-zA-Z0-9-]+$ || "$DOMAIN" == "lunheng.example.com" ]]; then
+    echo '请在 deploy/.env 填写固定公网 IPv4 或已解析的域名，不带 https://、路径或端口。' >&2
     exit 1
   fi
-  echo "$domain"
+  TLS_POLICY=domain_tls
+  if [[ "$DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then TLS_POLICY=ip_tls; fi
+  export DOMAIN TLS_POLICY
+}
+
+login_ready() {
+  [[ "$(curl -sS --max-time 8 --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$DOMAIN/login")" == 200 ]]
 }
 
 up() {
   need_docker
-  init_env
-  local domain
-  domain="$(require_domain)"
-  if [[ ! -d "$ROOT_DIR/asr-models/faster-whisper-small" ]]; then
-    echo "缺少 asr-models/faster-whisper-small；请先按 docs/DEPLOY_HK.md 下载模型。" >&2
-    exit 1
+  if [[ ! -f "$SCRIPT_DIR/.env" ]]; then init_env; return; fi
+  configure_host
+  if grep -q '^AUTH_SECRET=replace-with-' "$SCRIPT_DIR/.env"; then
+    echo '请替换 AUTH_SECRET 占位值。' >&2; exit 1
   fi
+  local f mode="${1:---build}"
+  if [[ -f "$SCRIPT_DIR/offline" ]]; then mode=--no-build; fi
+  [[ "$mode" == --build || "$mode" == --no-build ]] || { usage; exit 1; }
+  for f in config.json tokenizer.json vocabulary.txt model.bin; do
+    [[ -s "$ROOT_DIR/asr-models/faster-whisper-small/$f" ]] || { echo "语音模型缺少 $f，见 docs/DEPLOY_HK.md" >&2; exit 1; }
+  done
+  (cd "$ROOT_DIR/asr-models/faster-whisper-small" && echo '3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671  model.bin' | sha256sum -c -)
   "${COMPOSE[@]}" config >/dev/null
-  "${COMPOSE[@]}" up -d --build
-  echo "等待 app 健康检查（首次构建/播种可能需要 2-3 分钟）..."
-  for _ in $(seq 1 60); do
-    status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}starting{{end}}' lunheng 2>/dev/null || echo starting)"
-    [[ "$status" == "healthy" ]] && break
+  if [[ "$mode" == --no-build ]]; then
+    "${COMPOSE[@]}" up -d --no-build --pull never
+  else
+    "${COMPOSE[@]}" up -d --build
+  fi
+  echo '等待 Caddy 签发证书并验证登录页…'
+  for _ in $(seq 1 30); do
+    if login_ready 2>/dev/null && [[ "$(docker inspect -f '{{.State.Health.Status}}' lunheng-asr)" == healthy ]]; then check; return; fi
     sleep 5
   done
-  "${COMPOSE[@]}" ps
-  echo "入口: https://${domain}"
+  check
 }
 
 backup() {
@@ -95,17 +107,31 @@ restore() {
 
 check() {
   need_docker
+  configure_host
   "${COMPOSE[@]}" ps
-  local health
-  health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}unknown{{end}}' lunheng 2>/dev/null || echo missing)"
-  echo "app container health: ${health}"
-  local domain
-  domain="$(require_domain)"
-  curl -fsS -o /dev/null -w "https://${domain}/login: %{http_code}\n" "https://${domain}/login" || true
+  login_ready || { echo 'HTTPS 检查失败，检查 80/443 和 docker logs lunheng-caddy。' >&2; return 1; }
+  echo "本机 HTTPS 登录页正常，请从手机复测 https://$DOMAIN/login"
+  "${COMPOSE[@]}" exec -T app node -e "fetch('http://127.0.0.1:3000/api/asr/health',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()).then(h=>{console.log(h);if(!h.ok||h.provider!=='whisper')process.exit(1)})" || {
+    echo '语音未就绪，检查 docker logs lunheng-asr，稍后重试 check。' >&2; return 1;
+  }
+  echo '正在用 20 秒中文样本测试模型加载与转写…'
+  "${COMPOSE[@]}" exec -T app node -e '
+    const form = new FormData();
+    form.set("file", new Blob([require("node:fs").readFileSync(0)], {type:"audio/wav"}), "test.wav");
+    form.set("model", process.env.WHISPER_MODEL);
+    form.set("language", "zh");
+    form.set("vad_filter", "true");
+    fetch(process.env.WHISPER_BASE_URL + "/audio/transcriptions", {method:"POST", body:form, signal:AbortSignal.timeout(60000)})
+      .then(async r => {
+        if (!r.ok || !(await r.json()).text?.includes("程序正义")) throw Error("未识别出样本关键词");
+        console.log("中文转写正常");
+      }).catch(e => {console.error(e.message); process.exitCode=1});
+  ' < "$ROOT_DIR/tests/fixtures/asr-zh-20s.wav"
 }
 
 case "${1:-}" in
-  up) up ;;
+  init) init_env "${2:-}" ;;
+  up) up "${2:-}" ;;
   down) need_docker; "${COMPOSE[@]}" down ;;
   logs) need_docker; "${COMPOSE[@]}" logs -f app ;;
   ps) need_docker; "${COMPOSE[@]}" ps ;;

@@ -34,7 +34,10 @@ export default async function SimulationSetupPage() {
           <h1 className="font-serif text-[30px] leading-[1.15] tracking-tight md:text-[44px]">
             把面试，提前经历一遍。
           </h1>
-          <p className="mt-2 text-[15px] leading-6 text-muted">15 分钟 · 6–8 轮追问，结束自动出报告。</p>
+          <p className="mt-2 text-[15px] leading-6 text-muted">15 分钟 · 4 个问题，结束自动出报告。</p>
+          <p className="mt-2 text-[15px] leading-6 text-muted">
+            每场都有固定的公司、岗位、面试官和候选人卡——会提前告诉你，这场要补你的哪一项。
+          </p>
         </div>
       </div>
 
@@ -58,10 +61,18 @@ export default async function SimulationSetupPage() {
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h2 className="font-serif text-[24px] leading-snug tracking-tight">{row.title}</h2>
                   <span className="text-[16px] text-muted">
-                    面试官 {row.role} · {row.orgStyle}
+                    {data.profile
+                      ? `${data.profile.company} · ${data.profile.position}`
+                      : `${row.orgStyle} · ${row.role}`}
                   </span>
                 </div>
                 <p className="mt-2 hidden line-clamp-2 text-[16px] leading-7 text-ink-soft md:block">{row.persona}</p>
+                {data.profile ? (
+                  <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-muted md:line-clamp-none">
+                    候选人：{data.profile.candidate.background} 优势：{data.profile.candidate.strengths.join("、")}；要补：
+                    {data.profile.candidate.gaps.join("、")}。
+                  </p>
+                ) : null}
                 <div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
                   {data.questions.slice(0, 3).map((q) => (
                     <span key={q.q} className="rounded-full bg-white/45 px-2.5 py-1 text-[16px] text-muted">
@@ -73,7 +84,7 @@ export default async function SimulationSetupPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-stretch md:justify-center md:gap-3">
                 <span className="font-label text-[16px] uppercase tracking-[0.16em] text-muted-2 md:text-right">
-                  {data.questions.length} 题 · {data.pressureMoves.length} 次施压
+                  {data.profile?.rounds ?? data.questions.length} 题 · {data.pressureMoves.length} 次施压
                 </span>
                 <form action={startSimulationSession}>
                   <input type="hidden" name="scenarioId" value={row.id} />

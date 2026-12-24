@@ -2,23 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 自托管字体：避免生产构建访问 Google Fonts。 */
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("/fonts/NotoSerifSC-Regular.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Noto Sans SC";
-  src: url("/fonts/NotoSansSC-VF.ttf") format("truetype-variations");
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* 使用设备上的中文字体，避免每位新访客下载两套完整字库。 */
 @layer base {
   :root {
     /* 玻璃材质通用 token（V3 §3.3） */

@@ -1,6 +1,6 @@
 /**
  * Capture microphone PCM and emit 16 kHz mono chunks.
- * 2.5 s per chunk with 0.2 s overlap, encoded to WAV on the main thread.
+ * 1.4 s per chunk with 0.35 s overlap, encoded to WAV on the main thread.
  *
  * The AudioContext may run at 44.1/48 kHz. We keep a small resampling buffer
  * and advance a fractional read position, so block boundaries never lose
@@ -10,8 +10,8 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.targetRate = 16000;
-    this.chunkSamples = 2.5 * this.targetRate;
-    this.overlapSamples = 0.2 * this.targetRate;
+    this.chunkSamples = 1.4 * this.targetRate;
+    this.overlapSamples = 0.35 * this.targetRate;
     this.ratio = sampleRate / this.targetRate;
     this.buffer = new Float32Array(0);
     this.position = 0;

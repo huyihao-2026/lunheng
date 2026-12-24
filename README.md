@@ -8,7 +8,7 @@
 - 技术：Next.js 15 App Router + React 19 + TypeScript strict + Tailwind 3.4 + Prisma 6 / SQLite
 - 线上演示：<https://lunheng.lunheng.workers.dev>（Cloudflare Workers + D1，历史入口）
 - 国内预览：<https://lunheng-gateway.pages.dev>（Pages 反代，仅预览；国内 4G 未全量实测，不作为正式参赛地址）
-- 正式参赛地址：待香港 VPS + 域名（当前 `BLOCKED_DEPLOY`，见 `deploy/PURCHASE.md`）
+- 正式参赛地址：待公网服务器。可用固定公网 IPv4 测试 HTTPS，无需先买域名；见 [香港单机部署](docs/DEPLOY_HK.md)。
 - 原则：**零密钥可完整演示**；有 Key 时走真实模型；录音默认不落盘、不上传
 
 ---
@@ -217,7 +217,7 @@ pnpm db:seed:demo   # 官方内容 + 20 位演示赛季学员
 pnpm db:reset       # prisma migrate reset（会清库）
 ```
 
-字体已自托管到 `public/fonts/`，**生产构建不访问 Google Fonts**。
+优先使用设备已有的中文字体，不下载完整字库，生产构建不访问 Google Fonts。
 
 ### Docker
 

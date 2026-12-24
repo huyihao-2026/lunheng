@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, Clock3, Flame, Play } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { getPracticeHome } from "@/lib/queries/practice";
@@ -7,6 +8,7 @@ import { themeForDomain } from "@/lib/data/themes";
 import { safeParseJson } from "@/lib/utils";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { curateToday } from "@/lib/ai/curator";
+import { isAiConfigured } from "@/lib/ai/provider";
 
 type Source = { title?: string; author?: string };
 
@@ -55,14 +57,12 @@ function Sparkline({ values }: { values: number[] }) {
 
 export default async function PracticePage() {
   const user = await requireUser();
-  const base = await getPracticeHome(user.id);
-  const curated = await curateToday(user.id, base.curatorCandidates);
-  const data =
-    curated.slug && curated.slug !== base.todayConcept?.slug
-      ? await getPracticeHome(user.id, curated.slug)
-      : base;
+  const data = await getPracticeHome(user.id);
+  const curated = data.candidateConcepts.length > 1 && isAiConfigured()
+    ? await curateToday(user.id, data.curatorCandidates, after)
+    : null;
   const now = new Date();
-  const concept = data.todayConcept;
+  const concept = (curated?.provider === "openai" && data.candidateConcepts.find((c) => c.slug === curated.slug)) || data.todayConcept;
 
   if (!concept) {
     return (

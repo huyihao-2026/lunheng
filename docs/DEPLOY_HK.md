@@ -1,220 +1,67 @@
-# 香港 VPS + Caddy 部署手册（V11）
+# 论衡：香港单机部署（含语音，先不买域名）
 
-> 当前状态：**BLOCKED_DEPLOY**。没有服务器/域名/SSH 凭据，本文是从零到 HTTPS 的完整步骤，不代表已经上线。
-> 采购与需要提供的 4 个值见 `deploy/PURCHASE.md`。
+先用固定公网 IPv4 验证。目标是评委可以随时用手机打开链接、进入练习和录音，不需要比赛电脑一直开机。本地生产镜像已经验证，公网证书和国内不同运营商的速度需要买到机器再测。
 
-## 1. 目标拓扑
+## 1. 先选一个月
 
-```text
-手机/浏览器
-   │ 443 (Caddy 自动 TLS)
-   ▼
-Caddy ──► app:3000 (Next.js + SQLite 卷)
-              │
-              └──► asr:8000 (faster-whisper-small, 仅内网)
+[后浪云香港产品页](https://idc.net/cloud-hk/) 月付表列出 2 核 4GB、60GB、3Mbps、1 个 IP 为 60 元/月，结算时重新核对。建议 Ubuntu 24.04 x86_64，固定独立公网 IPv4；确认商家允许公网 Web 服务并开放 TCP 80、443 和你的 SSH 端口。3000、8000 只走容器内网。这里不包含模型 API 用量费。先不年付，不承诺跨网延迟。
+
+浏览器麦克风需要可信 HTTPS。[Let's Encrypt 已支持公网 IP 短期证书](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability/)。脚本为 IPv4 选择 Caddy 2.11.9 的 `shortlived` 配置，有效期约 160 小时，由 Caddy 自动续期；保持 80/443 可达、系统时间正确、`caddy-data` 卷持久化。域名模式使用默认签发策略。如果比赛要求域名、微信内置浏览器限制 IP 链接或 IP 证书签发失败，改用已解析域名。
+
+## 2. 上传部署包
+
+本机已生成 `dist/lunheng-hk.tar` 和 `.tar.sha256`。后续改源码后在 Windows 项目根目录运行 `powershell -ExecutionPolicy Bypass -File deploy/pack.ps1` 重新构建。包内有 Linux amd64 镜像、模型及转写样本，不含 `.env`、个人数据库或 D1 数据。**只上传这两个文件，不要传整个项目目录。**
+
+服务器需先装 [Docker Engine 和 Compose 插件](https://docs.docker.com/engine/install/ubuntu/)、curl、openssl。下例把 `hk` 当作本机已配置的 SSH 主机别名，登录账户可运行 Docker 并写入目标目录。不要在聊天中发送密码或私钥。
+
+```powershell
+scp dist/lunheng-hk.tar dist/lunheng-hk.tar.sha256 hk:~/
+ssh hk
 ```
 
-- 只暴露 22 / 80 / 443；3000、8000 不映射到公网。
-- Caddy 反代关闭缓冲（`flush_interval -1`），面试 SSE 才能逐字到达。
-- SQLite 在 Docker 卷 `lunheng-prod_lunheng-data`，升级容器不丢数据。
-
-## 2. 服务器
-
-推荐 2C4G / 40GB / Ubuntu 24.04 x86_64（见 `deploy/PURCHASE.md`）。
+以下在服务器上运行，先把 `SITE` 的示例地址换成自己的固定公网 IPv4。也可以填已解析的域名，不带协议或端口。
 
 ```bash
-ssh root@<IP>
-uname -m                 # x86_64
-free -h
-df -h /
-```
-
-2C4G 构建 Next 可能吃满内存，先加 2G swap：
-
-```bash
-fallocate -l 2G /swapfile
-chmod 600 /swapfile
-mkswap /swapfile
-swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
-free -h
-```
-
-### 防火墙
-
-云厂商安全组放行 22/80/443；系统内：
-
-```bash
-apt-get update
-apt-get install -y ufw
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw --force enable
-```
-
-## 3. Docker
-
-```bash
-curl -fsSL https://get.docker.com | sh
-docker --version
+set -e
+SITE=203.0.113.42
+cd ~
 docker compose version
-systemctl enable --now docker
+sha256sum -c lunheng-hk.tar.sha256
+mkdir -p ~/lunheng
+tar -xf lunheng-hk.tar -C ~/lunheng
+cd ~/lunheng
+docker load -i images.tar
+bash deploy/deploy.sh init "$SITE"
+# 如需真实 AI，在服务器上编辑 deploy/.env 的 AI_API_KEY；留空时用规则，语音仍可用。
+bash deploy/deploy.sh up --no-build
 ```
 
-中国大陆机器如拉取镜像慢，可配置镜像加速；香港机器一般不需要。
+`init` 仅首次运行，自动生成会话密钥及演示密码；升级只需重新解包、`docker load` 和 `up --no-build`。首次空库执行 `prisma db push` 并播种，已有库保留。一键演示是公开入口，勿写入个人资料。后续切域名：将 A 记录指向服务器，删除错误的 AAAA，修改 `deploy/.env` 的 `DOMAIN` 后再次运行 `up --no-build`。请始终经脚本启动，让证书策略自动匹配。
 
-## 4. 获取代码与模型
+若用源码部署：先复制 `asr-models/faster-whisper-small` 的四个模型文件，或运行 `HF_ENDPOINT=https://huggingface.co bash scripts/download-asr-model.sh` 获取；`init` 后运行 `bash deploy/deploy.sh up`。低配机优先导入预构建包，避免编译占用内存。
+
+## 3. 验收与排查
+
+`bash deploy/deploy.sh check` 检查本机 Caddy HTTPS 登录页、应用到 Whisper 的健康接口，并用 20 秒中文样本实际转写。`/health` 返回 200 不能证明模型成功加载。首次启动慢时等服务就绪后再执行 `check`。
+
+用朋友上次卡住的手机流量、校园网及另一家运营商分别复测，记录网络、时间和卡在哪个按钮。建议无痕窗口冷启动，每个网络测三次：
+
+1. 用系统浏览器打开 `https://公网IP/login`，确认没有证书警告；点击演示账号进入 `/practice`。建议目标：首屏 3 秒内、点击到练习页 2 秒内。
+2. 进入 `/training` 打开概念，测试一次文字提交、一次面试追问；需要真实 AI 时确认结果不是规则回退。
+3. 手机允许麦克风，录音 20 秒并核对文本；再试两人同时使用。如果只在并发录音时慢，先查 CPU；若打开页面就慢，检查网络与带宽。
 
 ```bash
-mkdir -p /opt/lunheng && cd /opt/lunheng
-git clone <你的仓库地址> .
-# 或从本机 rsync：
-# rsync -av --exclude node_modules --exclude .next --exclude .git ./ root@<IP>:/opt/lunheng/
+bash deploy/deploy.sh ps
+docker logs --tail 80 lunheng-caddy
+docker logs --tail 80 lunheng
+docker logs --tail 80 lunheng-asr
+docker stats --no-stream
 ```
 
-模型目录（约 0.5GB）：
+证书错误先查公网 IP、80/443 入站、出站 ACME 连接与 Caddy 日志。页面 502 先查 app 的建库/启动日志。语音失败查模型校验、容器内存与 ASR 日志。Caddy 为流式面试设置了 `flush_interval -1`。
 
-```bash
-python3 -m pip install -U huggingface_hub
-HF_ENDPOINT=https://hf-mirror.com huggingface-cli download \
-  Systran/faster-whisper-small \
-  --local-dir /opt/lunheng/asr-models/faster-whisper-small
-ls -lh /opt/lunheng/asr-models/faster-whisper-small/model.bin
-```
+## 4. 备份和回退
 
-## 5. 配置
+生产 SQLite 数据卷是 `lunheng-prod_lunheng-data`。升级前先停止写入，再在 `~/lunheng` 运行 `bash deploy/deploy.sh backup`（首次需拉取 alpine），将 `deploy/backups/` 里的备份另存。恢复会覆盖数据库，先备份当前版本，再停止服务，运行 `bash deploy/deploy.sh restore deploy/backups/文件名.tar.gz`，然后 `bash deploy/deploy.sh up --no-build`。不要删除数据卷。
 
-```bash
-cd /opt/lunheng
-cp deploy/env.example deploy/.env
-chmod 600 deploy/.env
-# 填 DOMAIN / AI_API_KEY（可选）/ DEMO_PASSWORD
-nano deploy/.env
-```
-
-`AUTH_SECRET` 生成：
-
-```bash
-openssl rand -hex 32
-```
-
-**不要把 `deploy/.env` 提交 Git，也不要在聊天/截图里回显 AI Key。**
-
-DNS 必须先把 `A @` 指向服务器 IPv4，再启动 Caddy；否则证书签发失败。`AAAA` 不要指向错误地址。
-
-## 6. 启动
-
-```bash
-cd /opt/lunheng
-./deploy/deploy.sh up
-```
-
-首次会：
-
-1. 校验 compose；
-2. 构建 `lunheng:v11`；
-3. 启动 asr，等待 `/health`（首次模型加载 1–3 分钟）；
-4. 启动 app；`docker-entrypoint.sh` 在空库时执行 migrate + seed；
-5. Caddy 申请证书并反代。
-
-检查：
-
-```bash
-./deploy/deploy.sh ps
-./deploy/deploy.sh logs
-curl -I https://<DOMAIN>/login
-curl -s https://<DOMAIN>/api/asr/health
-```
-
-浏览器打开 `https://<DOMAIN>/login` → 一键演示账号 → `/practice`。
-
-## 7. 数据备份 / 恢复
-
-备份（在宿主机执行）：
-
-```bash
-cd /opt/lunheng
-./deploy/deploy.sh backup
-ls -lh deploy/backups/
-```
-
-恢复到指定备份（会覆盖当前库）：
-
-```bash
-./deploy/deploy.sh down
-./deploy/deploy.sh restore deploy/backups/lunheng-YYYYmmdd-HHMMSS.tar.gz
-./deploy/deploy.sh up
-```
-
-建议 cron 每日 04:00：
-
-```cron
-0 4 * * * cd /opt/lunheng && ./deploy/deploy.sh backup >> /var/log/lunheng-backup.log 2>&1
-```
-
-## 8. 常见错误
-
-### Caddy 证书失败
-
-- `curl -I http://<DOMAIN>` 是否 80 可达；安全组/ufw 是否放行。
-- `dig +short <DOMAIN>` 是否等于本机 IP；不要有错误 AAAA。
-- `docker logs lunheng-caddy` 看 ACME 错误；Let's Encrypt 有速率限制，失败后不要连续猛重试。
-- 国内域名未备案不影响香港服务器 HTTPS，但部分云厂商会拦截 80。
-
-### 80 被安全组挡
-
-Caddy 的 HTTP-01 需要 80；只开 443 会失败。先放行 80，签发成功后可保留（用于续期/跳转）。
-
-### ASR 不健康
-
-```bash
-docker logs lunheng-asr --tail 100
-docker exec lunheng-asr ls -lh /models
-```
-
-- 模型目录为空：重新下载 `model.bin`。
-- `start_period` 180s 内未健康属正常；超过 5 分钟再查内存。
-- `docker stats` 看是否 OOM；2G 内存必挂，至少 4G。
-
-### D1 / SQLite 迁移
-
-- VPS 用 SQLite，不需要 D1；`DATABASE_URL=file:/app/data/app.db`。
-- 空库首次启动会自动 `prisma migrate deploy` + `seed`；非空库不会重复播种。
-- 若迁移失败：`docker logs lunheng`，先备份卷再处理。
-
-### app 健康但页面 502
-
-```bash
-./deploy/deploy.sh ps
-docker inspect -f '{{.State.Health.Status}}' lunheng
-docker logs lunheng --tail 100
-```
-
-Caddy 必须等 app healthy 再启动；`depends_on.condition` 已配置。
-
-## 9. 回滚到 Cloudflare
-
-VPS 故障时：
-
-1. DNS 把 A 记录改回 Cloudflare Pages/Workers 的 CNAME（不要在证书未生效时直接切）。
-2. 现有 Cloudflare Worker：`https://lunheng.lunheng.workers.dev`；Pages 反代：`https://lunheng-gateway.pages.dev`。
-3. 回滚 Worker 版本：
-
-```bash
-npx wrangler rollback --name lunheng
-```
-
-4. D1 数据在 Cloudflare 侧，VPS 的 SQLite 不会自动同步；比赛前以一侧为准，避免双写。
-5. Pages 反代只解决入口，不解决国内所有运营商可达性；正式参赛仍建议自有域名 + 香港 VPS。
-
-## 10. 上线验收清单
-
-- [ ] `https://<DOMAIN>/login` 证书有效，无“不安全”
-- [ ] 演示账号可进 `/practice`
-- [ ] `/knowledge` 显示 360 个概念
-- [ ] 390/360/430 手机 simulation 输入框可用、提交不被底栏遮挡
-- [ ] `/training` 首屏不白屏，10 次刷新正常
-- [ ] 真实录音 20s 能转写，静音 11s 不出现幻听
-- [ ] `./deploy/deploy.sh backup` 可生成备份
-- [ ] `README` 的参赛地址与实际域名一致
+若公网路由不稳定，现场可直接用参赛电脑 `http://localhost:3000` 演示。旧 [Pages 预览](https://lunheng-gateway.pages.dev/login) 使用另一份 D1 数据库，不能同步本机或 VPS 数据，且本次实测语音接口为 503。

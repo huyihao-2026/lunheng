@@ -8,10 +8,11 @@ out/
 build/
 next-env.d.ts
 
-# env
-.env
-.env.local
-.env.*.local
+# env（任何真实环境文件都不入库，只保留示例）
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
 
 # database（容器等价验证目录也一并忽略）
 data/
@@ -51,6 +52,14 @@ _docker_v10/
 .wrangler/
 .dev.vars
 deploy/.env
+/deploy/backups/
+/dist/
 
 # temporary pnpm/codex checks
 .tmp-*/
+
+# local-only backups / disk cleanup notes（非项目内容，禁止提交）
+/backups/
+/C盘D盘清理*
+/cleanup-report-*.md
+/Docker_内存与磁盘清理清单.md

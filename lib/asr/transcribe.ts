@@ -3,6 +3,7 @@ import { asrHealthUrl, getAsrConfig } from "./config";
 import { guardTranscript } from "@/lib/voice/guard";
 import { getCfEnv, hasWorkersAi } from "@/lib/cf/env";
 import { AsrError } from "./errors";
+import { normalizeZhTranscript } from "./postprocess";
 
 export { AsrError } from "./errors";
 export type { AsrErrorCode } from "./errors";
@@ -11,7 +12,7 @@ const responseSchema = z.object({ text: z.string() });
 
 export async function transcribeAudio(
   file: File,
-  options: { timeoutMs?: number; language?: string } = {},
+  options: { timeoutMs?: number; language?: string; punctuate?: boolean } = {},
 ): Promise<{ text: string; provider: "whisper" | "mock" | "workers-ai"; durationMs: number }> {
   const config = getAsrConfig();
   const started = Date.now();
@@ -39,7 +40,12 @@ export async function transcribeAudio(
       timeoutMs: options.timeoutMs,
       model: config.model,
     });
-    return { text: result.text, provider: "workers-ai", durationMs: result.durationMs };
+    const guarded = guardTranscript(result.text);
+    return {
+      text: guarded.ok ? normalizeZhTranscript(guarded.text, { punctuate: options.punctuate !== false }) : "",
+      provider: "workers-ai",
+      durationMs: result.durationMs,
+    };
   }
 
   if (!config.apiKey) {
@@ -55,6 +61,13 @@ export async function transcribeAudio(
   outbound.append("vad_filter", "true");
   outbound.append("condition_on_previous_text", "false");
   outbound.append("no_speech_threshold", "0.6");
+  // 中文场景固定要求简体与标点；faster-whisper 的 prompt 会作为 initial_prompt 使用。
+  if ((options.language ?? "zh").startsWith("zh")) {
+    outbound.append(
+      "prompt",
+      "以下是普通话口语的简体中文转写。请使用简体中文，并在句间加上逗号和句号，不要使用繁体字。",
+    );
+  }
 
   try {
     const response = await fetch(`${config.baseUrl}/audio/transcriptions`, {
@@ -80,7 +93,11 @@ export async function transcribeAudio(
         422,
       );
     }
-    return { text: guarded.text, provider: "whisper", durationMs: Date.now() - started };
+    return {
+      text: normalizeZhTranscript(guarded.text, { punctuate: options.punctuate !== false }),
+      provider: "whisper",
+      durationMs: Date.now() - started,
+    };
   } catch (error) {
     if (error instanceof AsrError) throw error;
     const name = error instanceof Error ? error.name : "";

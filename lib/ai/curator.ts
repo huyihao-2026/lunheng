@@ -17,7 +17,11 @@ export type CuratorPick = {
   provider: "mock" | "openai" | "mock-fallback";
 };
 
-export async function curateToday(userKey: string, candidates: CuratorCandidate[]): Promise<CuratorPick> {
+export async function curateToday(
+  userKey: string,
+  candidates: CuratorCandidate[],
+  deferOnMiss?: (task: () => Promise<void>) => void,
+): Promise<CuratorPick> {
   const fallback = candidates[0];
   if (!fallback) {
     return { slug: "", reason: "今天没有待练概念，先读一张概念卡。", focus: "读一张卡", provider: "mock" };
@@ -36,6 +40,7 @@ export async function curateToday(userKey: string, candidates: CuratorCandidate[
     }),
     schema: curatorOutputSchema,
     userKey,
+    deferOnMiss,
     schemaHint: '{"conceptSlug":"候选里的 slug","reason":"为什么今天练它","focus":"今天具体练什么"}',
     mock: () => ({
       conceptSlug: fallback.slug,

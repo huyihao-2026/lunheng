@@ -1,10 +1,21 @@
 import { dedupeTranscript, guardTranscript } from "./guard";
 
 function compact(text: string) {
-  return text.replace(/\s+/g, "");
+  return text.replace(/[\s，。！？、,.!?;；:："'“”‘’…—-]/g, "");
 }
 
-/** 合并分块转写；2.5s 分块有 0.2s 重叠，按字符后缀/前缀去重。 */
+/** 去掉原文开头 count 个“有效字符”，标点和空白不计数。 */
+function dropCompactPrefix(text: string, count: number) {
+  let removed = 0;
+  let index = 0;
+  while (index < text.length && removed < count) {
+    if (!/[\s，。！？、,.!?;；:："'“”‘’…—-]/.test(text[index])) removed++;
+    index++;
+  }
+  return text.slice(index);
+}
+
+/** 合并分块转写；1.4s 分块有 0.35s 重叠，按字符后缀/前缀去重（忽略标点与空白）。 */
 export function mergeTranscript(base: string, next: string) {
   const left = base.trim();
   const right = next.trim();
@@ -21,10 +32,7 @@ export function mergeTranscript(base: string, next: string) {
   const min = /[\u4e00-\u9fff]/.test(a) ? 4 : 8;
   for (let size = max; size >= min; size--) {
     if (a.slice(-size) === b.slice(0, size)) {
-      const overlap = b.slice(0, size);
-      const index = left.indexOf(overlap);
-      if (index >= 0) return dedupeTranscript(`${left}${right.slice(overlap.length)}`);
-      return dedupeTranscript(`${left}${right.slice(overlap.length)}`);
+      return dedupeTranscript(`${left}${dropCompactPrefix(right, size)}`);
     }
   }
 

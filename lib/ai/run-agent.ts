@@ -16,6 +16,7 @@ type CacheEntry = { at: number; result: RunAgentResult<unknown> };
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX = 120;
 const cache = new Map<string, CacheEntry>();
+const refreshing = new Set<string>();
 
 function hashInput(value: string) {
   let h = 2166136261;
@@ -80,11 +81,25 @@ export async function runAgent<T>(options: {
   guard?: boolean;
   schemaHint?: string;
   fetchImpl?: typeof fetch;
+  /** 首页只用已审核的缓存；未命中时把模型调用交给响应后的任务。 */
+  deferOnMiss?: (task: () => Promise<void>) => void;
 }): Promise<RunAgentResult<T>> {
   const { agent, schema, mock } = options;
   const key = cacheKey(agent, options.userKey ?? "anon", options.user);
   const cached = readCache<T>(key);
   if (cached) return cached;
+  if (options.deferOnMiss) {
+    options.deferOnMiss(async () => {
+      if (refreshing.has(key)) return;
+      refreshing.add(key);
+      try {
+        await runAgent({ ...options, deferOnMiss: undefined });
+      } finally {
+        refreshing.delete(key);
+      }
+    });
+    return { data: mock(), provider: "mock", model: "deterministic-mock", latencyMs: 0 };
+  }
 
   const config = AGENT_CONFIG[agent];
   const model = modelFor(agent);
