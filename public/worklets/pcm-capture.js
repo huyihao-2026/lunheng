@@ -1,6 +1,10 @@
 /**
  * Capture microphone PCM and emit 16 kHz mono chunks.
- * 1.4 s per chunk with 0.35 s overlap, encoded to WAV on the main thread.
+ * 4 s per chunk with 1.2 s overlap, encoded to WAV on the main thread.
+ * Local faster-whisper small has a ~2.5 s fixed cost per request. 1.4 s
+ * chunks therefore queued faster than they could be transcribed, and the
+ * live text fell minutes behind. 4 s chunks (3.2 s of new speech) keep the
+ * single worker slightly ahead while still updating the page every ~3 s.
  *
  * The AudioContext may run at 44.1/48 kHz. We keep a small resampling buffer
  * and advance a fractional read position, so block boundaries never lose
@@ -10,13 +14,15 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.targetRate = 16000;
-    this.chunkSamples = 1.4 * this.targetRate;
-    this.overlapSamples = 0.35 * this.targetRate;
+    this.chunkSamples = 4 * this.targetRate;
+    // 0.8s 时，跨块的双音节词会被切在边界（“关/心”被拆成“官/去”）。
+    // 1.2s 重叠让前一块完整保留到下一个词，同时新增语音仍有 2.8s，能跟上识别速度。
+    this.overlapSamples = 1.2 * this.targetRate;
     this.ratio = sampleRate / this.targetRate;
     this.buffer = new Float32Array(0);
     this.position = 0;
     this.out = [];
-    this.threshold = 0.015;
+    this.threshold = 0.01;
     this.port.onmessage = (event) => {
       if (event.data?.type === "threshold" && Number.isFinite(event.data.value)) {
         this.threshold = Math.max(0.006, Math.min(0.08, event.data.value));

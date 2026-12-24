@@ -27,7 +27,7 @@ export type { RecorderStatus, SpeechStats, TranscriptState, AudioInputDevice, Mi
 
 const SILENCE_MIN_SEC = 1.2;
 const MAX_SEC = 300;
-const VOICE_CHUNK_MS = 180;
+const VOICE_CHUNK_MS = 70;
 
 type AsrResponse = {
   text?: string;
@@ -388,15 +388,21 @@ export function useRecorder(options?: { lang?: string }) {
         setRetryable(resolved === "no-speech");
         return;
       }
-      if (blob && blob.size > 0) {
+      const chunkText = chunkTextRef.current.trim();
+      // 长录音已经由实时分块完整转写，停止时不再让用户等整段重跑。
+      // 75 秒以内做整段校正：分块适合边录边出字，但块边界仍可能切词，
+      // 整段识别没有拼接问题。实测 20 秒整段约 4.4 秒，返回的文本更干净。
+      const shouldRunWholeAudio = blob?.size && (chunkText.length < 8 || elapsedRef.current <= 75);
+      if (blob && blob.size > 0 && shouldRunWholeAudio) {
         await transcribeBlob(blob);
         // 兜底：分块转写可能在 final 之后覆盖状态，统一再清一次尾重启片段。
         const cleaned = stripTrailingRepeat(committedRef.current);
         const normalized = normalizeZhTranscript(cleaned);
         if (normalized !== committedRef.current) setTranscript(normalized);
-      } else if (chunkTextRef.current.trim()) {
+      } else if (chunkText) {
+        setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkText)));
         setTranscriptState("done");
-        setTranscriptMessage("已使用分块转写，可以修改后提交。");
+        setTranscriptMessage("转写完成，可以修改后提交。");
       } else {
         setTranscriptState("no-speech");
         setTranscriptMessage("没有捕获到可用音频。请检查输入设备，或改用文字输入。");
@@ -425,7 +431,7 @@ export function useRecorder(options?: { lang?: string }) {
       const dt = tickTsRef.current ? Math.min(250, ts - tickTsRef.current) : 16;
       tickTsRef.current = ts;
       const noiseFloor = rms < 0.03 ? Math.max(0.004, Math.min(0.03, current.noiseFloor * 0.97 + rms * 0.03)) : current.noiseFloor;
-      const threshold = Math.max(0.016, noiseFloor * 2.2);
+      const threshold = Math.max(0.010, noiseFloor * 1.8);
       const voiced = rms >= threshold;
       const next: SpeechStats = {
         totalMs: current.totalMs + dt,
@@ -624,9 +630,9 @@ export function useRecorder(options?: { lang?: string }) {
         worklet.port.onmessage = (event: MessageEvent<WorkletChunk>) => {
           const payload = event.data;
           if (payload.type !== "chunk" || !payload.pcm) return;
-          const threshold = Math.max(0.012, statsRef.current.noiseFloor * 2.2);
-          const chunkVoicedMs = payload.voicedMs ?? 0;
-          const hasVoice = chunkVoicedMs >= VOICE_CHUNK_MS || (payload.rms ?? 0) >= threshold && (payload.peak ?? 0) >= 0.035;
+      const threshold = Math.max(0.010, statsRef.current.noiseFloor * 1.8);
+      const chunkVoicedMs = payload.voicedMs ?? 0;
+      const hasVoice = chunkVoicedMs >= VOICE_CHUNK_MS || ((payload.rms ?? 0) >= threshold && (payload.peak ?? 0) >= 0.02);
           if (!hasVoice) {
             setSkippedChunks((n) => n + 1);
             return;

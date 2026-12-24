@@ -7,6 +7,8 @@ import type { ConceptContent, SourceRef } from "@/prisma/seed-data/types";
 import type { PauseInput } from "@/lib/evaluation/types";
 import { saveTrainingNote, submitTrainingSession } from "./actions";
 import { useRecorder } from "./use-recorder";
+import { StandardAnswer } from "./standard-answer";
+import { buildStandardAnswer } from "@/lib/training/standard-answer";
 import { cn } from "@/lib/utils";
 import { MIC_CHECK_STEPS, MIC_ISSUE_COPY, formatBytes, idSuffix } from "@/lib/voice/voice-utils";
 
@@ -146,6 +148,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   const plainExplanation =
     content.plain?.trim() ||
     `${concept.oneLiner} 换成生活里的话：${(content.oneExample || content.example || "").split("。")[0]}。`;
+  const standardAnswer = buildStandardAnswer(concept, content);
   const liveTranscript = recorder.inputMode === "voice" ? recorder.transcript : textTranscript;
   const recorderStatusText =
     recorder.status === "recording"
@@ -273,6 +276,10 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                   <p className="mt-1 text-[16px] leading-6 text-ink-soft">{content.misconception}</p>
                 </div>
               </div>
+            </div>
+
+            <div className="border-t border-line px-7 py-6 md:px-9">
+              <StandardAnswer title={concept.title} text={standardAnswer} />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-7 py-4 md:px-9">
@@ -430,6 +437,21 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                     </div>
 
                     <MicPanel recorder={recorder} />
+
+                    {recorder.audioUrl && recorder.status !== "recording" ? (
+                      <div className="mt-3 rounded-inner border border-line bg-white/50 p-3">
+                        <div className="mb-1 flex items-center justify-between text-[12px] text-muted">
+                          <span>本次录音 · 可以试听</span>
+                          <span className="num">{formatBytes(recorder.audioBytes)}</span>
+                        </div>
+                        <audio
+                          src={recorder.audioUrl}
+                          controls
+                          className="h-8 w-full"
+                          aria-label="试听本次录音"
+                        />
+                      </div>
+                    ) : null}
 
                     <div className="mt-4 md:hidden">
                       <button
@@ -767,15 +789,6 @@ function MicPanel({ recorder }: { recorder: RecorderApi }) {
           ))}
         </ol>
 
-        {recorder.audioUrl ? (
-          <div className="rounded-inner border border-line bg-white/50 p-2.5">
-            <div className="mb-1 flex items-center justify-between text-[12px] text-muted">
-              <span>本次录音</span>
-              <span className="num">{formatBytes(recorder.audioBytes)}</span>
-            </div>
-            <audio src={recorder.audioUrl} controls className="h-8 w-full" aria-label="试听本次录音" />
-          </div>
-        ) : null}
       </div>
     </details>
   );

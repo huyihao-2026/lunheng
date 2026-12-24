@@ -12,7 +12,13 @@ const responseSchema = z.object({ text: z.string() });
 
 export async function transcribeAudio(
   file: File,
-  options: { timeoutMs?: number; language?: string; punctuate?: boolean } = {},
+  options: {
+    timeoutMs?: number;
+    language?: string;
+    punctuate?: boolean;
+    /** 实时短分块关闭 VAD，避免 1 秒左右的词被服务端当作静音直接丢掉。 */
+    vadFilter?: boolean;
+  } = {},
 ): Promise<{ text: string; provider: "whisper" | "mock" | "workers-ai"; durationMs: number }> {
   const config = getAsrConfig();
   const started = Date.now();
@@ -58,16 +64,14 @@ export async function transcribeAudio(
   outbound.append("language", options.language ?? "zh");
   outbound.append("response_format", "json");
   // 本地 faster-whisper 支持这些扩展参数；OpenAI 兼容服务会忽略未知字段。
-  outbound.append("vad_filter", "true");
+  outbound.append("vad_filter", options.vadFilter === false ? "false" : "true");
   outbound.append("condition_on_previous_text", "false");
-  outbound.append("no_speech_threshold", "0.6");
-  // 中文场景固定要求简体与标点；faster-whisper 的 prompt 会作为 initial_prompt 使用。
-  if ((options.language ?? "zh").startsWith("zh")) {
-    outbound.append(
-      "prompt",
-      "以下是普通话口语的简体中文转写。请使用简体中文，并在句间加上逗号和句号，不要使用繁体字。",
-    );
-  }
+  // 短分块更怕被 no_speech 判定吞掉；整段仍用默认阈值拦截静音。
+  outbound.append("no_speech_threshold", options.vadFilter === false ? "0.9" : "0.6");
+  outbound.append("temperature", "0");
+  // 注意：不在 initial_prompt 里写“请使用简体中文”等指令。
+  // Whisper 会把部分提示词当正文转写出来，用户会看到“请使用简体中文”混在录音里。
+  // 简体转换与标点统一在 postprocess 中完成，模型只负责听写。
 
   try {
     const response = await fetch(`${config.baseUrl}/audio/transcriptions`, {

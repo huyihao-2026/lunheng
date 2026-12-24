@@ -71,6 +71,8 @@ export async function POST(request: Request) {
       language: typeof form.get("language") === "string" ? String(form.get("language")) : "zh",
       // 分块先保留原始标点/空格，合并由客户端统一补标点，避免重叠去重被标点干扰。
       punctuate: !isChunk,
+      // 实时短块不能开 VAD：1.3 秒的分块经常被整段判成静音，造成中间漏字。
+      vadFilter: !isChunk,
     });
     return NextResponse.json({
       text: result.text,

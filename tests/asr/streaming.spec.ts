@@ -19,7 +19,8 @@ test("删除 SpeechRecognition 后仍能录音 20 秒并提交复盘", async ({ 
   const begin = page.getByRole("button", { name: /开始这 15 分钟/ });
   if (await begin.count()) {
     await begin.first().click();
-    await page.waitForURL(/session=/, { timeout: 30_000 });
+    // 首轮会请求 Coach 提示，真实模型偶发需要十几秒，给足超时避免把慢响应误判成按钮失效。
+    await page.waitForURL(/session=/, { timeout: 90_000 });
     await page.waitForLoadState("networkidle");
   }
 

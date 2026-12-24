@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { encodeWav } from "@/lib/voice/wav";
 import { mergeTranscript, stripTrailingRepeat } from "@/lib/voice/merge";
 import { dedupeTranscript, guardTranscript } from "@/lib/voice/guard";
+import { normalizeZhTranscript, stripInstructionLeaks } from "@/lib/asr/postprocess";
 
 describe("V9 transcript guard", () => {
   it("rejects the known silence hallucination", () => {
@@ -26,11 +27,16 @@ describe("V9 transcript guard", () => {
 describe("V8 transcript merge", () => {
   it("removes the overlapping tail/head from consecutive chunks", () => {
     const merged = mergeTranscript("今天我想讲清楚程序正义", "程序正义关心的不是结果");
-    expect(merged).toBe("今天我想讲清楚程序正义关心的不是结果");
+    expect(merged).toBe("今天我想讲清楚程序正义，关心的不是结果");
   });
 
   it("does not duplicate when there is no overlap", () => {
-    expect(mergeTranscript("先说结论", "再补一个例子")).toBe("先说结论再补一个例子");
+    expect(mergeTranscript("先说结论", "再补一个例子")).toBe("先说结论，再补一个例子");
+  });
+
+  it("removes a 2-character overlap at the chunk boundary", () => {
+    expect(mergeTranscript("今天讲一个概念，叫做", "叫做程序正义")).toBe("今天讲一个概念，叫做，程序正义");
+    expect(mergeTranscript("结果不是好坏，而是", "而是这个结果怎么来的")).toBe("结果不是好坏，而是，这个结果怎么来的");
   });
 
   it("keeps full text for very short chunks", () => {
@@ -58,5 +64,20 @@ describe("V8 wav encoder", () => {
     const blob = encodeWav(pcm, 16000);
     expect(blob.type).toBe("audio/wav");
     expect(blob.size).toBe(44 + pcm.length * 2);
+  });
+});
+
+describe("V15 ASR instruction leak guard", () => {
+  it("removes the legacy Chinese prompt that Whisper echoed into the transcript", () => {
+    const raw = "请使用简体中文转写。今天我想讲清楚程序正义，不要使用繁体字。";
+    expect(stripInstructionLeaks(raw)).toBe("今天我想讲清楚程序正义");
+  });
+
+  it("keeps ordinary speech that merely mentions Chinese", () => {
+    expect(normalizeZhTranscript("我平时用简体中文写笔记")).toContain("我平时用简体中文写笔记");
+  });
+
+  it("converts traditional characters and keeps punctuation", () => {
+    expect(normalizeZhTranscript("這是一個關於程序正義的練習")).toBe("这是一个关于程序正义的练习。");
   });
 });
