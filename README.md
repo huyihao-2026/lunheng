@@ -4,7 +4,7 @@
 
 **2026 第九届传智杯全国大学生数字技术大赛 · 国赛 · AI WEB 网页开发挑战赛（团队赛）参赛作品**
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.5-111111)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-111111)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)](https://www.typescriptlang.org/) [![Tests](https://img.shields.io/badge/tests-66%20unit%20%2B%2016%20e2e-2f6f4f)](#测试与质量) [![Build](https://img.shields.io/badge/build-20%2F20-2f6f4f)](#测试与质量)
+[![Next.js](https://img.shields.io/badge/Next.js-15.5-111111)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-111111)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)](https://www.typescriptlang.org/) [![Tests](https://img.shields.io/badge/tests-72%20unit%20%2B%2016%20e2e-2f6f4f)](#测试与质量) [![Build](https://img.shields.io/badge/build-20%2F20-2f6f4f)](#测试与质量)
 
 - **在线演示**：<https://lunhengspeech.xyz>
 - **演示账号**：`demo@lunheng.app` / `Lunheng2026!`（登录页/落地页也可点「直接体验演示账号」）
@@ -13,7 +13,7 @@
 - **国赛提交材料索引**：[docs/submission/README.md](docs/submission/README.md)
 - **文档总索引（当前有效 / 历史记录）**：[docs/README.md](docs/README.md)
 
-> 在线演示当前由本机 Windows Docker（应用 + 本地 ASR）跑起，经香港 VPS 的 Caddy 反向代理与 SSH 隧道对外提供 HTTPS。**演示期间本机需保持开机、联网且隧道在线**；若需完全脱离本机，按 [部署文档](docs/VPS_TUNNEL_DEPLOY.md) 将同一镜像迁到 VPS。评审专用测试账号即上方演示账号；新注册用户的所有学习数据从 0 开始。
+> 在线演示运行在**香港 VPS 原生环境**：Caddy 自动 HTTPS → Next.js standalone 应用（127.0.0.1:3001）→ 原生 faster-whisper ASR（127.0.0.1:8000），**不再依赖本机开机、Docker 或 SSH 隧道**。部署记录见 [VPS 原生部署](docs/VPS_NATIVE_DEPLOY.md)；旧的隧道方案保留为回滚与历史。评审专用测试账号即上方演示账号；新注册用户的所有学习数据从 0 开始。
 
 ---
 
@@ -59,14 +59,14 @@
 - **AI**：OpenAI 兼容 SDK（默认 DeepSeek，可配置）→ `runAgent` 统一入口 → Zod 校验 → Guardian 安全审查 → 5 分钟缓存；无 Key / 超时 / 非法 JSON / 审查失败自动回退到确定性规则，UI 诚实标记 `AI / 规则 / 规则回退`。
 - **7 个 Agent**：Curator（选题）、Coach（精讲提示）、Interviewer（追问）、Judge（复盘改写）、Tutor（口语修正）、Librarian（RAG 问答）、Guardian（安全审查）；应用层流程编排负责状态流转，不计入独立模型角色。
 - **评分**：分数由确定性指标给出，模型不直接打分；证据（停顿、口头禅、语速、结构等）可复核。
-- **ASR**：浏览器 16k PCM 采集 + VAD → `/api/asr` → 本地 faster-whisper small（Docker 服务）；简体/标点后处理；静音/幻觉拦截；默认音频不落盘。
-- **部署**：Docker 多阶段构建；当前线上通过 VPS Caddy + SSH 隧道；`deploy/` 提供完整 VPS 部署脚本；Cloudflare 配置作为历史/备用方案保留。
+- **ASR**：浏览器 16k PCM 采集 + 异步 VAD → `/api/asr` → 原生 faster-whisper small（VPS 127.0.0.1:8000）；约 4 秒分片、1.2 秒重叠，短录音整段提交；简体/标点后处理；静音/幻觉拦截；默认音频不落盘。
+- **部署**：当前线上为香港 VPS 原生 Node + 原生 faster-whisper + Caddy HTTPS（见 [VPS 原生部署](docs/VPS_NATIVE_DEPLOY.md)）；`deploy/` 提供 systemd、Caddyfile、环境变量模板与历史 Docker/隧道方案；Cloudflare 配置作为历史保留。
 
 更完整的设计取舍、数据流与限制见 [技术文档](docs/submission/TECHNICAL_DOC.md)。
 
 ## 五、快速开始
 
-环境：Node.js 20+、pnpm 9+（推荐 10+）、Git；如需本地 ASR/Docker：Docker Desktop。
+环境：Node.js 18.18+（推荐 20+；当前 VPS 为 18.19.1）、pnpm 9+（推荐 10+）、Git；如需本地 ASR/Docker：Docker Desktop。
 
 ```bash
 # 1. 安装依赖
@@ -89,7 +89,24 @@ pnpm dev
 
 > `pnpm db:seed` 会重置官方内容与演示账号；`pnpm db:seed:demo` 额外生成 20 位演示学员用于榜单/徽章演示。**新注册用户不会继承演示数据。**
 
-### 本地 Docker（含本地 ASR）
+### 香港 VPS 原生部署（当前线上方式）
+
+`deploy/vps-native/` 提供当前线上实际的 systemd、Caddyfile 与环境变量模板，完整记录见 [docs/VPS_NATIVE_DEPLOY.md](docs/VPS_NATIVE_DEPLOY.md)。
+
+```text
+浏览器 → https://lunhengspeech.xyz → Caddy(443)
+       → 127.0.0.1:3001 lunheng-app.service（Next.js standalone）
+       → 127.0.0.1:8000 lunheng-asr.service（faster-whisper small）
+```
+
+关键点：
+
+- 应用使用 `output: "standalone"`，VPS 必须部署完整 `.next`（包含 `server.js`、static、chunks、manifest），不能只替换单个 route 或 chunk。
+- ASR 使用 `/root/asr-model` 本地模型；`ASR_MODEL` 必须显式配置，否则应用会按默认 `whisper-1` 处理。
+- Node 18 没有全局 `File`，`/api/asr` 已改为 duck typing 兼容。
+- PyAV 必须 `<19`（当前 18.1.1），否则 faster-whisper 报 `metadata_errors`。
+
+### 本地 Docker（含本地 ASR，开发/回滚用）
 
 ```bash
 docker compose up -d --build
@@ -108,7 +125,7 @@ docker compose ps
 | `AI_MOCK` | `auto`：有 Key 用真实模型，否则规则；`1`：强制规则；`0`：强制真实 |
 | `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL_FAST` | DeepSeek 或任意 OpenAI 兼容服务（服务端专用） |
 | `ASR_PROVIDER` | `whisper`（本地 faster-whisper）或 `workers-ai`（历史 Cloudflare 方案） |
-| `WHISPER_BASE_URL` / `ASR_MODEL` | 本地 ASR 地址与模型名；Docker 内为 `http://asr:8000/v1` |
+| `WHISPER_BASE_URL` / `ASR_MODEL` | ASR 地址与模型名；VPS 原生为 `http://127.0.0.1:8000/v1` 与 `/root/asr-model`，Docker 内为 `http://asr:8000/v1` |
 | `NEXT_PUBLIC_APP_URL` | 站点公开地址，用于 Cookie/回调等 |
 | `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` | 演示账号（默认公开为赛事演示用） |
 
@@ -124,16 +141,15 @@ pnpm build                             # 生产构建
 BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts
 ```
 
-当前版本（V13）验收结果：
+当前版本（V16）验收结果：
 
 | 检查 | 结果 |
 |---|---|
 | TypeScript `tsc --noEmit` | 通过 |
-| Vitest | 9 个文件、**66 条通过** |
-| Playwright 生产套件 | **16 条通过**（本地 Docker 生产构建，`BASE_URL=http://localhost:3000`） |
+| Vitest | 10 个文件、**72 条通过** |
+| Playwright 生产套件 | **16 条通过**；ASR 真实浏览器录音验收 **3 条通过**（主站 VPS 原生链路） |
 | `next build` | 通过，20 个路由 |
-| Docker | `lunheng`（应用）+ `lunheng-asr`（本地语音）healthy |
-| 线上地址 | `https://lunhengspeech.xyz/login` 返回 200 |
+| 线上服务 | `lunheng-app.service` + `lunheng-asr.service` active；主站 `/login` 200；ASR 20 秒中文音频全链路通过 |
 
 > 已修复的真实问题包括：流式 ASR 静音幻觉、繁体/无标点转写、计时切页重置、概念偏难、面试官不结合候选人档案、英语测试固定数据、移动端首屏主操作、资料保存转圈/提示不消失等。详细缺陷记录与验收见 [docs/submission/TECHNICAL_DOC.md](docs/submission/TECHNICAL_DOC.md)、[docs/V12_AUDIT.md](docs/V12_AUDIT.md) 与 [docs/V11_AUDIT.md](docs/V11_AUDIT.md)。
 
@@ -156,7 +172,7 @@ lib/
   auth/                  JWT、会话、密码
 prisma/                 schema、种子、360 概念/120 词/8 场景/30 话题
 tests/                  单元、端到端、ASR 浏览器测试
-deploy/                 Docker 生产编排、Caddy、VPS 部署、隧道脚本
+deploy/                 Docker 生产编排、VPS 原生 systemd/Caddy/env、历史隧道脚本
 docs/                   提交材料、技术文档、历史版本记录
 scripts/                构建、校验、部署辅助脚本
 ```
@@ -201,4 +217,4 @@ scripts/                构建、校验、部署辅助脚本
 
 ---
 
-**更新日期**：2026-12-24　|　**版本**：V13　|　**文档负责人**：【待填写】
+**更新日期**：2026-12-26　|　**版本**：V16　|　**文档负责人**：【待填写】

@@ -48,7 +48,7 @@ export async function transcribeAudio(
     });
     const guarded = guardTranscript(result.text);
     return {
-      text: guarded.ok ? normalizeZhTranscript(guarded.text, { punctuate: options.punctuate !== false }) : "",
+      text: guarded.ok ? options.language === "en" ? guarded.text : normalizeZhTranscript(guarded.text, { punctuate: options.punctuate !== false }) : "",
       provider: "workers-ai",
       durationMs: result.durationMs,
     };
@@ -98,7 +98,7 @@ export async function transcribeAudio(
       );
     }
     return {
-      text: normalizeZhTranscript(guarded.text, { punctuate: options.punctuate !== false }),
+      text: options.language === "en" ? guarded.text : normalizeZhTranscript(guarded.text, { punctuate: options.punctuate !== false }),
       provider: "whisper",
       durationMs: Date.now() - started,
     };

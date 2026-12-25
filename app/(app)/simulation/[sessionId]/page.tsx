@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 import { scenarioFromRow, liveScoresFromAnswers } from "@/lib/simulation/engine";
 import { SimulationRoom } from "@/features/simulation/simulation-room";
 
-export const metadata = { title: "模拟面试 · 论衡" };
+export const metadata = { title: "模拟面试" };
 
 export default async function SimulationRoomPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const user = await requireUser();

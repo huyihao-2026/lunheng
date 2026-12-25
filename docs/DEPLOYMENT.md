@@ -1,6 +1,8 @@
-# 论衡 · 部署与上线（当前版 V13）
+# 论衡 · 历史部署记录：本机 Docker + SSH 隧道（V13）
 
-> 同步日期：2026-12-24。旧 V7「Coolify 未部署」手册已由 Git 历史保留；当前实际拓扑与状态以本文为准。
+> **历史文档，不是当前生产拓扑。** 2026-12-26 起，生产入口已切到香港 VPS 原生 Node + 原生 faster-whisper + Caddy，见 [VPS_NATIVE_DEPLOY.md](VPS_NATIVE_DEPLOY.md)。本文仅保留本机 Docker/SSH 隧道方案的命令、边界与应急回滚步骤。
+
+> 同步日期：2026-12-24。旧 V7「Coolify 未部署」手册已由 Git 历史保留。
 
 ## 1. 当前在线拓扑
 

@@ -112,7 +112,7 @@ export function ShadowingWorkspace({
   useEffect(() => {
     if (!pendingDurationRef.current) return;
     if (recorder.status !== "recorded") return;
-    if (recorder.transcriptState === "no-speech") {
+    if (["device-silent", "no-speech", "error"].includes(recorder.transcriptState)) {
       pendingDurationRef.current = 0;
       setScoring(false);
       return;
@@ -277,9 +277,9 @@ export function ShadowingWorkspace({
               </p>
             ) : null}
             {recorder.error ? <p className="mt-2 text-[16px] text-danger">{recorder.error}</p> : null}
-            {recorder.transcriptState === "no-speech" ? (
+            {["device-silent", "no-speech", "error"].includes(recorder.transcriptState) ? (
               <p role="status" className="mt-2 text-[16px] leading-6 text-danger">
-                没有识别到朗读内容。请检查输入设备，或点「重来」后再说一遍；也可以用文字输入。
+                {recorder.transcriptMessage || "没有识别到朗读内容，请重录或改用文字。"}
               </p>
             ) : null}
             {result ? <p className="mt-2 text-[16px] leading-4 text-muted">{result.note}</p> : null}

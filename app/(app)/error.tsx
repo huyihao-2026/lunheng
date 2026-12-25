@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const assetFailed = /ChunkLoadError|Loading chunk|dynamically imported module/i.test(error.name + " " + error.message);
   useEffect(() => {
     console.error("[app-error]", error);
   }, [error]);
@@ -17,10 +18,10 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <p className="label-caps mt-5 text-muted">ERROR / 出了点问题</p>
       <h1 className="mt-3 font-serif text-[32px] leading-tight text-ink">这一页没能加载出来。</h1>
       <p className="mt-3 text-[16px] leading-7 text-muted">
-        可能是网络抖动或数据读取失败。再试一次；如果仍然不行，先回今日练习，训练记录不会丢。
+        {assetFailed ? "页面资源未下载完整，点重试重新加载。" : "可能是网络抖动或数据读取失败。请重试，或回到今日练习。"}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={reset} className="btn-primary">
+        <button type="button" onClick={assetFailed ? () => window.location.reload() : reset} className="btn-primary">
           <RotateCcw className="h-4 w-4" /> 重试
         </button>
         <Link href="/practice" className="btn-secondary">

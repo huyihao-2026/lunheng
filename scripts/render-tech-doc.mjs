@@ -35,7 +35,7 @@ const cover = `
     </div>
     <div class="cover-meta">
       <div><b>参赛赛项</b>AI WEB 网页开发挑战赛（团队赛）</div>
-      <div><b>作品版本</b>V13 · 2026-12-24</div>
+      <div><b>作品版本</b>V16 · 2026-12-26</div>
       <div><b>在线演示</b>https://lunhengspeech.xyz</div>
       <div><b>演示账号</b>demo@lunheng.app / Lunheng2026!</div>
       <div><b>团队成员</b>【待填写：请提交前补全姓名、学校、学号】</div>

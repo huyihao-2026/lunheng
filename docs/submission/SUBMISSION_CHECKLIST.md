@@ -6,7 +6,7 @@
 ## A. 代码仓库
 
 - [ ] 仓库已推送到 **GitHub 或 Gitee**，Public 或已给评审开放访问权限
-- [ ] `main` 分支最新提交包含全部 V13 代码、README、技术文档、部署脚本
+- [ ] `main` 分支最新提交包含全部 V16 代码、README、技术文档、VPS 原生部署模板
 - [ ] 完整 Git 提交历史保留（不要 squash 成一次）
 - [ ] 根目录 `README.md` 的团队信息表已填真实姓名/学校/学号/指导教师
 - [ ] `docs/submission/TEAM.md` 已填真实团队信息
@@ -26,7 +26,7 @@
 - [x] 包含项目介绍、核心 AI 亮点、关键截图
 - [x] 包含评分对齐表（`REVIEW_MAPPING.md`）与未覆盖项（正文已标注未实现能力）
 - [x] 数据与当前版本一致：360 概念 / 60 深读 / 120 词 / 8 场景 / 30 话题 / 20 演示用户
-- [x] 测试数字与命令一致：66 Vitest、16 Playwright、`tsc`、`next build`
+- [x] 测试数字与命令一致：72 Vitest、16 核心 Playwright + 3 ASR 真实录音、`tsc`、`next build`
 - [x] 未声称 MCP/视觉多模态等未实现能力
 - [x] 图片清晰、无版权/水印问题；字体嵌入正常
 - [ ] 文件命名：`论衡_传智杯国赛_技术文档.pdf` 或官方要求名称
@@ -49,9 +49,9 @@
 - [x] <https://lunhengspeech.xyz> 可访问
 - [x] 演示账号 `demo@lunheng.app / Lunheng2026!` 可登录
 - [x] 新注册用户看到的是 0 数据，不是演示数据
-- [x] 本地 Docker 应用与 ASR 处于 healthy；SSH 隧道在线；VPS Caddy 正常
-- [ ] 评审期间保持电脑开机、联网；准备好隧道重启步骤
-- [ ] 如隧道不稳定，按 `docs/VPS_TUNNEL_DEPLOY.md` 迁移到 VPS 的备用方案已阅读
+- [x] 香港 VPS 原生 `lunheng-app.service` 与 `lunheng-asr.service` active；主站 `/login` 200；主站真实录音验收通过
+- [x] 主站已切到 VPS 原生 Node + 原生 faster-whisper，不再依赖本机开机/隧道
+- [x] 保留本机 Docker + SSH 隧道作为应急回滚；`/root/Caddyfile.pre-vps.bak` 已备份
 
 ## E. 提交前最后 30 分钟
 
@@ -70,5 +70,5 @@
 - 视觉/图像多模态：未实现；当前多模态为语音转写。
 - RAG 嵌入为轻量哈希向量 + 关键词混合，不是训练型语义模型。
 - 口语发音评分为规则估分，不是专业声学测评。
-- 在线演示为“本机 Docker + VPS 反代隧道”方案，不是全量云端托管。
+- 在线演示运行在“单台香港 VPS 原生 Node + 原生 faster-whisper + Caddy HTTPS”上；不是多实例云托管，本地 Docker/隧道仅作应急回滚。
 - 真实用户规模与商业验证有限，长期效果需进一步研究。

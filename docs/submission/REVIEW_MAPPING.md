@@ -30,7 +30,7 @@
 
 | 指标 | 权重 | 证据 | 自评 |
 |---|---:|---|---:|
-| 代码质量 | 4% | TypeScript strict；ESLint；66 条 Vitest；16 条 Playwright；`lib/` 与 `features/` 分层；错误边界/加载态 | 3–4 |
+| 代码质量 | 4% | TypeScript strict；ESLint；72 条 Vitest；16 条核心 Playwright + 3 条 ASR 真实录音验收；`lib/` 与 `features/` 分层；错误边界/加载态；VPS 原生部署不依赖本机 | 3–4 |
 | 组件化与架构 | 3% | App Router + Server Components；通用 `components/ui`；Shell/主题/环境音解耦；Server Actions；Route Handlers；Prisma 数据层 | 3 |
 | 性能优化 | 3% | Server Components 优先；查询 `select` 瘦身；5 分钟 Agent 缓存；SSE 流式；字体/图片静态资源；Docker 生产构建 | 2–3 |
 

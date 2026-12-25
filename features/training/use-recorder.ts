@@ -20,7 +20,20 @@ import {
 import { dedupeTranscript, guardTranscript } from "@/lib/voice/guard";
 import { mergeTranscript, stripTrailingRepeat } from "@/lib/voice/merge";
 import { encodeWav } from "@/lib/voice/wav";
-import { normalizeZhTranscript } from "@/lib/asr/postprocess";
+// 服务端已经完成繁简转换和标点处理，客户端无需加载整份词典。
+function makeRecorder(stream: MediaStream) {
+  for (const mimeType of ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"]) {
+    try {
+      if (MediaRecorder.isTypeSupported?.(mimeType)) return new MediaRecorder(stream, { mimeType });
+    } catch { /* 部分内置浏览器声明支持，但初始化失败。 */ }
+  }
+  return new MediaRecorder(stream);
+}
+
+function audioFileName(blob: Blob) {
+  const type = blob.type.split(";")[0].toLowerCase();
+  return "recording." + (type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : type === "audio/wav" ? "wav" : "webm");
+}
 
 export type InputMode = "voice" | "text";
 export type { RecorderStatus, SpeechStats, TranscriptState, AudioInputDevice, MicTestResult };
@@ -86,7 +99,9 @@ export function useRecorder(options?: { lang?: string }) {
   const [micTest, setMicTest] = useState<MicTestResult | null>(null);
   const [testingMic, setTestingMic] = useState(false);
 
-  const committedRef = useRef("");
+  const preview = useRef<AbortController | null>(null);
+  const whole = useRef<AbortController | null>(null);
+  const metering = useRef(false);
   const elapsedRef = useRef(0);
   const startedAtRef = useRef(0);
   const stoppingRef = useRef(false);
@@ -148,7 +163,6 @@ export function useRecorder(options?: { lang?: string }) {
   }, []);
 
   const setTranscript = useCallback((value: string) => {
-    committedRef.current = value;
     setTranscriptText(value);
   }, []);
 
@@ -200,6 +214,10 @@ export function useRecorder(options?: { lang?: string }) {
   }, [refreshDevices, setIssue]);
 
   const cleanupMedia = useCallback(() => {
+    sessionRef.current = "";
+    preview.current?.abort();
+    whole.current?.abort();
+    mediaRecorderRef.current = null;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
     if (stopTracksTimerRef.current) window.clearTimeout(stopTracksTimerRef.current);
@@ -239,6 +257,10 @@ export function useRecorder(options?: { lang?: string }) {
 
   const requestChunk = useCallback(
     async (blob: Blob, seq: number, sessionId: string) => {
+      if (sessionRef.current !== sessionId || stoppingRef.current || chunkFailureRef.current >= 2) return;
+      const controller = new AbortController();
+      preview.current = controller;
+      const timer = window.setTimeout(() => controller.abort(), 10000);
       const form = new FormData();
       form.append("audio", blob, `chunk-${seq}.wav`);
       form.append("language", lang);
@@ -247,9 +269,10 @@ export function useRecorder(options?: { lang?: string }) {
         const response = await fetch(`/api/asr?mode=chunk&sessionId=${encodeURIComponent(sessionId)}&seq=${seq}`, {
           method: "POST",
           body: form,
+          signal: controller.signal,
         });
         const data = (await response.json().catch(() => ({}))) as AsrResponse;
-        if (sessionRef.current !== sessionId) return;
+        if (sessionRef.current !== sessionId || stoppingRef.current) return;
         if (!response.ok) {
           if (response.status === 422 || data.code === "ASR_HALLUCINATION") return;
           chunkFailureRef.current += 1;
@@ -264,15 +287,17 @@ export function useRecorder(options?: { lang?: string }) {
         const text = guarded.text.trim();
         if (!text) return;
         chunkTextRef.current = dedupeTranscript(mergeTranscript(chunkTextRef.current, text));
-        setTranscript(normalizeZhTranscript(chunkTextRef.current));
+        setTranscript(chunkTextRef.current);
         if (!stoppingRef.current) setTranscriptState("listening");
         setTranscriptMessage(
           stoppingRef.current ? `已转写 ${seq + 1} 段，正在整理…` : `已转写 ${seq + 1} 段，继续听…`,
         );
       } catch {
+        if (sessionRef.current !== sessionId || stoppingRef.current) return;
         chunkFailureRef.current += 1;
         if (chunkFailureRef.current <= 2) setTranscriptMessage("实时转写稍慢，停止后会补全。录音已保留。");
       } finally {
+        window.clearTimeout(timer);
         if (sessionRef.current === sessionId) setChunkPending((n) => Math.max(0, n - 1));
       }
     },
@@ -282,7 +307,7 @@ export function useRecorder(options?: { lang?: string }) {
   const enqueueChunk = useCallback(
     (blob: Blob) => {
       const sessionId = sessionRef.current;
-      if (!sessionId) return;
+      if (!sessionId || stoppingRef.current || chunkFailureRef.current >= 2) return;
       const seq = chunkSeqRef.current++;
       setChunkCount((n) => n + 1);
       chunkChainRef.current = chunkChainRef.current.then(() => requestChunk(blob, seq, sessionId)).catch(() => undefined);
@@ -293,79 +318,50 @@ export function useRecorder(options?: { lang?: string }) {
   const transcribeBlob = useCallback(
     async (blob: Blob) => {
       const sessionId = sessionRef.current;
-      const currentStats = statsRef.current;
-      const resolved = classifyRecorderIssue(currentStats, { hasTranscript: Boolean(chunkTextRef.current.trim()) });
-      if (resolved !== "none" && !chunkTextRef.current.trim()) {
-        const copy = MIC_ISSUE_COPY[resolved];
-        setIssue(resolved);
-        setTranscriptState(resolved === "device-silent" ? "device-silent" : resolved === "unsupported" ? "unsupported" : "no-speech");
-        setTranscriptMessage(`${copy.title}。${copy.body} ${copy.action}`);
-        setRetryable(resolved === "no-speech");
-        return;
-      }
+      if (whole.current && !whole.current.signal.aborted) return;
+      const controller = new AbortController();
+      whole.current = controller;
+      const timer = window.setTimeout(() => controller.abort(), 65000);
+      setIssue("none");
       setError("");
       setRetryable(false);
       setTranscriptState("finalizing");
       setTranscriptMessage("正在整理完整转写…");
-      const form = new FormData();
-      form.append("audio", blob, "recording.webm");
-      form.append("language", lang);
       try {
-        const response = await fetch("/api/asr", { method: "POST", body: form });
-        const data = (await response.json().catch(() => ({}))) as AsrResponse;
+        const form = new FormData();
+        form.append("audio", blob, audioFileName(blob));
+        form.append("language", lang);
+        const response = await fetch("/api/asr", { method: "POST", body: form, signal: controller.signal });
+        const data: AsrResponse = await response.json();
         if (sessionRef.current !== sessionId) return;
-        if (!response.ok) {
-          if (data.code === "ASR_HALLUCINATION") {
-            if (chunkTextRef.current.trim()) {
-              setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
-              setTranscriptState("done");
-              setTranscriptMessage("完整转写被拦截，已保留分块转写；可以修改后提交。");
-              return;
-            }
-            setTranscriptState("no-speech");
-            setTranscriptMessage("没有识别到有效语音。请检查输入设备，或改用文字输入。");
-            setRetryable(true);
-            return;
-          }
-          if (chunkTextRef.current.trim()) {
-            setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
-            setTranscriptState("done");
-            setTranscriptMessage("完整转写未成功，已保留分块转写；可以继续修改。");
-            return;
-          }
-          setTranscriptState("error");
-          setTranscriptMessage(data.message ?? "服务端转写失败，录音已保留。");
-          setRetryable(true);
-          return;
-        }
-        setAsrProvider(data.provider ?? "");
-        const guarded = guardTranscript((data.text ?? "").trim());
-        const text = guarded.ok ? stripTrailingRepeat(guarded.text) : "";
-        if (text) {
-          setTranscript(normalizeZhTranscript(stripTrailingRepeat(text)));
+        const guarded = guardTranscript(data.text ?? "");
+        if (response.ok && guarded.ok) {
+          setAsrProvider(data.provider ?? "");
+          setTranscript(lang === "en" ? guarded.text : stripTrailingRepeat(guarded.text).replace(/([^。？！])$/, "$1。"));
           setTranscriptState("done");
           setTranscriptMessage("转写完成，可以修改后提交。");
-        } else if (chunkTextRef.current.trim()) {
-          setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
-          setTranscriptState("done");
-          setTranscriptMessage("已使用分块转写，可以修改后提交。");
-        } else {
+          return;
+        }
+        if (response.ok || data.code === "ASR_HALLUCINATION") {
           setTranscriptState("no-speech");
-          setTranscriptMessage("没有识别到有效语音。请检查输入设备，或改用文字输入。");
-          setRetryable(true);
+          setTranscriptMessage("没有识别到完整语音，可重试转写或改用文字。");
+        } else {
+          setTranscriptState("error");
+          setTranscriptMessage(data.message || "转写服务暂时不可用，请重试。");
         }
       } catch {
         if (sessionRef.current !== sessionId) return;
-        if (chunkTextRef.current.trim()) {
-          setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkTextRef.current)));
-          setTranscriptState("done");
-          setTranscriptMessage("完整转写失败，已保留分块转写；可以继续修改。");
-          return;
-        }
         setTranscriptState("error");
-        setTranscriptMessage("转写请求失败，录音已保留。可以重试或直接输入。");
-        setRetryable(true);
+        setTranscriptMessage(controller.signal.aborted ? "转写超时，录音已保留，可以重试。" : "网络中断，录音已保留，可以重试。");
+      } finally {
+        window.clearTimeout(timer);
+        if (whole.current === controller) whole.current = null;
       }
+      if (chunkTextRef.current.trim()) {
+        setTranscriptState("done");
+        setTranscriptMessage("只识别了部分内容，可补充文字或重试完整转写。");
+      }
+      setRetryable(true);
     },
     [setIssue, setTranscript, lang],
   );
@@ -374,42 +370,24 @@ export function useRecorder(options?: { lang?: string }) {
     if (audioBlobRef.current) void transcribeBlob(audioBlobRef.current);
   }, [transcribeBlob]);
 
-  const finalize = useCallback(
-    async (blob: Blob | null) => {
-      setStatusSafe("recorded");
-      await chunkChainRef.current.catch(() => undefined);
-      const currentStats = statsRef.current;
-      const resolved = classifyRecorderIssue(currentStats, { hasTranscript: Boolean(chunkTextRef.current.trim()) });
-      setIssue(resolved);
-      if (resolved !== "none" && !chunkTextRef.current.trim()) {
-        const copy = MIC_ISSUE_COPY[resolved];
-        setTranscriptState(resolved === "device-silent" ? "device-silent" : resolved === "unsupported" ? "unsupported" : "no-speech");
-        setTranscriptMessage(`${copy.title}。${copy.body} ${copy.action}`);
-        setRetryable(resolved === "no-speech");
-        return;
-      }
-      const chunkText = chunkTextRef.current.trim();
-      // 长录音已经由实时分块完整转写，停止时不再让用户等整段重跑。
-      // 75 秒以内做整段校正：分块适合边录边出字，但块边界仍可能切词，
-      // 整段识别没有拼接问题。实测 20 秒整段约 4.4 秒，返回的文本更干净。
-      const shouldRunWholeAudio = blob?.size && (chunkText.length < 8 || elapsedRef.current <= 75);
-      if (blob && blob.size > 0 && shouldRunWholeAudio) {
-        await transcribeBlob(blob);
-        // 兜底：分块转写可能在 final 之后覆盖状态，统一再清一次尾重启片段。
-        const cleaned = stripTrailingRepeat(committedRef.current);
-        const normalized = normalizeZhTranscript(cleaned);
-        if (normalized !== committedRef.current) setTranscript(normalized);
-      } else if (chunkText) {
-        setTranscript(normalizeZhTranscript(stripTrailingRepeat(chunkText)));
-        setTranscriptState("done");
-        setTranscriptMessage("转写完成，可以修改后提交。");
-      } else {
-        setTranscriptState("no-speech");
-        setTranscriptMessage("没有捕获到可用音频。请检查输入设备，或改用文字输入。");
-      }
-    },
-    [setIssue, setStatusSafe, transcribeBlob],
-  );
+  const finalize = useCallback((blob: Blob | null) => {
+    stoppingRef.current = true;
+    preview.current?.abort();
+    setStatusSafe("recorded");
+    const stats = statsRef.current;
+    const issue = classifyRecorderIssue(stats, { hasTranscript: Boolean(chunkTextRef.current) });
+    // 音量计未运行或声音偏小时交给服务端识别，仅拦截持续数字静音。
+    if (metering.current && issue === "device-silent" && stats.peak < 0.005 && stats.totalMs >= 1500) {
+      setIssue(issue);
+      setTranscriptState(issue);
+      setTranscriptMessage("当前麦克风没有输入信号。请检查设备或改用文字。");
+    } else if (blob?.size) {
+      void transcribeBlob(blob);
+    } else {
+      setTranscriptState(chunkTextRef.current ? "done" : "error");
+      setTranscriptMessage(chunkTextRef.current ? "已保留部分转写，请核对后提交。" : "没有收到录音，请重新录制或改用文字。");
+    }
+  }, [setIssue, setStatusSafe, transcribeBlob]);
 
   const loop = useCallback(() => {
     const analyser = analyserNodeRef.current;
@@ -417,6 +395,7 @@ export function useRecorder(options?: { lang?: string }) {
     if (!analyser || !data) return;
     const tick = (ts: number) => {
       if (statusRef.current !== "recording") return;
+      if (audioCtxRef.current?.state === "running") metering.current = true;
       analyser.getByteTimeDomainData(data);
       let sum = 0;
       let peak = 0;
@@ -444,7 +423,7 @@ export function useRecorder(options?: { lang?: string }) {
       statsRef.current = next;
 
       // 2 秒内波形全平：直接判定为设备级静音，而不是等用户说完再报“没检测到人声”。
-      if (next.totalMs >= 2000 && next.peak < 0.002 && issueRef.current === "none") {
+      if (metering.current && next.totalMs >= 2000 && next.peak < 0.002 && issueRef.current === "none") {
         setIssue("device-silent");
         setTranscriptMessage(`${MIC_ISSUE_COPY["device-silent"].title}。${MIC_ISSUE_COPY["device-silent"].action}`);
       }
@@ -482,7 +461,9 @@ export function useRecorder(options?: { lang?: string }) {
   }, [setIssue]);
 
   const start = useCallback(async () => {
-    if (statusRef.current === "recording" || statusRef.current === "requesting") return;
+    if (statusRef.current === "recording" || statusRef.current === "requesting" || statusRef.current === "stopping") return;
+    cleanupMedia();
+    metering.current = false;
     setError("");
     setTranscriptMessage("");
     setAsrProvider("");
@@ -490,7 +471,7 @@ export function useRecorder(options?: { lang?: string }) {
     setMicTest(null);
     setIssue("none");
     setDeviceNotice("");
-    if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setStatusSafe("error");
       setInputMode("text");
       setError("当前浏览器不支持录音，已切换为文字输入。评测标准完全一样。");
@@ -514,7 +495,7 @@ export function useRecorder(options?: { lang?: string }) {
       audioUrlRef.current = "";
       return "";
     });
-    committedRef.current = "";
+    setTranscript("");
     chunksRef.current = [];
     audioBlobRef.current = null;
     chunkTextRef.current = "";
@@ -522,6 +503,7 @@ export function useRecorder(options?: { lang?: string }) {
     chunkFailureRef.current = 0;
     chunkChainRef.current = Promise.resolve();
     sessionRef.current = createSessionId();
+    const recordingId = sessionRef.current;
     stoppingRef.current = false;
 
     try {
@@ -545,6 +527,10 @@ export function useRecorder(options?: { lang?: string }) {
         setSelectedDeviceId("");
         setDeviceNotice("选中的麦克风不可用（可能已断开），已退回系统默认输入。");
       }
+      if (sessionRef.current !== recordingId) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       streamRef.current = stream;
       const track = stream.getAudioTracks()[0];
       if (track) {
@@ -567,9 +553,9 @@ export function useRecorder(options?: { lang?: string }) {
       }
       void refreshDevices();
 
-      const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+      const mediaRecorder = makeRecorder(stream);
       mediaRecorder.ondataavailable = (event) => {
+        if (sessionRef.current !== recordingId || mediaRecorderRef.current !== mediaRecorder) return;
         if (event.data.size > 0) {
           chunksRef.current.push(event.data);
           const total = chunksRef.current.reduce((n, b) => n + b.size, 0);
@@ -581,8 +567,12 @@ export function useRecorder(options?: { lang?: string }) {
         setError("录音过程出错，已保留已捕获部分。可以停止后重录，或改用文字。");
       };
       mediaRecorder.onstop = () => {
+        if (sessionRef.current !== recordingId || mediaRecorderRef.current !== mediaRecorder) return;
+        mediaRecorderRef.current = null;
+        if (stopTracksTimerRef.current) window.clearTimeout(stopTracksTimerRef.current);
+        stopTracksTimerRef.current = null;
         const blob = chunksRef.current.length
-          ? new Blob(chunksRef.current, { type: mediaRecorder.mimeType || "audio/webm" })
+          ? new Blob(chunksRef.current, { type: mediaRecorder.mimeType || chunksRef.current[0].type || "audio/webm" })
           : null;
         audioBlobRef.current = blob;
         if (blob && blob.size > 0) {
@@ -591,36 +581,39 @@ export function useRecorder(options?: { lang?: string }) {
           audioUrlRef.current = url;
           setAudioUrl(url);
         }
-        const tracks = stream;
-        stopTracksTimerRef.current = window.setTimeout(() => {
-          tracks.getTracks().forEach((t) => t.stop());
-          if (audioCtxRef.current) void audioCtxRef.current.close().catch(() => undefined);
-          audioCtxRef.current = null;
-        }, 250);
-        window.setTimeout(() => void finalize(blob), 120);
+        stream.getTracks().forEach(t => t.stop());
+        void audioCtxRef.current?.close().catch(() => undefined);
+        audioCtxRef.current = null;
+        finalize(blob);
       };
-      mediaRecorder.start(1000);
       mediaRecorderRef.current = mediaRecorder;
-
-      const Ctx =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new Ctx();
-      audioCtxRef.current = ctx;
-      await ctx.resume().catch(() => undefined);
-      if (track) {
-        syncMicState(track, ctx);
-        ctx.addEventListener("statechange", () => syncMicState(track, ctx));
-      }
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
-      source.connect(analyser);
-      analyserNodeRef.current = analyser;
-      dataRef.current = new Uint8Array(analyser.fftSize);
-
+      mediaRecorder.start(1000);
+      startedAtRef.current = pauseStartMsRef.current = performance.now();
+      elapsedRef.current = 0;
+      setStatusSafe("recording");
+      setTranscriptState("listening");
+      setTranscriptMessage("正在录音，停止后会整理完整文字。");
       try {
+        const Ctx =
+          window.AudioContext ??
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new Ctx();
+        audioCtxRef.current = ctx;
+        void ctx.resume().catch(() => undefined);
+        if (track) {
+          syncMicState(track, ctx);
+          ctx.addEventListener("statechange", () => syncMicState(track, ctx));
+        }
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        source.connect(analyser);
+        analyserNodeRef.current = analyser;
+        dataRef.current = new Uint8Array(analyser.fftSize);
+
+        loop();
         await ctx.audioWorklet.addModule("/worklets/pcm-capture.js");
+        if (sessionRef.current !== recordingId || stoppingRef.current) return;
         const worklet = new AudioWorkletNode(ctx, "pcm-capture");
         const mute = ctx.createGain();
         mute.gain.value = 0;
@@ -629,10 +622,11 @@ export function useRecorder(options?: { lang?: string }) {
         mute.connect(ctx.destination);
         worklet.port.onmessage = (event: MessageEvent<WorkletChunk>) => {
           const payload = event.data;
+          if (sessionRef.current !== recordingId || stoppingRef.current) return;
           if (payload.type !== "chunk" || !payload.pcm) return;
-      const threshold = Math.max(0.010, statsRef.current.noiseFloor * 1.8);
-      const chunkVoicedMs = payload.voicedMs ?? 0;
-      const hasVoice = chunkVoicedMs >= VOICE_CHUNK_MS || ((payload.rms ?? 0) >= threshold && (payload.peak ?? 0) >= 0.02);
+          const threshold = Math.max(0.010, statsRef.current.noiseFloor * 1.8);
+          const chunkVoicedMs = payload.voicedMs ?? 0;
+          const hasVoice = chunkVoicedMs >= VOICE_CHUNK_MS || ((payload.rms ?? 0) >= threshold && (payload.peak ?? 0) >= 0.02);
           if (!hasVoice) {
             setSkippedChunks((n) => n + 1);
             return;
@@ -641,25 +635,20 @@ export function useRecorder(options?: { lang?: string }) {
         };
         workletRef.current = worklet;
       } catch {
+        if (sessionRef.current !== recordingId || stoppingRef.current) return;
         setTranscriptMessage("实时分块不可用，停止后会一次性转写。");
       }
 
-      const now = performance.now();
-      startedAtRef.current = now;
-      pauseStartMsRef.current = now;
-      elapsedRef.current = 0;
-      setStatusSafe(nextRecorderStatus(statusRef.current, "started"));
-      setTranscriptState("listening");
-      setTranscriptMessage("正在边录边转写…");
-      loop();
     } catch (err) {
+      if (sessionRef.current !== recordingId) return;
+      setTranscriptState("error");
       const classified = classifyMicError(err);
       setStatusSafe("error");
       setInputMode("text");
       setError(classified.message);
       cleanupMedia();
     }
-  }, [cleanupMedia, enqueueChunk, finalize, loop, refreshDevices, setIssue, setStatusSafe, syncMicState]);
+  }, [cleanupMedia, enqueueChunk, finalize, loop, refreshDevices, setIssue, setStatusSafe, syncMicState, setTranscript]);
 
   const testMicrophone = useCallback(async () => {
     if (testingMic || statusRef.current === "recording") return;
@@ -675,7 +664,7 @@ export function useRecorder(options?: { lang?: string }) {
     let testRecorder: MediaRecorder | null = null;
     const testChunks: Blob[] = [];
     try {
-      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
         const copy = MIC_ISSUE_COPY.unsupported;
         setIssue("unsupported");
         setMicTest({
@@ -711,8 +700,7 @@ export function useRecorder(options?: { lang?: string }) {
       const settings = track?.getSettings?.() ?? {};
       // 3 秒实测录音：既看波形，也能回放，确认“系统默认”到底指哪个设备。
       try {
-        const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
-        testRecorder = new MediaRecorder(stream, { mimeType: mime });
+        testRecorder = makeRecorder(stream);
         testRecorder.ondataavailable = (event) => {
           if (event.data.size > 0) testChunks.push(event.data);
         };
@@ -749,7 +737,7 @@ export function useRecorder(options?: { lang?: string }) {
           }
         }
         if (testRecorder && testChunks.length) {
-          const blob = new Blob(testChunks, { type: testRecorder.mimeType || "audio/webm" });
+          const blob = new Blob(testChunks, { type: testRecorder.mimeType || testChunks[0].type || "audio/webm" });
           audioUrl = URL.createObjectURL(blob);
           micTestUrlRef.current = audioUrl;
         }
@@ -823,7 +811,7 @@ export function useRecorder(options?: { lang?: string }) {
   }, [setIssue, syncMicState, testingMic]);
 
   const stop = useCallback(() => {
-    if (statusRef.current !== "recording" && statusRef.current !== "requesting") return;
+    if (statusRef.current !== "recording") return;
     stoppingRef.current = true;
     setStatusSafe(nextRecorderStatus(statusRef.current, "stop"));
     setTranscriptState("finalizing");
@@ -849,7 +837,13 @@ export function useRecorder(options?: { lang?: string }) {
     } catch {
       // 未开始录音
     }
-    mediaRecorderRef.current = null;
+    const recorder = mediaRecorderRef.current;
+    if (recorder) {
+      // 部分内置浏览器没有发出 stop 事件，仍尝试使用已收到的音频。
+      stopTracksTimerRef.current = window.setTimeout(() => {
+        if (mediaRecorderRef.current === recorder) recorder.onstop?.(new Event("stop"));
+      }, 3000);
+    }
   }, [setStatusSafe]);
 
   useEffect(() => {
@@ -866,7 +860,7 @@ export function useRecorder(options?: { lang?: string }) {
   const reset = useCallback(() => {
     cleanupMedia();
     stoppingRef.current = true;
-    committedRef.current = "";
+    setTranscript("");
     chunkTextRef.current = "";
     sessionRef.current = createSessionId();
     setTranscriptState("idle");
@@ -897,7 +891,7 @@ export function useRecorder(options?: { lang?: string }) {
       audioUrlRef.current = "";
       return "";
     });
-  }, [cleanupMedia, setStatusSafe]);
+  }, [cleanupMedia, setStatusSafe, setTranscript]);
 
   return {
     status,

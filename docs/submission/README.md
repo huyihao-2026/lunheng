@@ -31,16 +31,16 @@
 7. **排行**：演示榜单与真实用户空榜；新用户未练习时不会出现假名次。
 8. **资料 / 设置**：头像、目标级别、每日目标、提醒时间、每组词数、主题、底图、环境音。
 
-> 在线演示当前依赖本机 Docker + 香港 VPS Caddy + SSH 隧道；评审期间需保持本机开机联网。若隧道断开，请参考 [../VPS_TUNNEL_DEPLOY.md](../VPS_TUNNEL_DEPLOY.md)。
+> 在线演示已切到**香港 VPS 原生 Node + 原生 faster-whisper + Caddy HTTPS**，不再依赖本机 Docker/SSH 隧道；部署记录见 [../VPS_NATIVE_DEPLOY.md](../VPS_NATIVE_DEPLOY.md)。本地 Docker/隧道保留为应急回滚。
 
-## 四、提交状态（2026-12-24）
+## 四、提交状态（2026-12-26）
 
 | 材料 | 状态 |
 |---|---|
 | 代码仓库整理 / 历史提交 | 进行中（本地 `main`，待推送 GitHub/Gitee，见 [REPO_PUSH.md](REPO_PUSH.md)） |
 | README / 团队信息 | README 已重写；团队信息**待填** |
 | 技术文档 Markdown | 已生成，见 [TECHNICAL_DOC.md](TECHNICAL_DOC.md)（12 节） |
-| 技术文档 PDF（≤30 页） | 已生成，见 [TECHNICAL_DOC.pdf](TECHNICAL_DOC.pdf)（22 页，已抽查版式） |
+| 技术文档 PDF（≤30 页） | 已更新到 V16，见 [TECHNICAL_DOC.pdf](TECHNICAL_DOC.pdf)（VPS 原生部署版，已抽查版式） |
 | 演示视频（5–8 分钟 / 1080p） | **尚未录制**（脚本已准备） |
 | 在线演示 | 已上线 <https://lunhengspeech.xyz> |
 

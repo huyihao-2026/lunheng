@@ -66,6 +66,8 @@ export function SimulationRoom({
   const [asrHealth, setAsrHealth] = useState<AsrHealth | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const recorder = useRecorder();
+  const busy = recorder.status === "requesting" || recorder.transcriptState === "finalizing" || recorder.status === "stopping";
+  const capturing = busy || recorder.status === "recording";
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const answerCount = messages.filter((m) => m.role === "user").length;
   const followUpCount = Math.max(0, messages.filter((m) => m.role === "interviewer").length - 1);
@@ -92,7 +94,8 @@ export function SimulationRoom({
   }, [followUpSec]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const list = bottomRef.current?.parentElement;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages, streamText]);
 
   useEffect(() => {
@@ -100,6 +103,7 @@ export function SimulationRoom({
   }, [recorder.transcript]);
 
   async function send(text: string) {
+    if (streaming || capturing) return;
     const value = text.trim();
     if (value.length < 6) {
       setError("至少说一句完整的话，面试官才好追问。");
@@ -116,11 +120,14 @@ export function SimulationRoom({
       durationSec: recorder.elapsed > 0 ? Math.round(recorder.elapsed) : Math.max(20, Math.round(value.length / 3.3)),
     };
     setMessages((prev) => [...prev, userMessage]);
-    setAnswer("");
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 60000);
+    let completed = false;
 
     try {
       const response = await fetch(`/api/simulation/sessions/${sessionId}/turn`, {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           answer: value,
@@ -167,7 +174,9 @@ export function SimulationRoom({
             assembled += payload.text;
             setStreamText(assembled);
           }
+          if (payload.type === "error") throw new Error("回复保存失败，请刷新核对面试记录。");
           if (payload.type === "done" && payload.message) {
+            completed = true;
             setMessages((prev) => [
               ...prev,
               { id: payload.message?.id ?? `i-${Date.now()}`, role: "interviewer", text: payload.message?.text ?? assembled },
@@ -181,13 +190,16 @@ export function SimulationRoom({
           }
         }
       }
+      if (!completed) throw new Error("回复中断，回答已保留，请先刷新核对是否送达。");
+      setAnswer("");
+      recorder.reset();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "网络中断，回答没有送达。");
+      setError(err instanceof Error && err.name === "Error" ? err.message : "网络中断，回答已保留。请先核对是否送达。");
       setMessages((prev) => prev.filter((m) => m.id !== userMessage.id));
     } finally {
       setStreaming(false);
       setStreamText("");
-      recorder.reset();
+      window.clearTimeout(timer);
     }
   }
 
@@ -242,6 +254,8 @@ export function SimulationRoom({
       >
         <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", healthTone)} />
         <span className="shrink-0 text-ink-soft">{micLabel}</span>
+        {recorder.error || recorder.transcriptMessage ? <span className="text-ink-soft">{recorder.error || recorder.transcriptMessage}</span> : null}
+        {recorder.micTest ? <span>{recorder.micTest.message}</span> : null}
         <span className="shrink-0">·</span>
         <span className="min-w-0 max-w-[220px] truncate" title={asrLabel}>
           ASR {asrLabel}
@@ -260,14 +274,14 @@ export function SimulationRoom({
           <button
             type="button"
             onClick={() => void recorder.testMicrophone()}
-            disabled={recorder.testingMic}
+            disabled={recorder.testingMic || busy || streaming}
             className="shrink-0 text-muted underline underline-offset-4 disabled:opacity-50"
           >
             {recorder.testingMic ? "检查中…" : "检查麦克风"}
           </button>
         ) : null}
         {inputMode === "voice" ? (
-          <button type="button" onClick={() => setInputMode("text")} className="shrink-0 text-muted underline underline-offset-4">
+          <button type="button" onClick={() => { recorder.reset(); setInputMode("text"); }} className="shrink-0 text-muted underline underline-offset-4">
             改用文字
           </button>
         ) : null}
@@ -303,7 +317,7 @@ export function SimulationRoom({
             <input type="hidden" name="sessionId" value={sessionId} />
             <button
               type="submit"
-              disabled={streaming || (answerCount === 0 && remaining > 0)}
+              disabled={streaming || capturing || (answerCount === 0 && remaining > 0)}
               className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white/70 px-3 text-[14px] text-ink-soft transition hover:border-accent/40 hover:text-accent-deep disabled:cursor-not-allowed disabled:opacity-40 md:h-auto md:px-4 md:py-2 md:text-[16px]"
             >
               结束面试 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -398,7 +412,7 @@ export function SimulationRoom({
           </div>
         </aside>
 
-        <section className="card order-1 flex h-[calc(100dvh-300px)] min-h-[460px] flex-col overflow-hidden xl:order-none xl:h-[600px] xl:min-h-[600px] xl:max-h-[600px]">
+        <section className="card order-1 min-w-0 flex h-[calc(100dvh-300px)] min-h-[460px] flex-col overflow-hidden xl:order-none xl:h-[600px] xl:min-h-[600px] xl:max-h-[600px]">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5 xl:hidden">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#5E5347] font-serif text-[16px] text-white">
               {scenario.persona.slice(0, 1)}
@@ -488,7 +502,7 @@ export function SimulationRoom({
             </span>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
             {messages.map((message) =>
               message.role === "interviewer" ? (
                 <div key={message.id} className="flex items-start gap-2.5">
@@ -546,7 +560,7 @@ export function SimulationRoom({
             <div ref={bottomRef} />
           </div>
 
-          <div className="border-t border-line px-3 py-2.5 md:px-5 md:py-3">
+          <div className="shrink-0 border-t border-line px-3 py-2.5 md:px-5 md:py-3">
             {hintVisible && hint ? (
               <div className="mb-2 flex items-start gap-2 rounded-inner bg-sage/10 px-3 py-2 text-[14px] leading-5 text-sage md:text-[16px]">
                 <Waves className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -558,21 +572,22 @@ export function SimulationRoom({
             <div className="sm:hidden">
               <textarea
                 value={answer}
+                  readOnly={streaming || capturing}
                 onChange={(event) => setAnswer(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send(answer);
                 }}
                 rows={2}
-                placeholder={recorder.status === "recording" ? "正在听…也可以直接改文字" : "输入你的回答，或点麦克风说话"}
+                placeholder={recorder.status === "recording" ? "停止录音后可修改文字" : "输入你的回答，或点麦克风说话"}
                 className="input-base min-h-[72px] w-full resize-none py-2.5 text-[16px] leading-6"
               />
               {voiceBar(true)}
-              <div className="mt-2 flex items-center gap-1.5">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
                   onClick={toggleMic}
-                  disabled={streaming}
+                  disabled={streaming || busy || recorder.testingMic}
                   className={cn(
                     "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition",
                     recorder.status === "recording"
@@ -582,11 +597,6 @@ export function SimulationRoom({
                 >
                   {recorder.status === "recording" ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </button>
-                {recorder.retryable ? (
-                  <button type="button" onClick={recorder.retryTranscription} className="shrink-0 text-[12px] text-accent-deep underline underline-offset-4">
-                    重试
-                  </button>
-                ) : null}
                 <button
                   type="button"
                   onClick={() => setHintVisible((v) => !v)}
@@ -598,7 +608,7 @@ export function SimulationRoom({
                 <button
                   type="button"
                   onClick={() => void send("这个问题我暂时没有例子，想先换一个角度。")}
-                  disabled={streaming}
+                  disabled={streaming || capturing}
                   className="shrink-0 text-[12px] text-muted disabled:opacity-40"
                 >
                   跳过
@@ -607,7 +617,7 @@ export function SimulationRoom({
                 <button
                   type="button"
                   onClick={() => void send(answer)}
-                  disabled={streaming || answer.trim().length < 6}
+                  disabled={streaming || capturing || answer.trim().length < 6}
                   className="flex h-11 shrink-0 items-center gap-1 rounded-pill bg-accent px-3 text-[14px] font-medium text-white shadow-soft transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
@@ -621,7 +631,7 @@ export function SimulationRoom({
                 type="button"
                 aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
                 onClick={toggleMic}
-                disabled={streaming}
+                disabled={streaming || busy || recorder.testingMic}
                 className={cn(
                   "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition",
                   recorder.status === "recording"
@@ -634,12 +644,13 @@ export function SimulationRoom({
               <div className="min-w-0 flex-1">
                 <textarea
                   value={answer}
+                  readOnly={streaming || capturing}
                   onChange={(event) => setAnswer(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send(answer);
                   }}
                   rows={2}
-                  placeholder={recorder.status === "recording" ? "正在听…也可以直接改文字" : "输入你的回答，或点左侧麦克风说话"}
+                  placeholder={recorder.status === "recording" ? "停止录音后可修改文字" : "输入你的回答，或点左侧麦克风说话"}
                   className="input-base min-h-[48px] w-full resize-none py-2.5 text-[16px] leading-6"
                 />
                 {voiceBar(false)}
@@ -656,7 +667,7 @@ export function SimulationRoom({
                     <button
                       type="button"
                       onClick={() => void send("这个问题我暂时没有例子，想先换一个角度。")}
-                      disabled={streaming}
+                      disabled={streaming || capturing}
                       className="text-muted hover:text-ink disabled:opacity-40"
                     >
                       跳过
@@ -667,7 +678,7 @@ export function SimulationRoom({
               <button
                 type="button"
                 onClick={() => void send(answer)}
-                disabled={streaming || answer.trim().length < 6}
+                disabled={streaming || capturing || answer.trim().length < 6}
                 className="flex h-11 shrink-0 items-center gap-1.5 rounded-pill bg-accent px-4 text-[16px] font-medium text-white shadow-soft transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}

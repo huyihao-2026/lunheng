@@ -2,9 +2,9 @@
 
 **论衡（Lunheng）** 是一个面向大学生与职场新人的 AI 逻辑表达能力训练场。它不替用户写答案，而是把“读懂一个概念、合上笔记讲出来、拿到可执行的复盘”做成每天 15 分钟可重复的闭环：**15 分钟精讲 → 3–5 分钟脱稿复述 → 自动生成表达报告**。
 
-产品以 Next.js 15 App Router 为骨架，围绕 7 个 Agent 构建 AI 能力：Curator 选题、Coach 提示、Interviewer 追问、Judge 复盘、Tutor 口语修正、Librarian 知识库问答、Guardian 内容安全；同时以确定性算法计算停顿、口头禅、语速、结构等指标，模型只负责解释证据与生成改写，避免“模型随口打分”的不可复现。语音链路采用浏览器 16k PCM 采集、VAD、分片转写与本地 faster-whisper；无 Key、超时、非法 JSON 或内容审查失败时自动回退到规则引擎，界面如实标识“AI / 规则 / 回退”。
+产品以 Next.js 15 App Router 为骨架，围绕 7 个 Agent 构建 AI 能力：Curator 选题、Coach 提示、Interviewer 追问、Judge 复盘、Tutor 口语修正、Librarian 知识库问答、Guardian 内容安全；同时以确定性算法计算停顿、口头禅、语速、结构等指标，模型只负责解释证据与生成改写，避免“模型随口打分”的不可复现。语音链路采用浏览器 16k PCM 采集、VAD、分片转写与 VPS 原生 faster-whisper；无 Key、超时、非法 JSON 或内容审查失败时自动回退到规则引擎，界面如实标识“AI / 规则 / 回退”。
 
-本作品已在 <https://lunhengspeech.xyz> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V13，仓库内 66 条 Vitest 与 16 条 Playwright 测试通过，生产构建通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。
+本作品已在 <https://lunhengspeech.xyz> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V16（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，仓库内 72 条 Vitest、16 条核心 Playwright 与 3 条真实录音 ASR 验收通过，生产构建通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。
 
 **关键词**：AI 表达训练；Agent 工作流；确定性评估；流式语音识别；RAG；Next.js
 
@@ -41,7 +41,7 @@
 
 - 地址：<https://lunhengspeech.xyz>
 - 演示账号：`demo@lunheng.app` / `Lunheng2026!`（登录页/落地页可一键体验）
-- 当前部署：本机 Windows Docker（应用 + 本地 ASR）→ 香港 VPS Caddy → SSH 隧道 → HTTPS。演示期间需本机开机、联网、隧道在线；迁移到 VPS 的完整脚本已在 `deploy/` 与 `docs/VPS_TUNNEL_DEPLOY.md` 中提供。
+- 当前部署：浏览器 → 香港 VPS Caddy(443) → 127.0.0.1:3001 Next.js standalone（`lunheng-app.service`）→ 127.0.0.1:8000 原生 faster-whisper（`lunheng-asr.service`）；**不依赖本机开机、Docker 或 SSH 隧道**。部署模板见 `deploy/vps-native/`，记录见 `docs/VPS_NATIVE_DEPLOY.md`；旧的隧道方案保留为回滚。
 
 ![今日练习桌面端](assets/01-practice-desktop.png)
 
@@ -82,12 +82,12 @@
 
 | 类别 | 需求 | 实现与验证 |
 |---|---|---|
-| 功能 | 六模块可用、移动端适配、无 Key 可演示 | 360 概念、120 词、8 场景、30 话题；Playwright 16 条；Docker 生产构建 |
+| 功能 | 六模块可用、移动端适配、无 Key 可演示 | 360 概念、120 词、8 场景、30 话题；Playwright 16 条；VPS 生产构建 |
 | 可靠 | 模型/ASR 故障不阻断流程 | 规则回退；转录失败提示 + 文字输入；错误边界；加载/空状态 |
 | 可复现 | 分数稳定可解释 | 确定性评分；AI 只增强解释；同一转写得到同样分数 |
 | 隐私 | 音频不落盘、密钥不入前端 | 浏览器内存；Key 仅服务端 env；`.env` 不入库 |
 | 性能 | 首屏不等待模型、移动端可用 | 首页仅用已审核缓存；RSC 优先；查询 `select` 瘦身；5 分钟 Agent 缓存 |
-| 可部署 | 生产构建、Docker、反代、HTTPS | Docker 多阶段；Caddy；VPS 脚本；当前线上域名 |
+| 可部署 | 生产构建、systemd、反代、HTTPS | VPS 原生 Node + faster-whisper；Caddy 自动 HTTPS；`deploy/vps-native/` 模板；无本机依赖 |
 | 竞赛 | 对齐国赛评分与材料要求 | 本技术文档、评审表、演示脚本、仓库推送说明 |
 
 ### 2.4 约束与关键取舍
@@ -109,7 +109,7 @@
 2. **接口层**：Server Actions 处理写操作（开始/提交训练、保存资料、设置、删除等）；Route Handlers 处理流式面试、ASR、英语口语、RAG、头像、导出。
 3. **领域层**：`features/` 编排用例；`lib/evaluation`（确定性评分）、`lib/ai`（Agent/模型/审查）、`lib/rag`（检索）、`lib/asr`（语音）、`lib/simulation`（面试引擎）、`lib/queries`（只读查询）。
 4. **数据层**：Prisma 6 + SQLite；`User / Session / Turn / Concept / ConceptProgress / Note / NoteChunk / Word / WordProgress / DailyStat / Badge / Scenario / Topic` 等；演示与真实数据隔离。
-5. **运行层**：本地/Docker 运行；当前线上为 VPS Caddy + SSH 隧道；`deploy/` 可迁移到 VPS 的 Docker Compose + Caddy。
+5. **运行层**：当前线上为香港 VPS：Caddy(443) → 127.0.0.1:3001 Next.js standalone → 127.0.0.1:8000 原生 faster-whisper；`deploy/vps-native/` 保存 systemd/Caddy/env 模板；本机 Docker 与 SSH 隧道作为开发/回滚。
 
 ### 3.2 技术栈与选型理由
 
@@ -119,11 +119,11 @@
 | UI | Tailwind CSS 3.4、Radix/shadcn 风格基元、lucide、Recharts | 快速构建一致、可访问的组件；10 套主题用 CSS 变量切换；图表用于报告 |
 | 数据 | Prisma 6 + SQLite | 零外部依赖、单文件部署；关系清晰；适合国赛演示与单机运行；局限见 §10 |
 | AI | OpenAI 兼容 SDK（默认 DeepSeek）；Zod 结构校验；规则回退 | 不绑定单一厂商；API 兼容；无 Key 也可完整演示；结构化输出保证可渲染 |
-| 语音 | 浏览器 16k PCM + AudioWorklet + VAD → 本地 faster-whisper | 中文语音质量可用、无需云端密钥；分段降低首字延迟；隐私可控；局限见 §10 |
+| 语音 | 浏览器 16k PCM + AudioWorklet + 异步 VAD → VPS 原生 faster-whisper | 中文语音质量可用、无需云端密钥；约 4 秒分片 + 1.2 秒重叠，短录音整段提交；隐私可控；局限见 §10 |
 | RAG | 切块 + 256 维哈希词袋向量 + 关键词混合 + 抽取式引用 | 无向量数据库依赖；可离线演示；引用可核对；语义能力有限，明确不夸大 |
 | 认证 | jose HS256 JWT + HttpOnly Cookie + bcryptjs | 轻量；密钥只在服务端；演示账号与真实账号隔离 |
-| 测试 | Vitest + Playwright + 生产构建 | 单元、集成、端到端、真实浏览器验收；16 条 E2E 覆盖关键路径 |
-| 部署 | Docker + Caddy + VPS；当前隧道反代 | 一条 `docker compose up` 可复现；Caddy 自动 HTTPS；隧道让本机 Docker 可被公网访问 |
+| 测试 | Vitest + Playwright + 生产构建 | 单元 72 条、核心 E2E 16 条、ASR 真实录音 3 条；覆盖关键路径 |
+| 部署 | VPS 原生 Node + faster-whisper + Caddy | 主站不依赖本机；systemd 自动重启；Caddy 自动 HTTPS；`deploy/vps-native/` 可复现 |
 
 ### 3.3 关键数据流
 
@@ -131,11 +131,11 @@
 
 **面试**：`/simulation` → 选场景 → 创建 Session + 开场 Turn → 房间逐轮回答 → `/api/simulation/sessions/[id]/turn`（SSE 流式追问）→ 第 4 轮后自动收尾 → finish → 报告。
 
-**ASR**：麦克风 → AudioWorklet 16k PCM → VAD 语音段 → 1.4 秒左右分片（重叠）→ `/api/asr` → faster-whisper → 后处理（简体/标点/去重）→ 合并转写。
+**ASR**：麦克风 → AudioWorklet 16k PCM → 异步 VAD → 4 秒分片（1.2 秒重叠）→ `/api/asr` → VPS 原生 faster-whisper → 后处理（简体/标点/去重/去提示词泄漏）→ 合并；短录音（≤75 秒）停止时整段复核。
 
 **RAG**：笔记/概念 → 切块（约 300–500 字、重叠约 70）→ 256 维向量 + 关键词 → 混合检索 top5 → 只基于检索资料的抽取式/模型回答 + `[n]` 引用。
 
-**主题/音频**：主题为纯 CSS 变量 + 可选底图；底图可来自内置 6 张或用户本地文件（只存 IndexedDB）；环境音为 Web Audio 白噪声/粉噪声/雨声/壁炉，可随时关闭。
+**主题/音频**：主题为纯 CSS 变量 + 可选底图；底图可来自内置 6 张或用户本地文件（只存 IndexedDB）；环境音为 Web Audio 本地合成的雨声与慢钢琴，可随时关闭，不上传。
 
 ### 3.4 数据模型要点
 
@@ -184,17 +184,17 @@
 
 ### 4.4 流式语音识别（ASR）
 
-**链路**：麦克风 → `getUserMedia` → AudioWorklet 采集 16k PCM → VAD/能量门限 → 约 1.4 秒分片（带重叠）→ `/api/asr` → 本地 faster-whisper → 后处理（OpenCC 简体、标点、分片重叠去重）→ 合并到转写框。
+**链路**：麦克风 → `getUserMedia` → AudioWorklet 采集 16k PCM → 异步 VAD/能量门限 → 约 4 秒分片（1.2 秒重叠）→ `/api/asr` → VPS 原生 faster-whisper → 后处理（OpenCC 简体、标点、重叠去重、去提示词泄漏）→ 合并到转写框；录音停止时短音频整段复核。
 
 **关键优化**：
 
 - **静音/幻觉拦截**：分片声学特征过低时不上送；静音直接转写会凭空造句，因此服务端/客户端双重拒绝；用户 8 秒静音实测返回“没有检测到人声”，不是伪造文本。
-- **分片与衔接**：缩短分片等待降低首字延迟；重叠区去重减少重复；最终停止时补全最后一段。
-- **识别质量提示**：提示词约束简体、中文标点、保留术语；对无语音/低置信度返回错误码，前端给出“检查麦克风/改用文字输入/检查输入设备”的可操作提示。
+- **分片与衔接**：4 秒分片 + 1.2 秒重叠；重叠加权最低重叠长度、整段尾段复核；停止时补齐最后一段并做一次整段校正。
+- **识别质量提示**：使用服务端后处理约束简体、中文标点和术语，不把“请使用简体中文”等指令文本混入用户转写；对无语音/低置信度返回错误码，前端给出可操作提示。
 - **设备问题诊断**：显示峰值、VAD 语音时长、已跳过静音段、当前麦克风名称；输入峰值 0 时明确提示“麦克风没有输入信号”而非归咎于用户。
 - **隐私**：音频默认只在浏览器内存，不落盘；服务端只接收分片/文本；报告中没有可回放的永久录音。
 
-**已测问题与修复**：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；这些在 V9–V12 的 AUDIT/CHANGELOG 中记录了复现与修复。
+**已测问题与修复**：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 `File`、standalone 产物不匹配。复现与修复见 V9–V16 的 AUDIT/CHANGELOG 与 `docs/VPS_NATIVE_DEPLOY.md`。
 
 ### 4.5 RAG 与知识库问答
 
@@ -267,46 +267,48 @@
 
 ## 6 测试与部署
 
-### 6.1 测试与质量结果（V13）
+### 6.1 测试与质量结果（V16）
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
 | TypeScript | `pnpm typecheck` | 通过（strict） |
 | Lint | `pnpm lint` | 通过 |
-| 单元/集成 | `pnpm test` | 9 个文件、**66 条通过** |
+| 单元/集成 | `pnpm test` | 10 个文件、**72 条通过** |
 | 生产构建 | `pnpm build` | 通过，**20 个路由** |
-| 端到端 | `BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts` | **16 条通过** |
+| 核心端到端 | `BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts` | **16 条通过** |
+| ASR 真实浏览器 | `tests/asr/streaming.spec.ts`（20 秒中文 fake media，删除 SpeechRecognition） | **3 条通过**；主站 26.5 秒完成录音→转写→提交复盘 |
 | 线上 | `GET https://lunhengspeech.xyz/login` | 200 |
 
 **端到端覆盖**：登录与演示入口、今日/训练计时与刷新恢复、白话解释、复述提交与报告、模拟面试 4 轮收尾、随机话题、英语词书/组大小/复习、知识库空态/新建、排行新用户空榜、设置保存、头像、主题面板、环境音开关、移动端关键操作。
 
-**本轮真实缺陷修复**：计时切页重置（改为 `startedAt`）、ASR 静音幻觉/繁体/无标点（VAD 拦截、OpenCC/标点、重叠去重）、概念过难（白话导入 + 幸存者偏差首推 + 深读重排）、面试官不结合档案（候选人档案 + 公司岗位 + 4 轮收尾）、英语固定假数据（真实进度为零）、资料保存 banner 常驻/转圈（`useFormStatus` + 单条 toast）、学习设置保存白屏（安全解析 + 错误边界 + SubmitButton）、移动端标题过大/主操作下沉（字号分级与首屏主操作）。
+**真实缺陷修复**：计时切页重置（改为 `startedAt`）、ASR 静音幻觉/繁体/无标点/重复/提示词泄漏（VAD 拦截、OpenCC/标点、4 秒分片 + 1.2 秒重叠、停止时整段复核、后处理去泄漏）、概念过难（白话导入 + 幸存者偏差首推 + 深读重排）、面试官不结合档案（候选人档案 + 公司岗位 + 4 轮收尾）、英语固定假数据（真实进度为零）、资料保存 banner 常驻/转圈（`useFormStatus` + 单条 toast）、学习设置保存白屏（安全解析 + 错误边界 + SubmitButton）、移动端标题过大/主操作下沉（字号分级与首屏主操作）、VPS 迁移兼容问题（Node 18 File、PyAV、standalone 全量产物）。
 
 ### 6.2 部署架构
 
-**当前线上（演示用）**
+**当前线上（V16，VPS 原生）**
 
 ```
 浏览器 → https://lunhengspeech.xyz → 香港 VPS Caddy(443)
-  → SSH 反向隧道 127.0.0.1:3000 → 本机 Docker lunheng:app
-  → Docker 网络 → lunheng-asr(faster-whisper:8000)
+  → 127.0.0.1:3001 lunheng-app.service（Next.js standalone）
+  → 127.0.0.1:8000 lunheng-asr.service（原生 faster-whisper，int8，CPU）
 ```
 
-- VPS：Ubuntu 24.04，2 核 4G / 60GB / 3Mbps；Caddy 自动 HTTPS；SSH 隧道由本机脚本自动重连。
-- 本机：Docker Desktop；`lunheng` 与 `lunheng-asr` healthy；应用端口 3000，ASR 8000。
+- VPS：Ubuntu 24.04，2 核 4G / 60GB / 3Mbps；Node.js 18.19.1；Python 3.12；Caddy 自动 HTTPS。
+- 服务：`lunheng-app.service`（端口 3001）与 `lunheng-asr.service`（端口 8000）；systemd 自动重启；ASR 模型 `/root/asr-model`。
+- 应用目录 `/root/lunheng-vps`，数据库 `/root/lunheng-vps/data/app.db`；ASR 目录 `/root/faster-whisper-server`。
 - 域名：`lunhengspeech.xyz`（A 记录指向 VPS）；不涉及中国大陆 ICP 备案（香港服务器）。
-- 风险：本机休眠/断网/重启会导致线上不可用；隧道依赖本机在线。评审期间需保持开机；长期方案是迁移到 VPS（`deploy/` 已准备）或云托管。
+- 风险：单台 VPS 与 SQLite 单机写入、单进程模型是当前边界；不再依赖本机，但需要关注 VPS 磁盘/内存/证书续期。
 
-**VPS 部署（迁移方案）**
+**本地回滚/开发**
 
-- `deploy/docker-compose.prod.yml`、`deploy/Caddyfile`、`deploy/deploy.sh`、`deploy/env.example`；
-- 需要 VPS、域名、SSH 访问；脚本会构建应用、启动 ASR、配置 Caddy、建库/种子、健康检查；
-- 迁移后不再依赖本机隧道，仍保留本地 ASR 或可换云端 ASR（需 Key/额度）。
+- `deploy/vps-native/` 提供当前线上使用的 systemd、Caddyfile、环境变量模板与部署步骤；
+- 旧的 Docker Compose + SSH 隧道方案保留在 `deploy/`、`docs/VPS_TUNNEL_DEPLOY.md`，用于本地开发和应急回滚；
+- 迁移记录、ASR 实测与兼容修复见 `docs/VPS_NATIVE_DEPLOY.md`。
 
 ### 6.3 环境变量与密钥
 
-- 关键变量见 `.env.example`；真实 `.env`/`.env.local` 被忽略；部署用 `deploy/.env` 不入库。
-- 生产必须替换 `AUTH_SECRET` 为随机值；设置 `AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL_FAST`；演示账号密码可改；`ASR_PROVIDER=whisper`、`WHISPER_BASE_URL=http://asr:8000/v1`。
+- 关键变量见 `.env.example` 与 `deploy/vps-native/env.example`；真实 `.env`/`.env.local` 被忽略；部署用 `.env` 不入库。
+- 生产必须替换 `AUTH_SECRET` 为随机值；设置 `AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL_FAST`；演示账号密码可改；`ASR_PROVIDER=whisper`、`WHISPER_BASE_URL=http://127.0.0.1:8000/v1`、`ASR_MODEL=/root/asr-model`。
 - 密钥只在服务端环境变量；无 `NEXT_PUBLIC_` 的 AI Key；日志不打 Prompt/转写/Key。
 
 ### 6.4 当前线上地址与演示账号
@@ -365,7 +367,7 @@
 | 无 MCP / Function Calling | AI 深度 4% 项未覆盖 | 明确列为未实现；未来可接日历/错题本/词典工具 |
 | 无图像/视频多模态 | 多模态 5% 项仅部分覆盖 | 当前多模态仅语音转写；未来可做板书/演讲视频分析 |
 | RAG 语义能力有限 | 召回质量依赖字面/哈希 | 轻量哈希向量 + 关键词；未来接真实 embedding 并建评测集 |
-| 在线依赖本机隧道 | 电脑休眠/断网即不可用 | 已备 VPS Docker 部署；评审期间保持本机在线 |
+| VPS 单机与 SQLite 单写入 | 并发上升时写入和扩展受限 | 国赛演示规模足够；后续迁移 PostgreSQL/对象存储与多实例 |
 | SQLite 单机 | 并发写入与多租户扩展有限 | 演示足够；未来迁移 PostgreSQL + 对象存储 |
 | ASR 依赖本地模型/设备 | 首次加载慢、口音/噪声影响 | 文字双通道；VAD/后处理/设备诊断；未来可配置云 ASR |
 | 发音评分为规则估分 | 非专业声学测评 | 文档/界面明确；未来接专业评测 |
@@ -421,9 +423,10 @@
 ```bash
 pnpm typecheck
 pnpm lint
-pnpm test                          # 9 files / 66 tests
+pnpm test                          # 10 files / 72 tests
 BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts  # 16 tests
+npx playwright test tests/asr/streaming.spec.ts -c playwright.main.config.ts  # 3 ASR tests
 pnpm build
 ```
 
-> 文档版本：V13 · 2026-12-24 · 数据与测试数字来自当前本地仓库与线上环境；团队信息待填。
+> 文档版本：V16 · 2026-12-26 · 数据与测试数字来自当前本地仓库与香港 VPS 线上环境；团队信息待填。

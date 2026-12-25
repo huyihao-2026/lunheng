@@ -45,8 +45,18 @@ export async function POST(request: Request) {
   } catch {
     return fail("NO_AUDIO", "没有收到音频。", 400);
   }
-  const file = form.get("audio");
-  if (!(file instanceof File) || file.size === 0) return fail("NO_AUDIO", "没有收到音频。", 400);
+  // Node 18 没有全局 File；Next 的 FormData 仍会返回带 arrayBuffer/name 的文件对象。
+  // 不要把 `instanceof File` 放在请求路径里，否则 VPS 上会直接 ReferenceError。
+  const entry = form.get("audio");
+  if (
+    !entry ||
+    typeof entry === "string" ||
+    typeof entry.arrayBuffer !== "function" ||
+    entry.size === 0
+  ) {
+    return fail("NO_AUDIO", "没有收到音频。", 400);
+  }
+  const file = entry as File;
   if (file.size > maxBytes) {
     return fail("AUDIO_TOO_LARGE", isChunk ? "单个语音分块超过 8MB。" : "录音超过 25MB。", 413);
   }
