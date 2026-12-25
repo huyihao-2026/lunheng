@@ -31,8 +31,9 @@ test("资料与设置分离，保存后练习页读取新目标", async ({ page 
     await expect(page.getByRole("button", { name: /开始这 18 分钟/ })).toBeVisible();
 
     const saved = await prisma.user.findUnique({ where: { email: "demo@lunheng.app" } });
-    // Docker uses a different data volume, so DB assertions only run against the local server.
-    if (!(process.env.BASE_URL ?? "http://localhost:3000").includes(":3000")) {
+    // 远程/容器使用不同数据卷，只有本机数据库才做直接断言；页面行为仍已在上方验证。
+    const target = new URL(process.env.BASE_URL ?? "http://localhost:3000");
+    if (["localhost", "127.0.0.1"].includes(target.hostname)) {
       expect(saved?.dailyMinutes).toBe(18);
     }
   } finally {

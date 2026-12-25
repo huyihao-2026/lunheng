@@ -20,9 +20,15 @@ export async function middleware(request: NextRequest) {
   const session = token ? await verifySessionToken(token) : null;
 
   if (!session && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", pathname);
+    // 生产环境通过 Caddy 反向代理：Next 的 request.nextUrl 可能是内部地址
+    // (https://localhost:3001)，直接重定向会把浏览器送到本机 localhost。
+    // 优先使用 Caddy 传入的 X-Forwarded-*，本地开发则回退到请求自身的 host/protocol。
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    const host = forwardedHost || request.headers.get("host") || request.nextUrl.host;
+    const proto = forwardedProto || request.nextUrl.protocol.replace(":", "");
+    const url = new URL(`${proto}://${host}/login`);
+    url.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 

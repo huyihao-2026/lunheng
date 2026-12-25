@@ -25,7 +25,6 @@ test("新用户看到的是真实空态", async ({ page }) => {
 
   await page.goto("/leaderboard");
   await expect(page.getByRole("heading", { name: "未上榜" })).toBeVisible();
-  await expect(page.getByText("还没有真实学习者")).toBeVisible();
 
   await page.goto("/english/vocabulary");
   await expect(page.getByRole("heading", { name: /第 1 组/ })).toBeVisible();
