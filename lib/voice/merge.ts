@@ -1,4 +1,4 @@
-import { dedupeTranscript, guardTranscript } from "./guard";
+import { guardTranscript } from "./guard";
 
 function compact(text: string) {
   return text.replace(/[\s，。！？、,.!?;；:："'“”‘’…—-]/g, "");
@@ -28,27 +28,24 @@ function dropCompactPrefix(text: string, count: number) {
 /** 合并分块转写；4s 分块有 1.2s 重叠，按字符后缀/前缀去重（忽略标点与空白）。 */
 export function mergeTranscript(base: string, next: string) {
   const left = base.trim();
-  const right = next.trim();
-  if (!left) {
-    const guarded = guardTranscript(right);
-    return guarded.ok ? guarded.text : "";
-  }
-  if (!right) return left;
-  if (!guardTranscript(right).ok) return left;
+  const guarded = guardTranscript(next);
+  if (!guarded.ok) return left;
+  const right = guarded.text;
+  if (!left) return right;
 
   const a = compact(left);
   const b = compact(right);
-  const max = Math.min(56, a.length, b.length);
-  // 中文按 2 字即可判断边界重叠：4s 分块里常出现“叫做/叫做”“而是/而是”，
-  // 用 4 字下限会漏掉，最终留下明显的口头重复。英文仍用较长窗口，避免误删短词。
-  const min = /[\u4e00-\u9fff]/.test(a) ? 2 : 8;
+  // Limit removal to a plausible overlap. Two-character content words may be deliberate repeats.
+  const chinese = /[一-龥]/.test(a);
+  const max = Math.min(chinese ? 12 : 32, a.length, b.length);
+  const min = chinese ? (/叫做$|而是$/.test(a) ? 2 : 3) : 8;
   for (let size = max; size >= min; size--) {
     if (a.slice(-size) === b.slice(0, size)) {
-      return dedupeTranscript(joinTranscript(left, dropCompactPrefix(right, size)));
+      return joinTranscript(left, dropCompactPrefix(right, size));
     }
   }
 
-  return dedupeTranscript(joinTranscript(left, right));
+  return joinTranscript(left, right);
 }
 
 /**

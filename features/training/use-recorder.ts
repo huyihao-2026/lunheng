@@ -1,6 +1,6 @@
 "use client";
 
-import { proofread } from "@/lib/voice/editor";
+import { proofread, topicHints } from "@/lib/voice/editor";
 
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,8 +20,8 @@ import {
   type SpeechStats,
   type TranscriptState,
 } from "@/lib/voice/voice-utils";
-import { dedupeTranscript, guardTranscript } from "@/lib/voice/guard";
-import { mergeTranscript, stripTrailingRepeat } from "@/lib/voice/merge";
+import { guardTranscript } from "@/lib/voice/guard";
+import { mergeTranscript } from "@/lib/voice/merge";
 import { encodeWav } from "@/lib/voice/wav";
 // 服务端已经完成繁简转换和标点处理，客户端无需加载整份词典。
 function makeRecorder(stream: MediaStream) {
@@ -43,10 +43,11 @@ export type { RecorderStatus, SpeechStats, TranscriptState, AudioInputDevice, Mi
 
 const SILENCE_MIN_SEC = 1.2;
 const MAX_SEC = 300;
-const VOICE_CHUNK_MS = 70;
+const VOICE_CHUNK_MS = 50;
 
 type AsrResponse = {
   text?: string;
+  original?: string;
   provider?: string;
   durationMs?: number;
   code?: string;
@@ -79,6 +80,7 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
   const [status, setStatusState] = useState<RecorderStatus>("idle");
   const [inputMode, setInputMode] = useState<InputMode>("voice");
   const context = options?.context ?? "";
+  const [alternative, setAlternative] = useState("");
   const [original, setOriginal] = useState("");
   const [waitSec, setWaitSec] = useState(0);
   const [transcript, setTranscriptText] = useState("");
@@ -279,6 +281,7 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
       const form = new FormData();
       form.append("audio", blob, `chunk-${seq}.wav`);
       form.append("language", lang);
+      if (lang === "zh") for (const word of topicHints(context)) form.append("hint", word);
       setChunkPending((n) => n + 1);
       try {
         const response = await fetch(`/api/asr?mode=chunk&sessionId=${encodeURIComponent(sessionId)}&seq=${seq}`, {
@@ -301,7 +304,7 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
         if (!guarded.ok) return;
         const text = guarded.text.trim();
         if (!text) return;
-        chunkTextRef.current = dedupeTranscript(mergeTranscript(chunkTextRef.current, text));
+        chunkTextRef.current = mergeTranscript(chunkTextRef.current, text);
         setTranscript(lang === "zh" ? proofread(chunkTextRef.current, context).text : chunkTextRef.current);
         if (!stoppingRef.current) setTranscriptState("listening");
         setTranscriptMessage(
@@ -346,18 +349,26 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
         const form = new FormData();
         form.append("audio", blob, audioFileName(blob));
         form.append("language", lang);
+        if (lang === "zh") for (const word of topicHints(context)) form.append("hint", word);
         const response = await fetch("/api/asr", { method: "POST", body: form, signal: controller.signal });
         const data: AsrResponse = await response.json();
         if (sessionRef.current !== sessionId) return;
         const guarded = guardTranscript(data.text ?? "");
         if (response.ok && guarded.ok) {
           setAsrProvider(data.provider ?? "");
-          const clean = lang === "en" ? guarded.text : stripTrailingRepeat(guarded.text).replace(/([^。？！])$/, "$1。");
+          const clean = lang === "en" ? guarded.text : guarded.text.replace(/([^。？！!?])$/, "$1。");
           const checked = lang === "zh" ? proofread(clean, context) : { text: clean, changes: [] };
-          setOriginal(checked.changes.length ? clean : "");
-          setTranscript(checked.text);
+          const previewText = chunkTextRef.current.trim();
+          const count = (text: string) => text.replace(/[^一-龥a-z0-9]/gi, "").length;
+          const loss = count(previewText) - count(checked.text);
+          const shorter = lang === "zh" && loss >= Math.max(4, count(previewText) * 0.15);
+          setOriginal(data.original || (checked.changes.length ? clean : ""));
+          setAlternative(shorter ? checked.text : "");
+          setTranscript(shorter ? previewText : checked.text);
           setTranscriptState("done");
-          setTranscriptMessage(checked.changes.length ? "请核对用词：" + checked.changes.join("；") : "转写完成，可以修改后提交。");
+          setTranscriptMessage(shorter ? "整段转写比实时稿短，已保留实时稿，请对照后提交。"
+            : checked.changes.length ? "请核对用词：" + checked.changes.join("；")
+            : data.original ? "已按本题术语校对，请核对原文。" : "转写完成，可以修改后提交。");
           return;
         }
         if (response.ok || data.code === "ASR_HALLUCINATION") {
@@ -513,6 +524,7 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
       audioUrlRef.current = "";
       return "";
     });
+    setAlternative("");
     setOriginal("");
     setTranscript("");
     chunksRef.current = [];
@@ -643,7 +655,7 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
           const payload = event.data;
           if (sessionRef.current !== recordingId || stoppingRef.current) return;
           if (payload.type !== "chunk" || !payload.pcm) return;
-          const threshold = Math.max(0.010, statsRef.current.noiseFloor * 1.8);
+          const threshold = Math.max(0.006, statsRef.current.noiseFloor * 1.5);
           const chunkVoicedMs = payload.voicedMs ?? 0;
           const hasVoice = chunkVoicedMs >= VOICE_CHUNK_MS || ((payload.rms ?? 0) >= threshold && (payload.peak ?? 0) >= 0.02);
           if (!hasVoice) {
@@ -879,6 +891,7 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
   const reset = useCallback(() => {
     cleanupMedia();
     stoppingRef.current = true;
+    setAlternative("");
     setOriginal("");
     setTranscript("");
     chunkTextRef.current = "";
@@ -921,6 +934,8 @@ export function useRecorder(options?: { lang?: string; context?: string }) {
     setTranscript,
     transcriptState,
     original,
+    alternative,
+    previewText: alternative ? chunkTextRef.current : "",
     finalizing,
     transcriptMessage: finalizing ? progress : transcriptMessage,
     asrProvider,

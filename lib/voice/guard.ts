@@ -29,25 +29,18 @@ export type TranscriptGuardResult =
   | { ok: false; reason: "empty" | "hallucination" | "repeated" };
 
 export function guardTranscript(raw: string): TranscriptGuardResult {
-  const text = raw.trim();
+  const text = raw.replace(/字\s*幕\s*(?:[bｂ]\s*[yｙ]|由)\s*[:：]?\s*索[兰蘭][娅婭亚亞][，。！？、,.!?；;：:\s]*/giu, "").trim();
   const body = compact(text);
-  if (body.length < 2) return { ok: false, reason: "empty" };
-
-  // Whisper can hallucinate fan-subtitle credits on short/noisy clips.
-  // Drop the credit fragment even when it is mixed with otherwise valid speech.
-  const withoutSubtitleCredit = text.replace(/字幕\s*(?:by|ＢＹ)\s*索兰娅[，。！？、,.!?；;：:]*/giu, "").trim();
-  if (withoutSubtitleCredit !== text && compact(withoutSubtitleCredit).length >= 2) {
-    return { ok: true, text: withoutSubtitleCredit };
-  }
+  if (body.length < 2) return { ok: false, reason: text !== raw.trim() ? "hallucination" : "empty" };
 
   for (const phrase of KNOWN_HALLUCINATIONS) {
-    if (body.length <= phrase.length * 2 + 4 && body.includes(phrase)) {
+    if (body === phrase) {
       return { ok: false, reason: "hallucination" };
     }
   }
 
   // 同一短语连续出现 >= 3 次（4–32 字）
-  if (/(.{4,32}?)\1{2,}/u.test(body)) {
+  if (/^(.{4,32}?)\1{2,}$/u.test(body)) {
     return { ok: false, reason: "repeated" };
   }
 

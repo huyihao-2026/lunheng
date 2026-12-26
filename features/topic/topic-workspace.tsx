@@ -1,5 +1,7 @@
 "use client";
 
+import { TranscriptVersions } from "@/features/training/transcript-versions";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Clock3, Mic, RefreshCw, Sparkles, Square } from "lucide-react";
@@ -261,6 +263,7 @@ export function TopicWorkspace({
                 />
               </div>
             ) : null}
+            {recorder.inputMode === "voice" && <TranscriptVersions recorder={recorder} />}
             {recorder.inputMode === "voice" && (recorder.transcriptState === "connecting" || recorder.transcriptState === "listening" || recorder.transcriptState === "finalizing" || recorder.transcriptMessage) ? (
               <p className="mt-2 flex flex-wrap items-center gap-2 text-[16px] text-muted" role="status" aria-live="polite">
                 <span>{recorder.transcriptMessage || "正在连接转写…"}</span>

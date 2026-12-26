@@ -1,5 +1,7 @@
 "use client";
 
+import { TranscriptVersions } from "@/features/training/transcript-versions";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Loader2, Mic, RefreshCw, Send, Square, Timer, Waves } from "lucide-react";
 import type { SimulationScenario, SimulationTurn } from "@/lib/simulation/engine";
@@ -255,6 +257,7 @@ export function SimulationRoom({
         <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", healthTone)} />
         <span className="shrink-0 text-ink-soft">{micLabel}</span>
         {recorder.error || recorder.transcriptMessage ? <span className="text-ink-soft">{recorder.error || recorder.transcriptMessage}</span> : null}
+        {inputMode === "voice" && <TranscriptVersions recorder={recorder} onSelect={setAnswer} />}
         {recorder.micTest ? <span>{recorder.micTest.message}</span> : null}
         <span className="shrink-0">·</span>
         <span className="min-w-0 max-w-[220px] truncate" title={asrLabel}>

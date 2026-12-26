@@ -132,7 +132,7 @@
     </div>
     <div class="cover-meta">
       <div><b>参赛赛项</b>AI WEB 网页开发挑战赛（团队赛）</div>
-      <div><b>作品版本</b>V17 · 2026-12-26</div>
+  <div><b>作品版本</b>V18 · 2026-12-26</div>
       <div><b>在线演示</b>https://lunhengspeech.xyz</div>
       <div><b>演示账号</b>demo@lunheng.app / Lunheng2026!</div>
       <div><b>团队成员</b>【待填写：请提交前补全姓名、学校、学号】</div>
@@ -145,7 +145,7 @@
 <link rel="preload" as="image" href="assets/01-practice-desktop.png"/><link rel="preload" as="image" href="assets/architecture.svg"/><h2>摘要</h2>
 <p><strong>论衡（Lunheng）</strong> 是一个面向大学生与职场新人的 AI 逻辑表达能力训练场。它不替用户写答案，而是把“读懂一个概念、合上笔记讲出来、拿到可执行的复盘”做成每天 15 分钟可重复的闭环：<strong>15 分钟精讲 → 3–5 分钟脱稿复述 → 自动生成表达报告</strong>。</p>
 <p>产品以 Next.js 15 App Router 为骨架，围绕 7 个 Agent 构建 AI 能力：Curator 选题、Coach 提示、Interviewer 追问、Judge 复盘、Tutor 口语修正、Librarian 知识库问答、Guardian 内容安全；同时以确定性算法计算停顿、口头禅、语速、结构等指标，模型只负责解释证据与生成改写，避免“模型随口打分”的不可复现。语音链路采用浏览器 16k PCM 采集、VAD、分片转写与 VPS 原生 faster-whisper；无 Key、超时、非法 JSON 或内容审查失败时自动回退到规则引擎，界面如实标识“AI / 规则 / 回退”。</p>
-<p>本作品已在 <a href="https://lunhengspeech.xyz">https://lunhengspeech.xyz</a> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V17（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，本轮回归 75 条 Vitest、生产构建通过；公网 20 秒中文录音端到端验收通过，生产构建通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。</p>
+<p>本作品已在 <a href="https://lunhengspeech.xyz">https://lunhengspeech.xyz</a> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V18（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，本轮回归 75 条 Vitest、生产构建通过；公网核心 E2E 16 条、ASR 真实录音 3 条及 20 秒中文录音全链路验收通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。</p>
 <p><strong>关键词</strong>：AI 表达训练；Agent 工作流；确定性评估；流式语音识别；RAG；Next.js</p>
 <hr/>
 <h2>1 项目概述</h2>
@@ -212,7 +212,7 @@
 <li><strong>运行层</strong>：当前线上为香港 VPS：Caddy(443) → 127.0.0.1:3001 Next.js standalone → 127.0.0.1:8000 原生 faster-whisper；<code>deploy/vps-native/</code> 保存 systemd/Caddy/env 模板；本机 Docker 与 SSH 隧道作为开发/回滚。</li>
 </ol>
 <h3>3.2 技术栈与选型理由</h3>
-<table><thead><tr><th>层</th><th>选型</th><th>理由</th></tr></thead><tbody><tr><td>框架</td><td>Next.js 15.5 App Router、React 19、TypeScript strict</td><td>全栈一体化，Server Actions/Route Handlers 减少胶水；strict 降低运行时风险；RSC 降低首屏 JS</td></tr><tr><td>UI</td><td>Tailwind CSS 3.4、Radix/shadcn 风格基元、lucide、Recharts</td><td>快速构建一致、可访问的组件；10 套主题用 CSS 变量切换；图表用于报告</td></tr><tr><td>数据</td><td>Prisma 6 + SQLite</td><td>零外部依赖、单文件部署；关系清晰；适合国赛演示与单机运行；局限见 §10</td></tr><tr><td>AI</td><td>OpenAI 兼容 SDK（默认 DeepSeek）；Zod 结构校验；规则回退</td><td>不绑定单一厂商；API 兼容；无 Key 也可完整演示；结构化输出保证可渲染</td></tr><tr><td>语音</td><td>浏览器 16k PCM + AudioWorklet + 异步 VAD → VPS 原生 faster-whisper</td><td>中文语音质量可用、无需云端密钥；约 4 秒分片 + 1.2 秒重叠，短录音整段提交；隐私可控；局限见 §10</td></tr><tr><td>RAG</td><td>切块 + 256 维哈希词袋向量 + 关键词混合 + 抽取式引用</td><td>无向量数据库依赖；可离线演示；引用可核对；语义能力有限，明确不夸大</td></tr><tr><td>认证</td><td>jose HS256 JWT + HttpOnly Cookie + bcryptjs</td><td>轻量；密钥只在服务端；演示账号与真实账号隔离</td></tr><tr><td>测试</td><td>Vitest + Playwright + 生产构建</td><td>单元 72 条、核心 E2E 16 条、ASR 真实录音 3 条；覆盖关键路径</td></tr><tr><td>部署</td><td>VPS 原生 Node + faster-whisper + Caddy</td><td>主站不依赖本机；systemd 自动重启；Caddy 自动 HTTPS；<code>deploy/vps-native/</code> 可复现</td></tr></tbody></table>
+<table><thead><tr><th>层</th><th>选型</th><th>理由</th></tr></thead><tbody><tr><td>框架</td><td>Next.js 15.5 App Router、React 19、TypeScript strict</td><td>全栈一体化，Server Actions/Route Handlers 减少胶水；strict 降低运行时风险；RSC 降低首屏 JS</td></tr><tr><td>UI</td><td>Tailwind CSS 3.4、Radix/shadcn 风格基元、lucide、Recharts</td><td>快速构建一致、可访问的组件；10 套主题用 CSS 变量切换；图表用于报告</td></tr><tr><td>数据</td><td>Prisma 6 + SQLite</td><td>零外部依赖、单文件部署；关系清晰；适合国赛演示与单机运行；局限见 §10</td></tr><tr><td>AI</td><td>OpenAI 兼容 SDK（默认 DeepSeek）；Zod 结构校验；规则回退</td><td>不绑定单一厂商；API 兼容；无 Key 也可完整演示；结构化输出保证可渲染</td></tr><tr><td>语音</td><td>浏览器 16k PCM + AudioWorklet + 异步 VAD → VPS 原生 faster-whisper</td><td>中文语音质量可用、无需云端密钥；约 4 秒分片 + 1.2 秒重叠，短录音整段提交；隐私可控；局限见 §10</td></tr><tr><td>RAG</td><td>切块 + 256 维哈希词袋向量 + 关键词混合 + 抽取式引用</td><td>无向量数据库依赖；可离线演示；引用可核对；语义能力有限，明确不夸大</td></tr><tr><td>认证</td><td>jose HS256 JWT + HttpOnly Cookie + bcryptjs</td><td>轻量；密钥只在服务端；演示账号与真实账号隔离</td></tr><tr><td>测试</td><td>Vitest + Playwright + 生产构建</td><td>单元 75 条、核心 E2E 16 条、ASR 真实录音 3 条；覆盖关键路径</td></tr><tr><td>部署</td><td>VPS 原生 Node + faster-whisper + Caddy</td><td>主站不依赖本机；systemd 自动重启；Caddy 自动 HTTPS；<code>deploy/vps-native/</code> 可复现</td></tr></tbody></table>
 <h3>3.3 关键数据流</h3>
 <p><strong>训练</strong>：<code>/practice</code> → <code>startConceptSession</code> 创建/恢复 <code>in_progress</code> Session → <code>/training/[slug]</code> → 精讲（笔记防抖保存）→ 复述（ASR/文字）→ <code>submitTrainingSession</code> → 确定性评估 →（有 Key）Judge 增强 → 事务写 Session/Turn/ConceptProgress/Note/DailyStat/User/Badge → 跳转 <code>/sessions/[id]</code>。</p>
 <p><strong>面试</strong>：<code>/simulation</code> → 选场景 → 创建 Session + 开场 Turn → 房间逐轮回答 → <code>/api/simulation/sessions/[id]/turn</code>（SSE 流式追问）→ 第 4 轮后自动收尾 → finish → 报告。</p>
@@ -255,16 +255,16 @@
 <p>边界：评分是表达训练反馈，不是学术能力测验或心理测评；停顿/语速依赖转写时间戳，文字输入时以标点估算停顿，会在报告中明示。</p>
 </blockquote>
 <h3>4.4 流式语音识别（ASR）</h3>
-<p><strong>链路</strong>：麦克风 → <code>getUserMedia</code> → AudioWorklet 采集 16k PCM → 异步 VAD/能量门限 → 约 4 秒分片（1.2 秒重叠）→ <code>/api/asr</code> → VPS 原生 faster-whisper → 后处理（OpenCC 简体、标点、重叠去重、去提示词泄漏）→ 合并到转写框；录音停止时短音频整段复核。</p>
+<p><strong>链路</strong>：麦克风 → <code>getUserMedia</code> → AudioWorklet 采集 16k PCM → 异步 VAD/能量门限 → 约 4 秒分片（1.2 秒重叠）→ <code>/api/asr</code> → VPS 原生 faster-whisper → 后处理（OpenCC 简体、标点、重叠去重、去提示词泄漏/字幕署名）→ 合并到转写框；录音停止时短音频整段复核。V18 保留实时稿、整段稿与校正前对照，并将整段稿显著短于实时稿的情况作为备选处理。</p>
 <p><strong>关键优化</strong>：</p>
 <ul>
 <li><strong>静音/幻觉拦截</strong>：分片声学特征过低时不上送；静音直接转写会凭空造句，因此服务端/客户端双重拒绝；用户 8 秒静音实测返回“没有检测到人声”，不是伪造文本。</li>
-<li><strong>分片与衔接</strong>：4 秒分片 + 1.2 秒重叠；重叠加权最低重叠长度、整段尾段复核；停止时补齐最后一段并做一次整段校正。</li>
+<li><strong>分片与衔接</strong>：4 秒分片 + 1.2 秒重叠；按中文字符边界去重合并（短重叠与“叫做/而是”例外）、整段尾段复核；停止时补齐最后一段并做一次整段校正。</li>
 <li><strong>识别质量提示</strong>：使用服务端后处理约束简体、中文标点和术语，不把“请使用简体中文”等指令文本混入用户转写；对无语音/低置信度返回错误码，前端给出可操作提示。</li>
 <li><strong>设备问题诊断</strong>：显示峰值、VAD 语音时长、已跳过静音段、当前麦克风名称；输入峰值 0 时明确提示“麦克风没有输入信号”而非归咎于用户。</li>
 <li><strong>隐私</strong>：音频默认只在浏览器内存，不落盘；服务端接收短时音频分片，并在停止后接收整段音频复核及转写文本；报告中没有可回放的永久录音。</li>
 </ul>
-<p><strong>已测问题与修复</strong>：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 <code>File</code>、standalone 产物不匹配。复现与修复见 V9–V17 的 AUDIT/CHANGELOG 与 <code>docs/VPS_NATIVE_DEPLOY.md</code>。</p>
+<p><strong>已测问题与修复</strong>：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；整段稿覆盖导致丢字（V18 改为版本对照与择优）；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 <code>File</code>、standalone 产物不匹配。复现与修复见 V9–V18 的 AUDIT/CHANGELOG 与 <code>docs/VPS_NATIVE_DEPLOY.md</code>。</p>
 <h3>4.5 RAG 与知识库问答</h3>
 <ul>
 <li><strong>切块</strong>：约 300–500 字、重叠约 70；保留标题/来源；用户笔记与官方概念分块。</li>
@@ -334,12 +334,12 @@
 <li>数据：所有读查询按 <code>userId</code> 过滤；官方内容（概念/词/场景/话题）共享；个人进度/会话/笔记/设置按用户隔离；演示账号与真实用户不互串。</li>
 </ul>
 <h2>6 测试与部署</h2>
-<h3>6.1 测试与质量结果（V17）</h3>
-<table><thead><tr><th>检查</th><th>命令</th><th>结果</th></tr></thead><tbody><tr><td>TypeScript</td><td><code>pnpm typecheck</code></td><td>通过（strict）</td></tr><tr><td>Lint</td><td><code>pnpm lint</code></td><td>通过</td></tr><tr><td>单元/集成</td><td><code>pnpm test</code></td><td>10 个文件、<strong>72 条通过</strong></td></tr><tr><td>生产构建</td><td><code>pnpm build</code></td><td>通过，<strong>20 个路由</strong></td></tr><tr><td>核心端到端</td><td><code>BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts</code></td><td><strong>16 条通过</strong></td></tr><tr><td>ASR 真实浏览器</td><td><code>tests/asr/streaming.spec.ts</code>（20 秒中文 fake media，删除 SpeechRecognition）</td><td><strong>3 条通过</strong>；主站 26.5 秒完成录音→转写→提交复盘</td></tr><tr><td>线上</td><td><code>GET https://lunhengspeech.xyz/login</code></td><td>200</td></tr></tbody></table>
+<h3>6.1 测试与质量结果（V18）</h3>
+<table><thead><tr><th>检查</th><th>命令</th><th>结果</th></tr></thead><tbody><tr><td>TypeScript</td><td><code>pnpm typecheck</code></td><td>通过（strict）</td></tr><tr><td>Lint</td><td><code>pnpm lint</code></td><td>通过</td></tr><tr><td>单元/集成</td><td><code>pnpm test</code></td><td>11 个文件、<strong>75 条通过</strong></td></tr><tr><td>生产构建</td><td><code>pnpm build</code></td><td>通过，<strong>20 个路由</strong></td></tr><tr><td>核心端到端</td><td><code>BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts</code></td><td><strong>16 条通过</strong></td></tr><tr><td>ASR 真实浏览器</td><td><code>tests/asr/streaming.spec.ts</code>（20 秒中文 fake media，删除 SpeechRecognition）</td><td><strong>3 条通过</strong>；公网 20 秒录音约 36 秒完成录音→转写→提交复盘</td></tr><tr><td>线上</td><td><code>GET https://lunhengspeech.xyz/login</code></td><td>200</td></tr></tbody></table>
 <p><strong>端到端覆盖</strong>：登录与演示入口、今日/训练计时与刷新恢复、白话解释、复述提交与报告、模拟面试 4 轮收尾、随机话题、英语词书/组大小/复习、知识库空态/新建、排行新用户空榜、设置保存、头像、主题面板、环境音开关、移动端关键操作。</p>
 <p><strong>真实缺陷修复</strong>：计时切页重置（改为 <code>startedAt</code>）、ASR 静音幻觉/繁体/无标点/重复/提示词泄漏（VAD 拦截、OpenCC/标点、4 秒分片 + 1.2 秒重叠、停止时整段复核、后处理去泄漏）、概念过难（白话导入 + 幸存者偏差首推 + 深读重排）、面试官不结合档案（候选人档案 + 公司岗位 + 4 轮收尾）、英语固定假数据（真实进度为零）、资料保存 banner 常驻/转圈（<code>useFormStatus</code> + 单条 toast）、学习设置保存白屏（安全解析 + 错误边界 + SubmitButton）、移动端标题过大/主操作下沉（字号分级与首屏主操作）、VPS 迁移兼容问题（Node 18 File、PyAV、standalone 全量产物）。</p>
 <h3>6.2 部署架构</h3>
-<p><strong>当前线上（V17，VPS 原生）</strong></p>
+<p><strong>当前线上（V18，VPS 原生）</strong></p>
 <pre><code>浏览器 → https://lunhengspeech.xyz → 香港 VPS Caddy(443)
   → 127.0.0.1:3001 lunheng-app.service（Next.js standalone）
   → 127.0.0.1:8000 lunheng-asr.service（原生 faster-whisper，int8，CPU）
@@ -438,13 +438,13 @@
 <h3>12.3 附录：测试命令与预期</h3>
 <pre><code class="language-bash">pnpm typecheck
 pnpm lint
-pnpm test                          # 10 files / 72 tests
+pnpm test                          # 11 files / 75 tests
 BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts  # 16 tests
 npx playwright test tests/asr/streaming.spec.ts -c playwright.main.config.ts  # 3 ASR tests
 pnpm build
 </code></pre>
 <blockquote>
-<p>文档版本：V17 · 2026-12-26 · 75 条 Vitest、生产构建、VPS 登录与 ASR 健康检查、20 秒公网中文录音端到端流程均已实测。团队身份信息未提供，提交前须由团队补充真实信息。</p>
+<p>文档版本：V18 · 2026-12-26 · 75 条 Vitest、生产构建、VPS 登录与 ASR 健康检查、公网 16 条核心 E2E、3 条真实录音验收及 20 秒公网中文录音端到端流程均已实测。团队身份信息未提供，提交前须由团队补充真实信息。</p>
 </blockquote>
 </main>
 </body>

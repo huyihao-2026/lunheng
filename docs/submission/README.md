@@ -40,7 +40,7 @@
 | 代码仓库整理 / 历史提交 | 进行中（本地 `main`，待推送 GitHub/Gitee，见 [REPO_PUSH.md](REPO_PUSH.md)） |
 | README / 团队信息 | README 已重写；团队信息**待填** |
 | 技术文档 Markdown | 已生成，见 [TECHNICAL_DOC.md](TECHNICAL_DOC.md)（12 节） |
-| 技术文档 PDF（≤30 页） | 已更新到 V16，见 [TECHNICAL_DOC.pdf](TECHNICAL_DOC.pdf)（VPS 原生部署版，已抽查版式） |
+| 技术文档 PDF（≤30 页） | 已更新到 V18，见 [TECHNICAL_DOC.pdf](TECHNICAL_DOC.pdf)（VPS 原生部署版，已抽查版式） |
 | 演示视频（5–8 分钟 / 1080p） | **尚未录制**（脚本已准备） |
 | 在线演示 | 已上线 <https://lunhengspeech.xyz> |
 

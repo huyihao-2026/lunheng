@@ -1,0 +1,7 @@
+sherpa-onnx==1.12.33
+numpy==1.26.4
+pypinyin==0.55.0
+fastapi==0.115.14
+uvicorn==0.34.3
+python-multipart==0.0.26
+av==16.0.1

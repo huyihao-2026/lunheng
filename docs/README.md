@@ -1,6 +1,6 @@
 # 论衡 · 文档索引
 
-> 当前版本 **V16**（2026-12-26）· AI WEB 国赛材料入口  
+> 当前版本 **V18**（2026-12-26）· AI WEB 国赛材料入口  
 > 仓库根目录：[README.md](../README.md) · 提交材料目录：[submission/](submission/) · 官方要求整理：[submission/OFFICIAL_REQUIREMENTS.md](submission/OFFICIAL_REQUIREMENTS.md)
 
 ## 一、当前有效（评审优先阅读）

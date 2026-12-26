@@ -77,6 +77,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await transcribeAudio(file, {
+      hints: form.getAll("hint").filter((v): v is string => typeof v === "string" && /^[一-龥]{3,12}$/.test(v)).slice(0, 16),
       timeoutMs: isChunk ? 30_000 : 60_000,
       language: typeof form.get("language") === "string" ? String(form.get("language")) : "zh",
       // 分块先保留原始标点/空格，合并由客户端统一补标点，避免重叠去重被标点干扰。
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({
       text: result.text,
+      original: result.original,
       provider: result.provider,
       durationMs: result.durationMs,
       ...(isChunk ? { seq } : {}),

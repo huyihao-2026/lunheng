@@ -1,0 +1,19 @@
+services:
+  sherpa:
+    build: ./services/sherpa
+    volumes:
+      - sherpa-models:/models
+    ports:
+      - "127.0.0.1:8010:8010"
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8010/health',timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      start_period: 15m
+  app:
+    environment:
+      ASR_PROVIDER: sherpa
+      SHERPA_URL: http://sherpa:8010
+volumes:
+  sherpa-models:

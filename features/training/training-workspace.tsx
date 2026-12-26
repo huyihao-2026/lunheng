@@ -1,5 +1,7 @@
 "use client";
 
+import { TranscriptVersions } from "@/features/training/transcript-versions";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Clock3, Keyboard, Loader2, Mic, Pause, RefreshCw, RotateCcw, Sparkles, Square, TriangleAlert } from "lucide-react";
@@ -533,12 +535,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                   />
                 </div>
 
-                {recorder.inputMode === "voice" && recorder.original ? (
-                  <details className="mt-2 text-sm text-muted"><summary className="cursor-pointer">对照校正前的转写</summary>
-                    <p className="my-2">{recorder.original}</p>
-                    <button type="button" className="underline" onClick={() => recorder.setTranscript(recorder.original)}>使用校正前的文字</button>
-                  </details>
-                ) : null}
+                {recorder.inputMode === "voice" && <TranscriptVersions recorder={recorder} />}
                 {recorder.issue !== "none" ? (
                   <div role="status" className="mt-3 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[14px] leading-6 text-accent-deep">
                     <p className="font-medium">{MIC_ISSUE_COPY[recorder.issue].title}</p>

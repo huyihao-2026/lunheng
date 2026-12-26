@@ -59,7 +59,7 @@
 - **AI**：OpenAI 兼容 SDK（默认 DeepSeek，可配置）→ `runAgent` 统一入口 → Zod 校验 → Guardian 安全审查 → 5 分钟缓存；无 Key / 超时 / 非法 JSON / 审查失败自动回退到确定性规则，UI 诚实标记 `AI / 规则 / 规则回退`。
 - **7 个 Agent**：Curator（选题）、Coach（精讲提示）、Interviewer（追问）、Judge（复盘改写）、Tutor（口语修正）、Librarian（RAG 问答）、Guardian（安全审查）；应用层流程编排负责状态流转，不计入独立模型角色。
 - **评分**：分数由确定性指标给出，模型不直接打分；证据（停顿、口头禅、语速、结构等）可复核。
-- **ASR**：浏览器 16k PCM 采集 + 异步 VAD → `/api/asr` → 原生 faster-whisper small（VPS 127.0.0.1:8000）；约 4 秒分片、1.2 秒重叠，短录音整段提交；简体/标点后处理；静音/幻觉拦截；默认音频不落盘。
+- **ASR**：浏览器 16k PCM 采集 + 异步 VAD → `/api/asr` → 原生 faster-whisper small（VPS 127.0.0.1:8000）；约 4 秒分片、1.2 秒重叠并去重合并，短录音整段提交；简体/标点/提示词泄漏清理、静音与幻觉拦截；保留实时稿/整段稿/校正前对照，默认音频不落盘。另提供可选 `ASR_PROVIDER=sherpa`（Paraformer + 标点模型）配置，线上默认仍为 Whisper。
 - **部署**：当前线上为香港 VPS 原生 Node + 原生 faster-whisper + Caddy HTTPS（见 [VPS 原生部署](docs/VPS_NATIVE_DEPLOY.md)）；`deploy/` 提供 systemd、Caddyfile、环境变量模板与历史 Docker/隧道方案；Cloudflare 配置作为历史保留。
 
 更完整的设计取舍、数据流与限制见 [技术文档](docs/submission/TECHNICAL_DOC.md)。
@@ -141,12 +141,12 @@ pnpm build                             # 生产构建
 BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts
 ```
 
-当前版本（V16）验收结果：
+当前版本（V18）验收结果：
 
 | 检查 | 结果 |
 |---|---|
 | TypeScript `tsc --noEmit` | 通过 |
-| Vitest | 10 个文件、**72 条通过** |
+| Vitest | 11 个文件、**75 条通过** |
 | Playwright 生产套件 | **16 条通过**；ASR 真实浏览器录音验收 **3 条通过**（主站 VPS 原生链路） |
 | `next build` | 通过，20 个路由 |
 | 线上服务 | `lunheng-app.service` + `lunheng-asr.service` active；主站 `/login` 200；ASR 20 秒中文音频全链路通过 |
@@ -217,4 +217,4 @@ scripts/                构建、校验、部署辅助脚本
 
 ---
 
-**更新日期**：2026-12-26　|　**版本**：V16　|　**文档负责人**：【待填写】
+**更新日期**：2026-12-26　|　**版本**：V18　|　**文档负责人**：【待填写】

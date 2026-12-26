@@ -4,7 +4,7 @@
 
 产品以 Next.js 15 App Router 为骨架，围绕 7 个 Agent 构建 AI 能力：Curator 选题、Coach 提示、Interviewer 追问、Judge 复盘、Tutor 口语修正、Librarian 知识库问答、Guardian 内容安全；同时以确定性算法计算停顿、口头禅、语速、结构等指标，模型只负责解释证据与生成改写，避免“模型随口打分”的不可复现。语音链路采用浏览器 16k PCM 采集、VAD、分片转写与 VPS 原生 faster-whisper；无 Key、超时、非法 JSON 或内容审查失败时自动回退到规则引擎，界面如实标识“AI / 规则 / 回退”。
 
-本作品已在 <https://lunhengspeech.xyz> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V17（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，本轮回归 75 条 Vitest、生产构建通过；公网 20 秒中文录音端到端验收通过，生产构建通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。
+本作品已在 <https://lunhengspeech.xyz> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V18（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，本轮回归 75 条 Vitest、生产构建通过；公网核心 E2E 16 条、ASR 真实录音 3 条及 20 秒中文录音全链路验收通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。
 
 **关键词**：AI 表达训练；Agent 工作流；确定性评估；流式语音识别；RAG；Next.js
 
@@ -122,7 +122,7 @@
 | 语音 | 浏览器 16k PCM + AudioWorklet + 异步 VAD → VPS 原生 faster-whisper | 中文语音质量可用、无需云端密钥；约 4 秒分片 + 1.2 秒重叠，短录音整段提交；隐私可控；局限见 §10 |
 | RAG | 切块 + 256 维哈希词袋向量 + 关键词混合 + 抽取式引用 | 无向量数据库依赖；可离线演示；引用可核对；语义能力有限，明确不夸大 |
 | 认证 | jose HS256 JWT + HttpOnly Cookie + bcryptjs | 轻量；密钥只在服务端；演示账号与真实账号隔离 |
-| 测试 | Vitest + Playwright + 生产构建 | 单元 72 条、核心 E2E 16 条、ASR 真实录音 3 条；覆盖关键路径 |
+| 测试 | Vitest + Playwright + 生产构建 | 单元 75 条、核心 E2E 16 条、ASR 真实录音 3 条；覆盖关键路径 |
 | 部署 | VPS 原生 Node + faster-whisper + Caddy | 主站不依赖本机；systemd 自动重启；Caddy 自动 HTTPS；`deploy/vps-native/` 可复现 |
 
 ### 3.3 关键数据流
@@ -184,17 +184,17 @@
 
 ### 4.4 流式语音识别（ASR）
 
-**链路**：麦克风 → `getUserMedia` → AudioWorklet 采集 16k PCM → 异步 VAD/能量门限 → 约 4 秒分片（1.2 秒重叠）→ `/api/asr` → VPS 原生 faster-whisper → 后处理（OpenCC 简体、标点、重叠去重、去提示词泄漏）→ 合并到转写框；录音停止时短音频整段复核。
+**链路**：麦克风 → `getUserMedia` → AudioWorklet 采集 16k PCM → 异步 VAD/能量门限 → 约 4 秒分片（1.2 秒重叠）→ `/api/asr` → VPS 原生 faster-whisper → 后处理（OpenCC 简体、标点、重叠去重、去提示词泄漏/字幕署名）→ 合并到转写框；录音停止时短音频整段复核。V18 保留实时稿、整段稿与校正前对照，并将整段稿显著短于实时稿的情况作为备选处理。
 
 **关键优化**：
 
 - **静音/幻觉拦截**：分片声学特征过低时不上送；静音直接转写会凭空造句，因此服务端/客户端双重拒绝；用户 8 秒静音实测返回“没有检测到人声”，不是伪造文本。
-- **分片与衔接**：4 秒分片 + 1.2 秒重叠；重叠加权最低重叠长度、整段尾段复核；停止时补齐最后一段并做一次整段校正。
+- **分片与衔接**：4 秒分片 + 1.2 秒重叠；按中文字符边界去重合并（短重叠与“叫做/而是”例外）、整段尾段复核；停止时补齐最后一段并做一次整段校正。
 - **识别质量提示**：使用服务端后处理约束简体、中文标点和术语，不把“请使用简体中文”等指令文本混入用户转写；对无语音/低置信度返回错误码，前端给出可操作提示。
 - **设备问题诊断**：显示峰值、VAD 语音时长、已跳过静音段、当前麦克风名称；输入峰值 0 时明确提示“麦克风没有输入信号”而非归咎于用户。
 - **隐私**：音频默认只在浏览器内存，不落盘；服务端接收短时音频分片，并在停止后接收整段音频复核及转写文本；报告中没有可回放的永久录音。
 
-**已测问题与修复**：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 `File`、standalone 产物不匹配。复现与修复见 V9–V17 的 AUDIT/CHANGELOG 与 `docs/VPS_NATIVE_DEPLOY.md`。
+**已测问题与修复**：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；整段稿覆盖导致丢字（V18 改为版本对照与择优）；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 `File`、standalone 产物不匹配。复现与修复见 V9–V18 的 AUDIT/CHANGELOG 与 `docs/VPS_NATIVE_DEPLOY.md`。
 
 ### 4.5 RAG 与知识库问答
 
@@ -267,16 +267,16 @@
 
 ## 6 测试与部署
 
-### 6.1 测试与质量结果（V17）
+### 6.1 测试与质量结果（V18）
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
 | TypeScript | `pnpm typecheck` | 通过（strict） |
 | Lint | `pnpm lint` | 通过 |
-| 单元/集成 | `pnpm test` | 10 个文件、**72 条通过** |
+| 单元/集成 | `pnpm test` | 11 个文件、**75 条通过** |
 | 生产构建 | `pnpm build` | 通过，**20 个路由** |
 | 核心端到端 | `BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts` | **16 条通过** |
-| ASR 真实浏览器 | `tests/asr/streaming.spec.ts`（20 秒中文 fake media，删除 SpeechRecognition） | **3 条通过**；主站 26.5 秒完成录音→转写→提交复盘 |
+| ASR 真实浏览器 | `tests/asr/streaming.spec.ts`（20 秒中文 fake media，删除 SpeechRecognition） | **3 条通过**；公网 20 秒录音约 36 秒完成录音→转写→提交复盘 |
 | 线上 | `GET https://lunhengspeech.xyz/login` | 200 |
 
 **端到端覆盖**：登录与演示入口、今日/训练计时与刷新恢复、白话解释、复述提交与报告、模拟面试 4 轮收尾、随机话题、英语词书/组大小/复习、知识库空态/新建、排行新用户空榜、设置保存、头像、主题面板、环境音开关、移动端关键操作。
@@ -285,7 +285,7 @@
 
 ### 6.2 部署架构
 
-**当前线上（V17，VPS 原生）**
+**当前线上（V18，VPS 原生）**
 
 ```
 浏览器 → https://lunhengspeech.xyz → 香港 VPS Caddy(443)
@@ -423,10 +423,10 @@
 ```bash
 pnpm typecheck
 pnpm lint
-pnpm test                          # 10 files / 72 tests
+pnpm test                          # 11 files / 75 tests
 BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts  # 16 tests
 npx playwright test tests/asr/streaming.spec.ts -c playwright.main.config.ts  # 3 ASR tests
 pnpm build
 ```
 
-> 文档版本：V17 · 2026-12-26 · 75 条 Vitest、生产构建、VPS 登录与 ASR 健康检查、20 秒公网中文录音端到端流程均已实测。团队身份信息未提供，提交前须由团队补充真实信息。
+> 文档版本：V18 · 2026-12-26 · 75 条 Vitest、生产构建、VPS 登录与 ASR 健康检查、公网 16 条核心 E2E、3 条真实录音验收及 20 秒公网中文录音端到端流程均已实测。团队身份信息未提供，提交前须由团队补充真实信息。

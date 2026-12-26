@@ -9,6 +9,11 @@ const terms: Record<string, string[]> = {
   锚定效应: ['矛定效应','毛定效应'], 从众效应: ['从重效应'],
   反事实: ['反事时'], 奥卡姆剃刀: ['奥卡姆替刀'], 囚徒困境: ['囚图困境'],
 };
+export function topicHints(context: string) {
+  const words = context.split(/\s+/).filter(word => /^[一-龥]{3,12}$/.test(word));
+  return [...new Set([...words, ...Object.keys(terms).filter(term => context.includes(term))])].slice(0, 16);
+}
+
 const typos: Record<string,string> = { '必需做到':'必须做到', '以经':'已经', '举个列子':'举个例子', '可见一班':'可见一斑', '再接再励':'再接再厉', '相辅相承':'相辅相成' };
 export function proofread(source: string, context = '') {
   let text = source;

@@ -1,12 +1,12 @@
-# 论衡 · 测试计划与结果（当前版 V16）
+# 论衡 · 测试计划与结果（当前版 V18）
 
-> 同步日期：2026-12-26。旧 V9（49 单测 / 12 E2E）、V13（66 单测）数字已作废；当前以本文、根目录 README 与 `docs/V16_RELEASE.md` 为准。
+> 同步日期：2026-12-26。旧 V9（49 单测 / 12 E2E）、V13（66 单测）、V16（72 单测 / 10 文件）数字已作废；当前以本文与根目录 README 为准。
 
 ## 1. 当前基线
 
 | 层级 | 当前结果 | 说明 |
 |---|---|---|
-| 单元测试 | **72 passed / 10 files** | Vitest；确定性评测、RAG 切块、SM-2、跟读、录音状态机、ASR 合并/guard/后处理、标准答案、7 Agent、ASR 健康检查 |
+| 单元测试 | **75 passed / 11 files** | Vitest；确定性评测、RAG 切块、SM-2、跟读、录音状态机、ASR 合并/guard/后处理、标准答案、7 Agent、ASR 健康检查、口播稿编辑 |
 | 回归 E2E | **16 passed / 5 specs** | Playwright（`playwright.prod.config.ts`）；今日/训练/模拟/报告/英语/知识库/排行/新用户/主题/移动端/设置 |
 | ASR 真实录音 | **3 条 spec + 真实音频验收** | `tests/asr/`：fallback / silence / streaming；线上直传 `/api/asr` 20 秒中文音频 200，简体带标点，无提示词泄漏 |
 | 构建 | `next build` 通过（20 routes） | 类型、静态生成、路由、字体 |

@@ -15,11 +15,12 @@ export async function transcribeAudio(
   options: {
     timeoutMs?: number;
     language?: string;
+    hints?: string[];
     punctuate?: boolean;
     /** 实时短分块关闭 VAD，避免 1 秒左右的词被服务端当作静音直接丢掉。 */
     vadFilter?: boolean;
   } = {},
-): Promise<{ text: string; provider: "whisper" | "mock" | "workers-ai"; durationMs: number }> {
+): Promise<{ text: string; original?: string; provider: "sherpa" | "whisper" | "mock" | "workers-ai"; durationMs: number }> {
   const config = getAsrConfig();
   const started = Date.now();
 
@@ -54,6 +55,32 @@ export async function transcribeAudio(
     };
   }
 
+  const budget = options.timeoutMs ?? 60_000;
+  if (config.provider === "sherpa" && (options.language ?? "zh") === "zh") {
+    const form = new FormData();
+    form.append("audio", file, file.name || "recording.webm");
+    form.append("hints", (options.hints ?? []).join(" "));
+    form.append("final", String(options.punctuate !== false));
+    try {
+      const response = await fetch(config.sherpaUrl + "/transcribe", {
+        method: "POST", body: form, signal: AbortSignal.timeout(Math.min(budget, options.punctuate === false ? 4500 : 38000)),
+      });
+      if (response.ok) {
+        const data = responseSchema.extend({ original: z.string() }).parse(await response.json());
+        const clean = guardTranscript(data.text);
+        const before = guardTranscript(data.original);
+        if (clean.ok && before.ok) {
+          const text = normalizeZhTranscript(clean.text, { punctuate: false });
+          const original = normalizeZhTranscript(before.text, { punctuate: false });
+          if (text && original) return { text, original: text !== original ? original : undefined, provider: "sherpa", durationMs: Date.now() - started };
+        }
+      }
+    } catch {
+      // The original audio is still available for Whisper; share the request deadline.
+    }
+    if (!config.apiKey) throw new AsrError("ASR_FAILED", "中文转写未成功，请检查录音后重试。", 502);
+  }
+
   if (!config.apiKey) {
     throw new AsrError("ASR_NOT_CONFIGURED", "缺少 WHISPER_API_KEY。", 501);
   }
@@ -78,7 +105,7 @@ export async function transcribeAudio(
       method: "POST",
       headers: { Authorization: `Bearer ${config.apiKey}` },
       body: outbound,
-      signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+      signal: AbortSignal.timeout(Math.max(1, budget - (Date.now() - started))),
     });
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 300);
@@ -152,16 +179,24 @@ export async function checkAsrHealth(): Promise<{
       };
     }
   }
-  if (!config.configured || config.provider !== "whisper") {
+  if (config.provider === "sherpa") {
+    const started = Date.now();
+    try {
+      const result = await fetch(config.sherpaUrl + "/health", { signal: AbortSignal.timeout(1500), cache: "no-store" });
+      if (result.ok) return { provider: "sherpa", model: "Paraformer + CT-Transformer", ok: true, latencyMs: Date.now() - started };
+    } catch { /* Check the fallback below. */ }
+  }
+  const provider = "whisper";
+  if (!config.configured || !config.apiKey) {
     return { provider: config.provider, model: config.model, ok: false, latencyMs: 0, error: "ASR_UNCONFIGURED" };
   }
   const url = asrHealthUrl(config.baseUrl);
-  if (!url) return { provider: config.provider, model: config.model, ok: false, latencyMs: 0, error: "ASR_BASE_URL_INVALID" };
+  if (!url) return { provider, model: config.model, ok: false, latencyMs: 0, error: "ASR_BASE_URL_INVALID" };
   const started = Date.now();
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(2_500) });
     return {
-      provider: config.provider,
+      provider,
       model: config.model,
       ok: response.ok,
       latencyMs: Date.now() - started,
@@ -169,7 +204,7 @@ export async function checkAsrHealth(): Promise<{
     };
   } catch {
     return {
-      provider: config.provider,
+      provider,
       model: config.model,
       ok: false,
       latencyMs: Date.now() - started,

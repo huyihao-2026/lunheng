@@ -1,5 +1,7 @@
 # 论衡 ASR 设计（V8）
 
+> 新增中文 Paraformer 与标点服务，启用和回退见 [Sherpa 中文转写](../services/sherpa/README.md)。
+
 ## 1. 目标
 
 在**不依赖浏览器 Web Speech** 的前提下，为训练、话题、模拟面试、英语跟读提供可用的语音转写：

@@ -6,7 +6,7 @@
 ## A. 代码仓库
 
 - [ ] 仓库已推送到 **GitHub 或 Gitee**，Public 或已给评审开放访问权限
-- [ ] `main` 分支最新提交包含全部 V16 代码、README、技术文档、VPS 原生部署模板
+- [ ] `main` 分支最新提交包含全部 V18 代码、README、技术文档、VPS 原生部署模板
 - [ ] 完整 Git 提交历史保留（不要 squash 成一次）
 - [ ] 根目录 `README.md` 的团队信息表已填真实姓名/学校/学号/指导教师
 - [ ] `docs/submission/TEAM.md` 已填真实团队信息
