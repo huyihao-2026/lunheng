@@ -64,7 +64,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   const [textTranscript, setTextTranscript] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, startSubmit] = useTransition();
-  const recorder = useRecorder();
+  const recorder = useRecorder({ context: [concept.title, concept.oneLiner, ...concept.tags].join(" ") });
 
   const noteRef = useRef(note);
   const activeRef = useRef(activeSec);
@@ -122,6 +122,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
 
   const submit = () => {
     setSubmitError("");
+    if (recorder.inputMode === "voice" && recorder.finalizing) return;
     const transcript = recorder.inputMode === "voice" ? recorder.transcript : textTranscript;
     if (transcript.trim().length < 10) {
       setSubmitError("至少说一句完整的话，再提交复盘。");
@@ -394,7 +395,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                     <div className="flex items-center gap-4">
                       <button
                         onClick={() => (recorder.status === "recording" ? recorder.stop() : void recorder.start())}
-                        disabled={submitting || recorder.status === "requesting" || recorder.status === "stopping"}
+                        disabled={submitting || recorder.finalizing || recorder.status === "requesting" || recorder.status === "stopping"}
                         aria-label={recorder.status === "recording" ? "停止录音" : "开始录音"}
                         className={cn(
                           "relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border transition-all",
@@ -456,11 +457,11 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                     <div className="mt-4 md:hidden">
                       <button
                         onClick={submit}
-                        disabled={submitting || liveTranscript.trim().length < 10 || recorder.status === "recording" || recorder.status === "requesting"}
+                        disabled={submitting || (recorder.inputMode === "voice" && recorder.finalizing) || liveTranscript.trim().length < 10 || recorder.status === "recording" || recorder.status === "requesting"}
                         className="btn-primary w-full"
                       >
                         {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                        {submitting ? "Judge 正在生成复盘…" : recorder.status === "recording" ? "请先停止录音" : "提交，生成复盘"}
+                        {submitting ? "Judge 正在生成复盘…" : recorder.status === "recording" ? "请先停止录音" : recorder.finalizing && recorder.inputMode === "voice" ? "正在转写…" : "提交，生成复盘"}
                       </button>
                       <p className="mt-1.5 text-center text-[12px] text-muted">提交后生成复盘：评分、逐句改写与下一次的动作。</p>
                     </div>
@@ -500,7 +501,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                                 ? `正在听写 · 第 ${recorder.chunkCount} 段`
                                 : "正在听写"
                               : recorder.transcriptState === "finalizing"
-                                ? "正在整理文字…"
+                                ? "正在转写…"
                                 : recorder.transcriptState === "done"
                                   ? "转写完成"
                                   : recorder.transcriptState === "device-silent"
@@ -519,6 +520,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                   </div>
                   <textarea
                     id="transcript"
+                    readOnly={recorder.inputMode === "voice" && (recorder.finalizing || recorder.status === "recording")}
                     value={liveTranscript}
                     onChange={(e) => (recorder.inputMode === "voice" ? recorder.setTranscript(e.target.value) : setTextTranscript(e.target.value))}
                     rows={5}
@@ -531,6 +533,12 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                   />
                 </div>
 
+                {recorder.inputMode === "voice" && recorder.original ? (
+                  <details className="mt-2 text-sm text-muted"><summary className="cursor-pointer">对照校正前的转写</summary>
+                    <p className="my-2">{recorder.original}</p>
+                    <button type="button" className="underline" onClick={() => recorder.setTranscript(recorder.original)}>使用校正前的文字</button>
+                  </details>
+                ) : null}
                 {recorder.issue !== "none" ? (
                   <div role="status" className="mt-3 rounded-inner border border-accent/25 bg-accent/[0.06] p-3 text-[14px] leading-6 text-accent-deep">
                     <p className="font-medium">{MIC_ISSUE_COPY[recorder.issue].title}</p>
@@ -559,8 +567,8 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 ) : recorder.transcriptMessage ? (
                   <div className="mt-3 rounded-inner border border-line bg-white/40 p-3 text-[14px] leading-6 text-muted">
                     <div className="flex gap-2">
-                      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <span>{recorder.transcriptMessage}</span>
+                      {recorder.finalizing ? <Loader2 className="mt-1 h-4 w-4 animate-spin" /> : null}
+                      <span role="status">{recorder.transcriptMessage}</span>
                     </div>
                     {recorder.retryable ? (
                       <button onClick={recorder.retryTranscription} className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent-deep underline underline-offset-4">
@@ -597,7 +605,7 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
                 <div className="hidden md:block">
                   <button
                     onClick={submit}
-                    disabled={submitting || liveTranscript.trim().length < 10 || recorder.status === "recording" || recorder.status === "requesting"}
+                    disabled={submitting || (recorder.inputMode === "voice" && recorder.finalizing) || liveTranscript.trim().length < 10 || recorder.status === "recording" || recorder.status === "requesting"}
                     className="btn-primary mt-5 w-full"
                   >
                     {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}

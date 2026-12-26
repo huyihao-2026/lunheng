@@ -33,6 +33,7 @@ export type EvaluationMetrics = {
   structureMarkers: string[];
   structureScore: number;
   conclusionFirst: boolean;
+  hasClaim?: boolean;
   hedgingCount: number;
   avgSentenceLength: number;
 };

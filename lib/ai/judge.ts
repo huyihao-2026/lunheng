@@ -27,7 +27,7 @@ export async function enhanceEvaluation(base: Evaluation, transcript: string, us
 
   const result = await runAgent({
     agent: "judge",
-    system: AGENTS.judge.system,
+    system: AGENTS.judge.system + " 改写时逐字引用原文，优先检查疑似同音错字、逗号误用和断句，重组主谓宾和因果顺序，让长句易读。说明每处修改理由，存疑用词标明待核对，不补写事实、数字或立场。",
     user: JSON.stringify(payload),
     schema: judgeEnhancementSchema,
     userKey,

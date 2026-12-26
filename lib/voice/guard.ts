@@ -12,6 +12,8 @@ const KNOWN_HALLUCINATIONS = [
   "请不吝点赞",
   "订阅",
   "字幕由",
+  "字幕by索兰娅",
+  "字幕by索兰亚",
   "谢谢观看",
   "谢谢大家",
   "明镜与点点",
@@ -30,6 +32,13 @@ export function guardTranscript(raw: string): TranscriptGuardResult {
   const text = raw.trim();
   const body = compact(text);
   if (body.length < 2) return { ok: false, reason: "empty" };
+
+  // Whisper can hallucinate fan-subtitle credits on short/noisy clips.
+  // Drop the credit fragment even when it is mixed with otherwise valid speech.
+  const withoutSubtitleCredit = text.replace(/字幕\s*(?:by|ＢＹ)\s*索兰娅[，。！？、,.!?；;：:]*/giu, "").trim();
+  if (withoutSubtitleCredit !== text && compact(withoutSubtitleCredit).length >= 2) {
+    return { ok: true, text: withoutSubtitleCredit };
+  }
 
   for (const phrase of KNOWN_HALLUCINATIONS) {
     if (body.length <= phrase.length * 2 + 4 && body.includes(phrase)) {

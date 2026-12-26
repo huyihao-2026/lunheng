@@ -1,5 +1,7 @@
 "use server";
 
+import { organizeNote } from "@/lib/voice/editor";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -95,12 +97,17 @@ export async function submitTrainingSession(input: {
   const session = await ownedSession(parsed.data.sessionId, user.id);
   if (session.status === "completed") redirect(`/sessions/${session.id}`);
 
+  const topic = session.concept?.title ?? session.title ?? "";
+  const definition = session.concept?.oneLiner ?? "";
   const baseEvaluation = evaluateTranscript({
+    topic, definition,
     transcript: parsed.data.transcript,
     durationSec: parsed.data.durationSec,
     pauses: parsed.data.pauses,
   });
-  const evaluation = await enhanceEvaluation(baseEvaluation, parsed.data.transcript, user.id);
+  const evaluation = baseEvaluation.metrics.hasClaim
+    ? await enhanceEvaluation(baseEvaluation, parsed.data.transcript, user.id)
+    : baseEvaluation;
   const now = new Date();
   const durationSec = parsed.data.durationSec > 0 ? Math.round(parsed.data.durationSec) : evaluation.metrics.durationSec;
   const studySec = Math.min(7200, Math.max(session.studySec, parsed.data.studySec));
@@ -176,7 +183,12 @@ export async function submitTrainingSession(input: {
     });
 
     const existingNote = await tx.note.findFirst({ where: { sessionId: session.id, userId: user.id } });
-    const noteContent = existingNote?.contentMd?.trim();
+    const outline = organizeNote(parsed.data.transcript, topic, definition);
+    const suggestions = evaluation.aiProvider === "openai" ? evaluation.rewrite
+      .filter(pair => parsed.data.transcript.includes(pair.original) && pair.original !== pair.improved)
+      .map(pair => pair.original + "\n建议：" + pair.improved + "\n原因：" + pair.note) : [];
+    const contentMd = [outline, suggestions.length ? "【表达建议】\n" + suggestions.join("\n\n") : "",
+      existingNote?.contentMd.trim() ? "【我的手记】\n" + existingNote.contentMd : ""].filter(Boolean).join("\n\n");
 
     if (session.conceptId) {
       await tx.conceptProgress.upsert({
@@ -200,6 +212,7 @@ export async function submitTrainingSession(input: {
         await tx.note.update({
           where: { id: existingNote.id },
           data: {
+            contentMd,
             summary: evaluation.summary,
             mastery: Math.min(5, Math.round(mastery / 20)),
             nextReviewAt,
@@ -213,7 +226,7 @@ export async function submitTrainingSession(input: {
             conceptId: session.conceptId,
             title: session.concept?.title ?? session.title ?? "训练笔记",
             summary: evaluation.summary,
-            contentMd: noteContent || parsed.data.transcript.slice(0, 500),
+            contentMd,
             mastery: Math.min(5, Math.round(mastery / 20)),
             sourceMode: "training",
             nextReviewAt,

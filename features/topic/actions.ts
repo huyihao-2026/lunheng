@@ -81,6 +81,7 @@ export async function submitTopicSession(input: {
   if (session.status === "completed") redirect(`/sessions/${session.id}`);
 
   const evaluation = evaluateTranscript({
+    topic: session.topic.title,
     transcript: parsed.data.transcript,
     durationSec: parsed.data.durationSec,
     pauses: parsed.data.pauses,

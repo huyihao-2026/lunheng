@@ -35,7 +35,7 @@ const cover = `
     </div>
     <div class="cover-meta">
       <div><b>参赛赛项</b>AI WEB 网页开发挑战赛（团队赛）</div>
-      <div><b>作品版本</b>V16 · 2026-12-26</div>
+      <div><b>作品版本</b>V17 · 2026-12-26</div>
       <div><b>在线演示</b>https://lunhengspeech.xyz</div>
       <div><b>演示账号</b>demo@lunheng.app / Lunheng2026!</div>
       <div><b>团队成员</b>【待填写：请提交前补全姓名、学校、学号】</div>
@@ -168,3 +168,15 @@ ${body}
 
 fs.writeFileSync(htmlPath, html, "utf8");
 console.log(`Wrote ${htmlPath} (${(html.length / 1024).toFixed(1)} KB)`);
+
+if (process.argv.includes('--pdf')) {
+  const { chromium } = await import('@playwright/test');
+  const { pathToFileURL } = await import('node:url');
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const page = await browser.newPage();
+  await page.goto(pathToFileURL(htmlPath).href);
+  await page.evaluate(() => document.fonts.ready);
+  await page.pdf({ path: path.join(submissionDir, 'TECHNICAL_DOC.pdf'), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: '<div style="font:8px Arial;width:100%;text-align:center;color:#777"><span class="pageNumber"></span> / <span class="totalPages"></span></div>', margin: {top:'14mm',right:'17mm',bottom:'17mm',left:'17mm'} });
+  await browser.close();
+  console.log('Wrote TECHNICAL_DOC.pdf');
+}

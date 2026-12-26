@@ -1,5 +1,8 @@
 "use client";
 
+import { proofread } from "@/lib/voice/editor";
+
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PauseInput } from "@/lib/evaluation/types";
 import {
@@ -71,13 +74,25 @@ function deviceLabel(device: MediaDeviceInfo, index: number) {
   return device.deviceId === "default" ? "系统默认麦克风" : `麦克风 ${index + 1}`;
 }
 
-export function useRecorder(options?: { lang?: string }) {
+export function useRecorder(options?: { lang?: string; context?: string }) {
   const lang = options?.lang ?? "zh";
   const [status, setStatusState] = useState<RecorderStatus>("idle");
   const [inputMode, setInputMode] = useState<InputMode>("voice");
+  const context = options?.context ?? "";
+  const [original, setOriginal] = useState("");
+  const [waitSec, setWaitSec] = useState(0);
   const [transcript, setTranscriptText] = useState("");
   const [transcriptState, setTranscriptState] = useState<TranscriptState>("idle");
   const [transcriptMessage, setTranscriptMessage] = useState("");
+  const finalizing = transcriptState === "finalizing";
+  useEffect(() => {
+    setWaitSec(0);
+    if (!finalizing) return;
+    const start = Date.now();
+    const timer = window.setInterval(() => setWaitSec(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [finalizing]);
+  const progress = "正在转写 · 已等待 " + waitSec + " 秒" + (waitSec >= 15 ? "，录音较长或服务繁忙，请勿刷新页面。" : "，请稍候…");
   const [asrProvider, setAsrProvider] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [pauses, setPauses] = useState<PauseInput[]>([]);
@@ -287,7 +302,7 @@ export function useRecorder(options?: { lang?: string }) {
         const text = guarded.text.trim();
         if (!text) return;
         chunkTextRef.current = dedupeTranscript(mergeTranscript(chunkTextRef.current, text));
-        setTranscript(chunkTextRef.current);
+        setTranscript(lang === "zh" ? proofread(chunkTextRef.current, context).text : chunkTextRef.current);
         if (!stoppingRef.current) setTranscriptState("listening");
         setTranscriptMessage(
           stoppingRef.current ? `已转写 ${seq + 1} 段，正在整理…` : `已转写 ${seq + 1} 段，继续听…`,
@@ -301,7 +316,7 @@ export function useRecorder(options?: { lang?: string }) {
         if (sessionRef.current === sessionId) setChunkPending((n) => Math.max(0, n - 1));
       }
     },
-    [setTranscript, lang],
+    [setTranscript, lang, context],
   );
 
   const enqueueChunk = useCallback(
@@ -337,9 +352,12 @@ export function useRecorder(options?: { lang?: string }) {
         const guarded = guardTranscript(data.text ?? "");
         if (response.ok && guarded.ok) {
           setAsrProvider(data.provider ?? "");
-          setTranscript(lang === "en" ? guarded.text : stripTrailingRepeat(guarded.text).replace(/([^。？！])$/, "$1。"));
+          const clean = lang === "en" ? guarded.text : stripTrailingRepeat(guarded.text).replace(/([^。？！])$/, "$1。");
+          const checked = lang === "zh" ? proofread(clean, context) : { text: clean, changes: [] };
+          setOriginal(checked.changes.length ? clean : "");
+          setTranscript(checked.text);
           setTranscriptState("done");
-          setTranscriptMessage("转写完成，可以修改后提交。");
+          setTranscriptMessage(checked.changes.length ? "请核对用词：" + checked.changes.join("；") : "转写完成，可以修改后提交。");
           return;
         }
         if (response.ok || data.code === "ASR_HALLUCINATION") {
@@ -363,7 +381,7 @@ export function useRecorder(options?: { lang?: string }) {
       }
       setRetryable(true);
     },
-    [setIssue, setTranscript, lang],
+    [setIssue, setTranscript, lang, context],
   );
 
   const retryTranscription = useCallback(() => {
@@ -495,6 +513,7 @@ export function useRecorder(options?: { lang?: string }) {
       audioUrlRef.current = "";
       return "";
     });
+    setOriginal("");
     setTranscript("");
     chunksRef.current = [];
     audioBlobRef.current = null;
@@ -860,6 +879,7 @@ export function useRecorder(options?: { lang?: string }) {
   const reset = useCallback(() => {
     cleanupMedia();
     stoppingRef.current = true;
+    setOriginal("");
     setTranscript("");
     chunkTextRef.current = "";
     sessionRef.current = createSessionId();
@@ -900,7 +920,9 @@ export function useRecorder(options?: { lang?: string }) {
     transcript,
     setTranscript,
     transcriptState,
-    transcriptMessage,
+    original,
+    finalizing,
+    transcriptMessage: finalizing ? progress : transcriptMessage,
     asrProvider,
     retryable,
     elapsed,

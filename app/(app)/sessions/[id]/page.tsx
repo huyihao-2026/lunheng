@@ -230,7 +230,7 @@ export default async function SessionReportPage({ params }: { params: Promise<{ 
           {note ? (
             <section className="card p-5">
               <div className="label-caps">NOTE / 本次笔记</div>
-              <p className="mt-2 whitespace-pre-wrap text-[16px] leading-7 text-ink-soft">{note.contentMd.slice(0, 600)}</p>
+              <p className="mt-2 whitespace-pre-wrap text-[16px] leading-7 text-ink-soft">{note.contentMd}</p>
             </section>
           ) : null}
         </div>

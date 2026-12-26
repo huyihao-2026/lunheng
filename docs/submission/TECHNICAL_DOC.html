@@ -132,7 +132,7 @@
     </div>
     <div class="cover-meta">
       <div><b>参赛赛项</b>AI WEB 网页开发挑战赛（团队赛）</div>
-      <div><b>作品版本</b>V16 · 2026-12-26</div>
+      <div><b>作品版本</b>V17 · 2026-12-26</div>
       <div><b>在线演示</b>https://lunhengspeech.xyz</div>
       <div><b>演示账号</b>demo@lunheng.app / Lunheng2026!</div>
       <div><b>团队成员</b>【待填写：请提交前补全姓名、学校、学号】</div>
@@ -145,7 +145,7 @@
 <link rel="preload" as="image" href="assets/01-practice-desktop.png"/><link rel="preload" as="image" href="assets/architecture.svg"/><h2>摘要</h2>
 <p><strong>论衡（Lunheng）</strong> 是一个面向大学生与职场新人的 AI 逻辑表达能力训练场。它不替用户写答案，而是把“读懂一个概念、合上笔记讲出来、拿到可执行的复盘”做成每天 15 分钟可重复的闭环：<strong>15 分钟精讲 → 3–5 分钟脱稿复述 → 自动生成表达报告</strong>。</p>
 <p>产品以 Next.js 15 App Router 为骨架，围绕 7 个 Agent 构建 AI 能力：Curator 选题、Coach 提示、Interviewer 追问、Judge 复盘、Tutor 口语修正、Librarian 知识库问答、Guardian 内容安全；同时以确定性算法计算停顿、口头禅、语速、结构等指标，模型只负责解释证据与生成改写，避免“模型随口打分”的不可复现。语音链路采用浏览器 16k PCM 采集、VAD、分片转写与 VPS 原生 faster-whisper；无 Key、超时、非法 JSON 或内容审查失败时自动回退到规则引擎，界面如实标识“AI / 规则 / 回退”。</p>
-<p>本作品已在 <a href="https://lunhengspeech.xyz">https://lunhengspeech.xyz</a> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V16（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，仓库内 72 条 Vitest、16 条核心 Playwright 与 3 条真实录音 ASR 验收通过，生产构建通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。</p>
+<p>本作品已在 <a href="https://lunhengspeech.xyz">https://lunhengspeech.xyz</a> 部署，包含今日训练、模拟面试、随机话题、英语词汇与跟读、知识库、排行榜、资料与设置等模块；当前版本 V17（2026-12-26），线上为香港 VPS 原生 Node + 原生 faster-whisper，本轮回归 75 条 Vitest、生产构建通过；公网 20 秒中文录音端到端验收通过，生产构建通过。文档最后如实列出未实现项：MCP/Function Calling、视觉多模态、长期效果验证与商业验证。</p>
 <p><strong>关键词</strong>：AI 表达训练；Agent 工作流；确定性评估；流式语音识别；RAG；Next.js</p>
 <hr/>
 <h2>1 项目概述</h2>
@@ -178,7 +178,7 @@
 <ol>
 <li>进入「今日」→ 看到今日概念与 15 分钟结构（精讲 15 分钟 + 复述 3–5 分钟 + 自动复盘）。</li>
 <li>点击开始 → 进入概念精讲；可记笔记、切页、返回，计时从会话 <code>startedAt</code> 恢复。</li>
-<li>进入复述 → 麦克风（推荐）或文字输入最多 10 分钟；流式转写、可修改。</li>
+<li>进入复述 → 麦克风（推荐）或文字输入；录音最长 5 分钟；流式转写、可修改。</li>
 <li>提交 → 确定性评估 → Judge 增强（有 Key）→ 报告：分数、四维指标、问题清单、逐句改写、下一次只改一件事。</li>
 <li>报告可导出、存入知识库、用同一概念再练一次。</li>
 </ol>
@@ -262,9 +262,9 @@
 <li><strong>分片与衔接</strong>：4 秒分片 + 1.2 秒重叠；重叠加权最低重叠长度、整段尾段复核；停止时补齐最后一段并做一次整段校正。</li>
 <li><strong>识别质量提示</strong>：使用服务端后处理约束简体、中文标点和术语，不把“请使用简体中文”等指令文本混入用户转写；对无语音/低置信度返回错误码，前端给出可操作提示。</li>
 <li><strong>设备问题诊断</strong>：显示峰值、VAD 语音时长、已跳过静音段、当前麦克风名称；输入峰值 0 时明确提示“麦克风没有输入信号”而非归咎于用户。</li>
-<li><strong>隐私</strong>：音频默认只在浏览器内存，不落盘；服务端只接收分片/文本；报告中没有可回放的永久录音。</li>
+<li><strong>隐私</strong>：音频默认只在浏览器内存，不落盘；服务端接收短时音频分片，并在停止后接收整段音频复核及转写文本；报告中没有可回放的永久录音。</li>
 </ul>
-<p><strong>已测问题与修复</strong>：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 <code>File</code>、standalone 产物不匹配。复现与修复见 V9–V16 的 AUDIT/CHANGELOG 与 <code>docs/VPS_NATIVE_DEPLOY.md</code>。</p>
+<p><strong>已测问题与修复</strong>：Windows 本机默认输入设备无声时早期提示模糊；重启后设备切换导致峰值 0；静音被 Whisper 幻觉成重复句；转写为繁体/无标点；分片重复和首字延迟；提示词文本泄漏到转写；VPS 迁移时 PyAV 19 不兼容、Node 18 无全局 <code>File</code>、standalone 产物不匹配。复现与修复见 V9–V17 的 AUDIT/CHANGELOG 与 <code>docs/VPS_NATIVE_DEPLOY.md</code>。</p>
 <h3>4.5 RAG 与知识库问答</h3>
 <ul>
 <li><strong>切块</strong>：约 300–500 字、重叠约 70；保留标题/来源；用户笔记与官方概念分块。</li>
@@ -285,7 +285,7 @@
 <ul>
 <li><strong>今日概念</strong>：优先选择未完成/待复习概念；新用户从可由白话解释进入的概念开始；保留 360 概念库与 60 篇深读。</li>
 <li><strong>计时</strong>：<code>sessionStartedAt</code> 随会话传入；客户端按 <code>now - startedAt</code> 计算已用时间，刷新/切页/返回不会重置；会话进入 <code>in_progress</code> 后再次进入复用同一会话；只有提交了复述才写完成记录，读而不讲不算打卡。</li>
-<li><strong>三阶段</strong>：精讲（笔记 1.2 秒防抖保存）→ 复述（麦克风/文字；最多 10 分钟；实时字数/计时）→ 报告（分数、四维、问题、改写、下一次动作）。</li>
+<li><strong>三阶段</strong>：精讲（笔记 1.2 秒防抖保存）→ 复述（麦克风/文字；最长 5 分钟；实时字数/计时与等待提示）→ 报告（分数、四维、问题、改写、下一次动作）。</li>
 <li><strong>概念内容</strong>：白话解释放在前面，严肃概念/机制/例子/反例/代价/误解保留在可折叠区域；长材料分块，避免新用户第一屏被术语击穿。</li>
 <li><strong>报告</strong>：确定性评分 + Judge 增强；支持导出 Markdown、存入知识库、同概念再练；不伪造“模型打分”。</li>
 </ul>
@@ -334,12 +334,12 @@
 <li>数据：所有读查询按 <code>userId</code> 过滤；官方内容（概念/词/场景/话题）共享；个人进度/会话/笔记/设置按用户隔离；演示账号与真实用户不互串。</li>
 </ul>
 <h2>6 测试与部署</h2>
-<h3>6.1 测试与质量结果（V16）</h3>
+<h3>6.1 测试与质量结果（V17）</h3>
 <table><thead><tr><th>检查</th><th>命令</th><th>结果</th></tr></thead><tbody><tr><td>TypeScript</td><td><code>pnpm typecheck</code></td><td>通过（strict）</td></tr><tr><td>Lint</td><td><code>pnpm lint</code></td><td>通过</td></tr><tr><td>单元/集成</td><td><code>pnpm test</code></td><td>10 个文件、<strong>72 条通过</strong></td></tr><tr><td>生产构建</td><td><code>pnpm build</code></td><td>通过，<strong>20 个路由</strong></td></tr><tr><td>核心端到端</td><td><code>BASE_URL=http://localhost:3000 pnpm exec playwright test -c playwright.prod.config.ts</code></td><td><strong>16 条通过</strong></td></tr><tr><td>ASR 真实浏览器</td><td><code>tests/asr/streaming.spec.ts</code>（20 秒中文 fake media，删除 SpeechRecognition）</td><td><strong>3 条通过</strong>；主站 26.5 秒完成录音→转写→提交复盘</td></tr><tr><td>线上</td><td><code>GET https://lunhengspeech.xyz/login</code></td><td>200</td></tr></tbody></table>
 <p><strong>端到端覆盖</strong>：登录与演示入口、今日/训练计时与刷新恢复、白话解释、复述提交与报告、模拟面试 4 轮收尾、随机话题、英语词书/组大小/复习、知识库空态/新建、排行新用户空榜、设置保存、头像、主题面板、环境音开关、移动端关键操作。</p>
 <p><strong>真实缺陷修复</strong>：计时切页重置（改为 <code>startedAt</code>）、ASR 静音幻觉/繁体/无标点/重复/提示词泄漏（VAD 拦截、OpenCC/标点、4 秒分片 + 1.2 秒重叠、停止时整段复核、后处理去泄漏）、概念过难（白话导入 + 幸存者偏差首推 + 深读重排）、面试官不结合档案（候选人档案 + 公司岗位 + 4 轮收尾）、英语固定假数据（真实进度为零）、资料保存 banner 常驻/转圈（<code>useFormStatus</code> + 单条 toast）、学习设置保存白屏（安全解析 + 错误边界 + SubmitButton）、移动端标题过大/主操作下沉（字号分级与首屏主操作）、VPS 迁移兼容问题（Node 18 File、PyAV、standalone 全量产物）。</p>
 <h3>6.2 部署架构</h3>
-<p><strong>当前线上（V16，VPS 原生）</strong></p>
+<p><strong>当前线上（V17，VPS 原生）</strong></p>
 <pre><code>浏览器 → https://lunhengspeech.xyz → 香港 VPS Caddy(443)
   → 127.0.0.1:3001 lunheng-app.service（Next.js standalone）
   → 127.0.0.1:8000 lunheng-asr.service（原生 faster-whisper，int8，CPU）
@@ -444,7 +444,7 @@ npx playwright test tests/asr/streaming.spec.ts -c playwright.main.config.ts  # 
 pnpm build
 </code></pre>
 <blockquote>
-<p>文档版本：V16 · 2026-12-26 · 数据与测试数字来自当前本地仓库与香港 VPS 线上环境；团队信息待填。</p>
+<p>文档版本：V17 · 2026-12-26 · 75 条 Vitest、生产构建、VPS 登录与 ASR 健康检查、20 秒公网中文录音端到端流程均已实测。团队身份信息未提供，提交前须由团队补充真实信息。</p>
 </blockquote>
 </main>
 </body>

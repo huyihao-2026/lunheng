@@ -65,7 +65,7 @@ export function SimulationRoom({
   const [aiProvider, setAiProvider] = useState<"mock" | "openai" | "mock-fallback">("mock");
   const [asrHealth, setAsrHealth] = useState<AsrHealth | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
-  const recorder = useRecorder();
+  const recorder = useRecorder({ context: scenario.title });
   const busy = recorder.status === "requesting" || recorder.transcriptState === "finalizing" || recorder.status === "stopping";
   const capturing = busy || recorder.status === "recording";
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -223,7 +223,7 @@ export function SimulationRoom({
     recorder.status === "recording"
       ? `录音 ${formatClock(recorder.elapsed)} · 已转写 ${answer.length} 字`
       : recorder.transcriptState === "finalizing"
-        ? "正在整理文字…"
+        ? "正在转写…"
         : recorder.transcriptState === "no-speech"
           ? "没有检测到人声"
           : recorder.error

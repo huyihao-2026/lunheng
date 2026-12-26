@@ -1,5 +1,7 @@
 "use server";
 
+import { organizeNote } from "@/lib/voice/editor";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -28,7 +30,7 @@ export async function saveSessionToLibrary(sessionId: string) {
       summary: session.summary ?? "来自一次训练复盘",
       contentMd: [
         "## 这次说了什么",
-        session.transcript.slice(0, 800),
+        organizeNote(session.transcript, session.concept?.title ?? session.title ?? "", session.concept?.oneLiner),
         "",
         "## 复盘提醒",
         issueText || "下次先给判断，再给理由。",

@@ -220,7 +220,7 @@ export function ShadowingWorkspace({
               </Button>
               <Button type="button" className="h-9 gap-2 bg-accent text-white hover:bg-accent-deep" onClick={recorder.status === "recording" ? finish : begin}>
                 {recorder.status === "recording" ? <Pause className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                {scoring ? "正在整理…" : recorder.status === "recording" ? "结束并评分" : "跟读这一句"}
+                {scoring ? recorder.finalizing ? recorder.transcriptMessage : "正在评分…" : recorder.status === "recording" ? "结束并评分" : "跟读这一句"}
               </Button>
               <button
                 type="button"

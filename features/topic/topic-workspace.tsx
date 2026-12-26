@@ -36,7 +36,7 @@ export function TopicWorkspace({
   sessionId: string;
   remaining: number;
 }) {
-  const recorder = useRecorder();
+  const recorder = useRecorder({ context: topic.title });
   const recorderRef = useRef(recorder);
   recorderRef.current = recorder;
   const [stage, setStage] = useState<"prep" | "statement">("prep");
@@ -109,12 +109,13 @@ export function TopicWorkspace({
 
   async function handleSubmit() {
     setError("");
+    if (recorder.finalizing || recorder.status === "recording") { setError("请先停止录音并等待转写完成。"); return; }
     if (transcript.trim().length < 10) {
       setError("至少说一句完整的话，再提交。");
       return;
     }
     setSubmitting(true);
-    if (recorder.status === "recording") recorder.stop();
+
     const result = await submitTopicSession({
       sessionId,
       transcript: transcript.trim(),
@@ -223,6 +224,7 @@ export function TopicWorkspace({
               {recorder.inputMode === "voice" ? (
                 <button
                   type="button"
+                  disabled={recorder.finalizing || recorder.status === "requesting"}
                   onClick={() => (recorder.status === "recording" ? recorder.stop() : void recorder.start())}
                   className={cn("btn-secondary gap-2", recorder.status === "recording" && "border-danger/30 text-danger")}
                 >
@@ -230,7 +232,7 @@ export function TopicWorkspace({
                   {recorder.status === "recording" ? "停止录音" : "开始录音"}
                 </button>
               ) : null}
-              <button type="button" onClick={() => recorder.setInputMode(recorder.inputMode === "voice" ? "text" : "voice")} className="text-[16px] text-muted underline-offset-4 hover:underline">
+              <button type="button" disabled={recorder.finalizing || recorder.status === "recording" || recorder.status === "requesting"} onClick={() => recorder.setInputMode(recorder.inputMode === "voice" ? "text" : "voice")} className="text-[16px] text-muted underline-offset-4 hover:underline">
                 改用{recorder.inputMode === "voice" ? "文字" : "语音"}
               </button>
               <span className="ml-auto num text-[16px] text-muted">
@@ -238,6 +240,7 @@ export function TopicWorkspace({
               </span>
             </div>
             <textarea
+              readOnly={recorder.finalizing || recorder.status === "recording"}
               value={transcript}
               onChange={(e) => recorder.setTranscript(e.target.value)}
               placeholder="开始陈述后，你的话会出现在这里；识别不准可以直接改。"
@@ -335,7 +338,7 @@ export function TopicWorkspace({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting || stage === "prep"}
+            disabled={submitting || recorder.finalizing || recorder.status === "requesting" || recorder.status === "recording" || stage === "prep"}
             className="btn-primary w-full gap-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "Judge 正在复盘…" : timeUp ? "结束并评分" : stage === "prep" ? "准备完成后开始" : "结束并评分"}

@@ -1,3 +1,4 @@
+import { findClaim } from "@/lib/voice/editor";
 import type {
   Evaluation,
   EvaluationIssue,
@@ -74,7 +75,7 @@ function findRepetition(text: string) {
     .map(([phrase, count]) => ({ phrase, count }));
 }
 
-export function analyzeTranscript(transcript: string, durationSec: number, pauses: PauseInput[]): EvaluationMetrics {
+export function analyzeTranscript(transcript: string, durationSec: number, pauses: PauseInput[], claimIndex = findClaim(transcript)): EvaluationMetrics {
   const text = transcript.trim();
   const charCount = cjkAndWords(text);
   const sentences = splitSentences(text);
@@ -95,8 +96,7 @@ export function analyzeTranscript(transcript: string, durationSec: number, pause
   const uniqueChars = new Set(text.replace(/[^\u4e00-\u9fff]/g, "")).size;
   const totalCjk = Math.max(1, text.match(/[\u4e00-\u9fff]/g)?.length ?? 1);
   const structureMarkers = MARKERS.filter((m) => text.includes(m));
-  const firstSentence = sentences[0] ?? "";
-  const conclusionFirst = /(我认为|我的观点|我的判断|结论是|我的结论)/.test(firstSentence);
+  const conclusionFirst = claimIndex === 0;
   const hedgingCount = HEDGES.reduce((n, h) => n + (text.match(new RegExp(h, "g"))?.length ?? 0), 0);
 
   return {
@@ -119,6 +119,7 @@ export function analyzeTranscript(transcript: string, durationSec: number, pause
     structureMarkers,
     structureScore: Math.min(100, 42 + structureMarkers.length * 7 + (conclusionFirst ? 8 : 0)),
     conclusionFirst,
+    hasClaim: claimIndex >= 0,
     hedgingCount,
     avgSentenceLength: Math.round((charCount / Math.max(1, sentences.length)) * 10) / 10,
   };
@@ -250,8 +251,11 @@ export function evaluateTranscript(input: {
   transcript: string;
   durationSec: number;
   pauses: PauseInput[];
+  topic?: string;
+  definition?: string;
 }): Evaluation {
-  const metrics = analyzeTranscript(input.transcript, input.durationSec, input.pauses);
+  const claimIndex = findClaim(input.transcript, input.topic, input.definition);
+  const metrics = analyzeTranscript(input.transcript, input.durationSec, input.pauses, claimIndex);
   const scores = scoreFromMetrics(metrics);
   const lengthPenalty = metrics.charCount < 40 ? 12 : metrics.charCount < 80 ? 5 : 0;
   const overall = Math.max(
@@ -260,17 +264,23 @@ export function evaluateTranscript(input: {
   );
   const grade = gradeOf(overall);
   const issues = buildIssues(metrics);
+  if (claimIndex < 0) {
+    const advice = input.topic ? `请围绕「${input.topic}」说出一个判断，再解释原因。` : "请先说出你的判断，再解释原因。";
+    const evidence = "未识别到明确的相关观点。分数仅反映表达形式，不能说明你已掌握内容。";
+    return {
+      version: "mock-eval-v1", model: "deterministic-mock", overall, grade, scores, metrics,
+      summary: evidence, tags: ["观点待确认"], highlights: [], structure: metrics.structureMarkers.slice(0, 5),
+      issues: [{ severity: "high" as const, title: "未识别到明确观点", evidence, advice },
+        ...issues.filter(issue => issue.title !== "结论出现得偏晚")].slice(0, 4),
+      rewrite: [], nextAction: advice, nextActionWhy: "如果刚才在试麦，请确认转写内容后重新作答。",
+    };
+  }
   const next = pickNextAction(issues);
-  const highlights = [
-    metrics.conclusionFirst ? "开头给了明确判断，听众不用猜立场。" : "定义说得清楚，能用自己的话复述。",
-    metrics.structureMarkers.length >= 3 ? `用了 ${metrics.structureMarkers.slice(0, 3).join("、")} 等路标，结构可跟随。` : "例子与概念之间有真实的连接。",
-  ];
-  const summary =
-    overall >= 85
-      ? "结构完整，例子贴切，收尾可以再交代一句代价或边界。"
-      : overall >= 78
-        ? "你能把定义说清楚，也用对了例子；但理由展开得不够，收尾偏仓促。"
-        : "核心意思说出来了，但结构还没有站起来：先给判断，再给一个例子，最后补一句边界。";
+  const highlights = metrics.conclusionFirst ? ["开头给出了判断。"] : [];
+  if (metrics.structureMarkers.length >= 3) highlights.push(`使用了${metrics.structureMarkers.slice(0, 3).join("、")}等衔接词。`);
+  const summary = metrics.conclusionFirst
+    ? "开头给出了判断。请核对后面的理由和例子能否支持它。"
+    : "在后文识别到一个判断。试着把它移到开头，再说明理由。";
 
   return {
     version: "mock-eval-v1",
@@ -278,10 +288,7 @@ export function evaluateTranscript(input: {
     overall,
     grade,
     summary,
-    tags: [
-      overall >= 80 ? "结构清晰" : "意思完整",
-      scores.six.argument < 80 ? "论证偏薄" : scores.diction < 78 ? "用词偏泛" : "例子具体",
-    ],
+    tags: [metrics.conclusionFirst ? "判断在开头" : "判断在后文"],
     scores,
     metrics,
     issues,

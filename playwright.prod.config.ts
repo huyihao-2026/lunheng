@@ -1,7 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = process.env.BASE_URL ?? "http://localhost:3002";
-const isPublicDomain = baseURL.includes("lunhengspeech.xyz");
 
 /**
  * 生产/预发验证专用：不启动 dev server，避免与 `next start` 共用 `.next` 造成静态资源 404。
@@ -22,14 +21,6 @@ export default defineConfig({
     screenshot: "only-on-failure",
     launchOptions: {
       executablePath: process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-          args: isPublicDomain
-            ? [
-                "--host-resolver-rules=MAP lunhengspeech.xyz 154.49.158.32, MAP www.lunhengspeech.xyz 154.49.158.32",
-                "--disable-quic",
-                "--disable-http2",
-                "--no-proxy-server",
-              ]
-            : [],
     },
   },
 });
