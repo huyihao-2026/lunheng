@@ -33,7 +33,6 @@ type Props = {
   sessionId: string;
   initialNote: string;
   initialStudySec: number;
-  sessionStartedAt: string;
   demoMode: boolean;
   coachTip?: {
     brief: string;
@@ -45,24 +44,31 @@ type Props = {
 
 
 
+const STUDY_LIMIT_SEC = 15 * 60;
+const STUDY_LIMIT_MS = STUDY_LIMIT_SEC * 1000;
+
+function clampStudyMs(ms: number) {
+  return Math.min(STUDY_LIMIT_MS, Math.max(0, ms));
+}
+
 function fmt(sec: number) {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, sessionStartedAt, demoMode, coachTip }: Props) {
+export function TrainingWorkspace({ concept, sessionId, initialNote, initialStudySec, demoMode, coachTip }: Props) {
   const content = concept.content;
   const [step, setStep] = useState<"read" | "record">("read");
   const [note, setNote] = useState(initialNote);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [noteOpen, setNoteOpen] = useState(true);
-  const startedAtMs = useRef(new Date(sessionStartedAt).getTime()).current;
-  const [activeSec, setActiveSec] = useState(() => {
-    const elapsed = Number.isFinite(startedAtMs) ? Math.floor((Date.now() - startedAtMs) / 1000) : 0;
-    return Math.min(7200, Math.max(initialStudySec, elapsed));
-  });
+  const storageKey = `lunheng:study-timer:${sessionId}`;
+  const elapsedMs = useRef(clampStudyMs(initialStudySec * 1000));
+  const restoredTimer = useRef(false);
+  const lastTick = useRef<number | null>(null);
+  const [activeSec, setActiveSec] = useState(() => Math.floor(elapsedMs.current / 1000));
   const [textTranscript, setTextTranscript] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, startSubmit] = useTransition();
@@ -81,14 +87,64 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
   }, []);
 
   useEffect(() => {
+    if (!restoredTimer.current) {
+      restoredTimer.current = true;
+      try {
+        const stored = window.localStorage.getItem(storageKey);
+        if (stored !== null && Number.isFinite(Number(stored))) {
+          elapsedMs.current = clampStudyMs(Number(stored));
+        }
+      } catch {
+        // Timing still works if browser storage is unavailable.
+      }
+      setActiveSec(Math.floor(elapsedMs.current / 1000));
+    }
+    if (step !== "read") return;
+
+    lastTick.current = document.hidden ? null : performance.now();
     const tick = () => {
-      const elapsed = Number.isFinite(startedAtMs) ? Math.floor((Date.now() - startedAtMs) / 1000) : 0;
-      setActiveSec(Math.min(7200, Math.max(initialStudySec, elapsed)));
+      if (lastTick.current === null || elapsedMs.current >= STUDY_LIMIT_MS) return;
+      const now = performance.now();
+      elapsedMs.current = clampStudyMs(elapsedMs.current + now - lastTick.current);
+      lastTick.current = now;
+      setActiveSec(Math.floor(elapsedMs.current / 1000));
+      try {
+        window.localStorage.setItem(storageKey, String(elapsedMs.current));
+      } catch {
+        // Keep counting in memory.
+      }
     };
-    tick();
+    const pause = () => {
+      tick();
+      lastTick.current = null;
+    };
+    const syncVisibility = () => {
+      if (document.hidden) pause();
+      else if (lastTick.current === null) lastTick.current = performance.now();
+    };
     const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [startedAtMs, initialStudySec]);
+    document.addEventListener("visibilitychange", syncVisibility);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", syncVisibility);
+    return () => {
+      pause();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncVisibility);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", syncVisibility);
+    };
+  }, [step, storageKey]);
+
+  const restartTimer = () => {
+    elapsedMs.current = 0;
+    if (lastTick.current !== null) lastTick.current = performance.now();
+    setActiveSec(0);
+    try {
+      window.localStorage.setItem(storageKey, "0");
+    } catch {
+      // The current page can still restart the countdown.
+    }
+  };
 
   const persistNote = async (value: string) => {
     setSaving(true);
@@ -147,7 +203,8 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
     });
   };
 
-  const remaining = Math.max(0, 900 - activeSec);
+  const remaining = STUDY_LIMIT_SEC - activeSec;
+  const readingProgress = Math.floor((activeSec / STUDY_LIMIT_SEC) * 100);
   const plainExplanation =
     content.plain?.trim() ||
     `${concept.oneLiner} 换成生活里的话：${(content.oneExample || content.example || "").split("。")[0]}。`;
@@ -195,8 +252,11 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
           </div>
           <div className="pill h-9 gap-2 px-4 font-mono text-[16px] tabular-nums text-ink-soft">
             <Clock3 className="h-3.5 w-3.5 text-accent" />
-            {fmt(remaining)} <span className="font-sans text-[16px] text-muted">剩余</span>
+            {fmt(remaining)} <span className="font-sans text-[16px] text-muted">{step === "record" ? "精讲暂停" : "剩余"}</span>
           </div>
+          {step === "read" && remaining === 0 ? (
+            <button type="button" onClick={restartTimer} className="btn-secondary">重新计时</button>
+          ) : null}
         </div>
       </div>
 
@@ -297,9 +357,9 @@ export function TrainingWorkspace({ concept, sessionId, initialNote, initialStud
               <div className="flex items-center gap-2 text-[16px] text-muted">
                 阅读进度
                 <span className="h-1 w-20 overflow-hidden rounded-pill bg-line">
-                  <span className="block h-full rounded-pill bg-accent" style={{ width: `${Math.min(100, Math.round((activeSec / 300) * 100))}%` }} />
+                  <span className="block h-full rounded-pill bg-accent" style={{ width: `${readingProgress}%` }} />
                 </span>
-                <span className="num">{Math.min(100, Math.round((activeSec / 300) * 100))}%</span>
+                <span className="num">{readingProgress}%</span>
               </div>
             </div>
           </article>

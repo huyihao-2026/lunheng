@@ -197,7 +197,7 @@ export function SimulationRoom({
       recorder.reset();
     } catch (err) {
       setError(err instanceof Error && err.name === "Error" ? err.message : "网络中断，回答已保留。请先核对是否送达。");
-      setMessages((prev) => prev.filter((m) => m.id !== userMessage.id));
+      // Keep the locally submitted answer visible so the user can verify it and retry.
     } finally {
       setStreaming(false);
       setStreamText("");

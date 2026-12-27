@@ -59,6 +59,7 @@ export default async function ConceptTrainingPage({
 
     return (
       <TrainingWorkspace
+        key={session.id}
         coachTip={tip}
         concept={{
           id: concept.id,
@@ -76,7 +77,6 @@ export default async function ConceptTrainingPage({
         sessionId={session.id}
         initialNote={session.notes[0]?.contentMd ?? ""}
         initialStudySec={session.studySec}
-        sessionStartedAt={session.startedAt.toISOString()}
         demoMode={process.env.AI_MOCK !== "0"}
       />
     );
