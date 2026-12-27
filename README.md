@@ -4,9 +4,10 @@
 
 **2026 第九届传智杯全国大学生数字技术大赛 · 国赛 · AI WEB 网页开发挑战赛（团队赛）参赛作品**
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.5-111111)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-111111)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)](https://www.typescriptlang.org/) [![Tests](https://img.shields.io/badge/tests-72%20unit%20%2B%2016%20e2e-2f6f4f)](#测试与质量) [![Build](https://img.shields.io/badge/build-20%2F20-2f6f4f)](#测试与质量)
+[![Next.js](https://img.shields.io/badge/Next.js-15.5-111111)](https://nextjs.org/) [![React](https://img.shields.io/badge/React-19-111111)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)](https://www.typescriptlang.org/) [![Tests](https://img.shields.io/badge/tests-75%20unit%20%2B%2016%20e2e%20%2B%203%20ASR-2f6f4f)](#测试与质量) [![Build](https://img.shields.io/badge/build-20%2F20-2f6f4f)](#测试与质量)
 
 - **在线演示**：<https://lunhengspeech.xyz>
+- **代码仓库**：<https://github.com/Huyihao-2026/lunheng>
 - **演示账号**：`demo@lunheng.app` / `Lunheng2026!`（登录页/落地页也可点「直接体验演示账号」）
 - **主技术文档（PDF，≤30 页）**：[docs/submission/TECHNICAL_DOC.pdf](docs/submission/TECHNICAL_DOC.pdf)
 - **主技术文档（Markdown 版）**：[docs/submission/TECHNICAL_DOC.md](docs/submission/TECHNICAL_DOC.md)

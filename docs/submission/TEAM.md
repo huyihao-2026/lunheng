@@ -11,7 +11,7 @@
 | 作品形式 | Web 应用（Next.js 15 + React 19 + TypeScript + Prisma + SQLite + AI Agents） |
 | 在线演示 | <https://lunhengspeech.xyz> |
 | 演示账号 | `demo@lunheng.app` / `Lunheng2026!` |
-| 代码仓库 | 【待推送：确认 GitHub 仓库地址后更新】 |
+| 代码仓库 | <https://github.com/Huyihao-2026/lunheng> |
 | 技术文档 | `docs/submission/TECHNICAL_DOC.pdf` |
 
 ## 二、团队成员

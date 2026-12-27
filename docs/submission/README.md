@@ -33,15 +33,15 @@
 
 > 在线演示已切到**香港 VPS 原生 Node + 原生 faster-whisper + Caddy HTTPS**，不再依赖本机 Docker/SSH 隧道；部署记录见 [../VPS_NATIVE_DEPLOY.md](../VPS_NATIVE_DEPLOY.md)。本地 Docker/隧道保留为应急回滚。
 
-## 四、提交状态（2026-12-26）
+## 四、提交状态（2026-12-27）
 
 | 材料 | 状态 |
 |---|---|
-| 代码仓库整理 / 历史提交 | 进行中（本地 `main`，待推送 GitHub/Gitee，见 [REPO_PUSH.md](REPO_PUSH.md)） |
+| 代码仓库整理 / 历史提交 | **已完成**：`main` 已推送至 <https://github.com/Huyihao-2026/lunheng>（Public），保留完整提交历史 |
 | README / 团队信息 | README 已重写；团队信息已填写并与技术文档 PDF 对齐 |
 | 技术文档 Markdown | 已生成，见 [TECHNICAL_DOC.md](TECHNICAL_DOC.md)（12 节） |
 | 技术文档 PDF（≤30 页） | 已更新到 V18，见 [TECHNICAL_DOC.pdf](TECHNICAL_DOC.pdf)（VPS 原生部署版，已抽查版式） |
-| 演示视频（5–8 分钟 / 1080p） | **尚未录制**（脚本已准备） |
+| 演示视频（5–8 分钟 / 1080p） | 由团队自行录制处理；脚本已准备 |
 | 在线演示 | 已上线 <https://lunhengspeech.xyz> |
 
 > 官方禁止伪造团队信息、抄袭与虚构数据。所有截图、测试数字、在线地址均来自当前可复现版本；未实现能力在 [REVIEW_MAPPING.md](REVIEW_MAPPING.md) 中如实标注。
