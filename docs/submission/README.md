@@ -14,7 +14,7 @@
 
 ## 二、全部文件
 
-- [TEAM.md](TEAM.md) — 团队信息模板（**提交前必须填真实信息**）
+- [TEAM.md](TEAM.md) — 团队信息
 - [AI_USAGE.md](AI_USAGE.md) — 开发期 AI 使用说明 + 产品内 AI 能力边界
 - [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — 5–8 分钟演示视频脚本与录制检查
 - [REPO_PUSH.md](REPO_PUSH.md) — GitHub / Gitee 推送、权限与隐私检查
@@ -38,7 +38,7 @@
 | 材料 | 状态 |
 |---|---|
 | 代码仓库整理 / 历史提交 | 进行中（本地 `main`，待推送 GitHub/Gitee，见 [REPO_PUSH.md](REPO_PUSH.md)） |
-| README / 团队信息 | README 已重写；团队信息**待填** |
+| README / 团队信息 | README 已重写；团队信息已填写并与技术文档 PDF 对齐 |
 | 技术文档 Markdown | 已生成，见 [TECHNICAL_DOC.md](TECHNICAL_DOC.md)（12 节） |
 | 技术文档 PDF（≤30 页） | 已更新到 V18，见 [TECHNICAL_DOC.pdf](TECHNICAL_DOC.pdf)（VPS 原生部署版，已抽查版式） |
 | 演示视频（5–8 分钟 / 1080p） | **尚未录制**（脚本已准备） |
